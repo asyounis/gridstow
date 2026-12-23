@@ -118,8 +118,7 @@ const bin = (cells, label, picture, long = 0) =>
     units: 4,
     label,
     picture,
-    scoop: true,
-    stackable: true,
+    scoop: [true],
   });
 // The usual size gives thick screws more room for a handful.
 const cellsFor = (size, overall) =>

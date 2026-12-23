@@ -699,3 +699,53 @@ test("self-crossing outlines are repaired, empty ones are refused", () => {
     /Invalid object outline/,
   );
 });
+
+// Cubic centimeters PrusaSlicer 2 extrudes with two walls, five top and three
+// bottom layers of 0.2 mm, and 15% infill.
+for (const [name, data, sliced] of [
+  [
+    "box",
+    {
+      ...box,
+      type: "box",
+      box: {
+        width: 2,
+        depth: 1,
+        bodyMM: 42,
+        wall: 1.2,
+        floor: 1.2,
+        stackable: true,
+        label: null,
+      },
+    },
+    20.8,
+  ],
+  [
+    "solid plate",
+    {
+      ...plate,
+      style: "solid",
+      tabs: false,
+      plate: { width: 4, depth: 3, left: 0, right: 0, back: 0, front: 0 },
+    },
+    50,
+  ],
+])
+  test(
+    "filament estimate for a " + name + " is close to a real slicer",
+    async () => {
+      const [mm3] = await run("estimate", data);
+      close(mm3 / 1000, sliced, sliced * 0.06);
+    },
+  );
+test("filament estimate covers every piece and hollow infill", async () => {
+  const pieces = await run("estimate", plate);
+  assert.equal(pieces.length, platePlan(plate).pieces.length);
+  assert(pieces.every((mm3) => mm3 > 0));
+  // A deep tray is mostly infill, so it takes far less than its volume.
+  const data = { ...refs.flushFalse.data, type: "cutout" };
+  const [body] = parts(cutPlan(data).pieces[0].spec, true).map(solid);
+  const [mm3] = await run("estimate", data);
+  assert(mm3 > 0.15 * body.volume() && mm3 < 0.8 * body.volume());
+  body.delete();
+});
