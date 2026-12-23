@@ -81,7 +81,10 @@ export function labelEditor({
   $("addLabelRow").onclick = () => {
     const { cols, rows, widthMM, depthMM } = layout();
     config().frame = { cols, rows: rows + 1 };
-    Object.assign(current(), { x: widthMM / 2, y: depthMM + 21 });
+    Object.assign(current(), {
+      x: widthMM / 2,
+      y: depthMM + pitchOf(config()) / 2,
+    });
     select(index);
     refresh();
   };

@@ -23,6 +23,8 @@ export const defaultBox = {
   ownMagnets: undefined,
   ownHeight: undefined,
   freeMM: undefined,
+  // Millimeters per cell, when it is not the standard 42.
+  pitch: undefined,
 };
 
 export const defaultCutout = () => ({

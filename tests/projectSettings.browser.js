@@ -122,6 +122,58 @@ try {
   await page.check("#allHeight");
   await save();
   await height("5");
+
+  // Lay the parts out, then move the whole project to a larger grid.
+  await page.click("#newArrangement");
+  await page.click("#plateCards button");
+  await page.locator("#arrangeParts button").nth(1).click();
+  await page.waitForFunction(
+    () => document.getElementById("placedCount").textContent === "1",
+  );
+  await page.waitForTimeout(600);
+  await shot("layout-42");
+  await page.click("#openSettings");
+  assert.equal(await page.inputValue("#gridSize"), "42");
+  assert.equal(await page.textContent("#gridWarning"), "");
+  await page.fill("#gridSize", "20");
+  await page.click('#projectSettings [value="save"]');
+  assert(await page.isVisible("#projectSettings"));
+  await page.fill("#gridSize", "50");
+  await page.waitForSelector('#gridWarning:text("standard Gridfinity")');
+  await shot("grid");
+  await save();
+  await page.waitForTimeout(600);
+  assert.equal(await page.textContent("#placedCount"), "1");
+  await shot("layout-50");
+  await part("Baseplate 1");
+  assert.equal(await page.textContent("#pitch"), "50 mm per unit");
+  assert.equal(await page.textContent("#footprint"), "250 × 200 mm");
+  assert.equal(await page.inputValue("#size0"), "5");
+  await part("Box 1");
+  assert.equal(await page.textContent("#cellSize"), "50 mm per cell");
+  assert.equal(await page.textContent("#footprint"), "149.5 × 99.5 mm");
+  await page.waitForSelector("#next:enabled");
+  await page.waitForTimeout(400);
+  await shot("box-50");
+  await part("Cutout 1");
+  await page.waitForFunction(
+    () => document.getElementById("footprint").textContent === "49.5 × 49.5 mm",
+  );
+  await page.waitForSelector("#next:enabled");
+  await page.click("#closePart");
+  await page.click("#addFromLibrary");
+  await page.fill("#librarySearch", "AA battery");
+  await page.locator(".libraryCards li:visible button").first().click();
+  await page.waitForSelector("#next:enabled");
+  assert.match(await page.textContent("#footprint"), /(49|99|149)\.5 mm/);
+  await page.click("#cutView");
+  await page.waitForTimeout(400);
+  await shot("library-50");
+  await page.waitForSelector('#saveState:text("Saved")');
+  await page.reload();
+  await page.click(".openProject");
+  await part("Box 1");
+  assert.equal(await page.textContent("#cellSize"), "50 mm per cell");
   assert.deepEqual(errors, []);
   console.log("Project settings passed");
 } finally {

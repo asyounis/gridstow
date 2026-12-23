@@ -16,7 +16,8 @@ import { setupPrint } from "./print.js";
 import { pictureGuide } from "./guide.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { baseplate, layout, pitch } from "./baseplate.js";
+import { baseplate, plateLayout } from "./baseplate.js";
+import { cellsIn, standard } from "./engine/grid.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
@@ -69,7 +70,7 @@ const model = new T.Mesh(
 );
 scene.add(model);
 
-const dimensions = [5 * pitch, 4 * pitch];
+const dimensions = [5 * standard, 4 * standard];
 // Keep physical sizes in millimeters. Rounded display values never feed back
 // into the layout when changing units or using the step buttons.
 const units = {
@@ -82,7 +83,7 @@ const units = {
 let custom = false,
   alignX = 1,
   alignY = 1,
-  plate = layout(...dimensions, alignX, alignY),
+  plate = plateLayout({ dimensions, custom, alignX, alignY }),
   style = "lightweight",
   magnets = null,
   ownMagnets = false,
@@ -262,12 +263,14 @@ const syncBox = boxInputs(box, updateBox, units);
 function updateBox() {
   const token = ++generation;
   clearTimeout(pending);
+  const { pitch } = project;
   const widthMM = box.width * pitch - 0.5,
     depthMM = box.depth * pitch - 0.5;
   plate = { widthMM, depthMM };
   $("footprint").textContent = widthMM + " × " + depthMM + " mm";
   $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
 
+  $("cellSize").textContent = pitch + " mm per cell";
   $("compartmentSize").textContent = compartmentSize(box);
   $("boxError").textContent = "";
   $("next").disabled = $("steps").children[1].disabled = true;
@@ -286,10 +289,9 @@ function updateBox() {
 }
 
 function update(editing) {
-  const size = custom
-    ? dimensions
-    : dimensions.map((n) => Math.floor(n / pitch) * pitch);
-  plate = layout(...size, alignX, alignY);
+  const { pitch } = project;
+  plate = plateLayout({ dimensions, custom, alignX, alignY, pitch });
+  const size = [plate.widthMM, plate.depthMM];
   const { widthMM, depthMM, width, depth, left, right, back, front } = plate;
   model.geometry.dispose();
   model.geometry = baseplate(plate, style, magnets);
@@ -321,7 +323,7 @@ function update(editing) {
     input.labels[0].textContent =
       (i ? "Depth (Y)" : "Width (X)") + (custom ? " · " + unit() : "");
     if (editing !== input)
-      input.value = custom ? display(size[i]) : size[i] / pitch;
+      input.value = custom ? display(size[i]) : cellsIn(size[i], pitch);
     input.previousElementSibling.disabled = size[i] <= pitch;
     input.nextElementSibling.disabled = size[i] >= 12 * pitch;
   });
@@ -343,6 +345,7 @@ for (const id of ["mode", "alignX", "alignY"]) {
   $("sizes").append(div);
   const input = div.querySelector("input");
   function setMM(mm, editing) {
+    const { pitch } = project;
     dimensions[i] =
       Math.round(T.MathUtils.clamp(mm, pitch, 12 * pitch) * 1000) / 1000;
     update(editing);
@@ -350,13 +353,14 @@ for (const id of ["mode", "alignX", "alignY"]) {
   function commit(editing) {
     const n = input.valueAsNumber;
     if (!Number.isFinite(n)) return update();
-    setMM(custom ? n * units[unit()].scale : Math.round(n) * pitch, editing);
+    setMM(custom ? n * units[unit()].scale : Math.round(n) * project.pitch, editing);
   }
   function step(direction) {
     const { step, scale } = units[unit()];
+    const { pitch } = project;
     const current = custom
       ? dimensions[i]
-      : Math.floor(dimensions[i] / pitch) * pitch;
+      : cellsIn(dimensions[i], pitch) * pitch;
     setMM(current + direction * (custom ? step * scale : pitch));
   }
   input.oninput = () => {
@@ -445,8 +449,8 @@ $("reset").onclick = () => {
     fit(false);
     return;
   }
-  dimensions[0] = 5 * pitch;
-  dimensions[1] = 4 * pitch;
+  dimensions[0] = 5 * project.pitch;
+  dimensions[1] = 4 * project.pitch;
   custom = false;
   $("unit").value = "mm";
   alignX = alignY = 1;
@@ -545,6 +549,7 @@ function snapshot(name) {
           style,
           magnets,
           ownMagnets,
+          ...(project.pitch === standard ? {} : { pitch: project.pitch }),
           color: $("plateColor").value,
         };
   return {
@@ -583,7 +588,7 @@ function restore(part) {
     );
     syncBox(unit);
   } else {
-    dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * pitch, 4 * pitch]));
+    dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]));
     custom = design?.custom ?? false;
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;

@@ -1,4 +1,5 @@
 import { pictures } from "./labelPictures.js";
+import { largest, smallest, standard } from "./grid.js";
 import { magnetHole } from "./magnets.js";
 
 export function num(n, min, max) {
@@ -6,6 +7,8 @@ export function num(n, min, max) {
     throw Error(`Enter a value between ${min} and ${max}.`);
   return n;
 }
+// Designs without a grid size use the standard one.
+export const pitchOf = ({ pitch = standard }) => num(pitch, smallest, largest);
 export const range = (n) => Array.from({ length: n }, (_, i) => i);
 export const compare = (a, b) => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
@@ -13,13 +16,15 @@ export const compare = (a, b) => {
 };
 
 // Explore all seam combinations (at most 11 seams). Prefer fewer pieces.
-function partition(count, first, last, capacity, { tabs, strategy }, limit) {
+function partition(count, first, last, capacity, data, limit) {
+  const { tabs, strategy } = data,
+    pitch = pitchOf(data.plate);
   let best;
   function search(remaining, spans, cost) {
     if (best && spans.length >= best.length) return;
     for (let n = Math.min(remaining, limit); n > 0; n--) {
       const width =
-        n * 42 +
+        n * pitch +
         (spans.length ? 0 : first) +
         (n === remaining ? last : tabs ? 3 : 0);
       if (width > capacity + 1e-8) continue;
@@ -95,7 +100,8 @@ function common(data) {
 }
 export function platePlan(data) {
   const { width, depth, left, right, back, front } = data.plate;
-  for (const v of [left, right, back, front]) num(v, 0, 42);
+  const pitch = pitchOf(data.plate);
+  for (const v of [left, right, back, front]) num(v, 0, pitch);
   for (const v of [width, depth, data.maxX, data.maxY])
     if (!Number.isInteger(num(v, 1, 12))) throw Error("Use whole cells.");
   const result = bedOptions(data, (wBed, hBed, rotate) => {
@@ -111,12 +117,13 @@ export function platePlan(data) {
       let x = 0;
       const b = row ? 0 : back,
         south = row < rows - 1,
-        h = 42 * ny + b + (south ? 0 : front);
+        h = pitch * ny + b + (south ? 0 : front);
       xs.forEach((nx, col) => {
         const l = col ? 0 : left,
           east = col < columns - 1,
-          w = 42 * nx + l + (east ? 0 : right);
+          w = pitch * nx + l + (east ? 0 : right);
         const spec = {
+          pitch,
           nx,
           ny,
           l,
@@ -153,13 +160,15 @@ export function platePlan(data) {
   return result;
 }
 export function sample(data) {
+  const pitch = pitchOf(data.plate ?? {});
   const spec = {
+    pitch,
     nx: 1,
     ny: 1,
     l: 0,
     b: 0,
-    w: 42,
-    h: 42,
+    w: pitch,
+    h: pitch,
     tabs: true,
     ...common(data),
   };
@@ -181,14 +190,17 @@ export function colors(c, top) {
   return result;
 }
 // Inner size of each compartment. Dividers are as thick as the walls.
-export function compartment({ width, depth, wall, columns = 1, rows = 1 }) {
+export function compartment(box) {
+  const { width, depth, wall, columns = 1, rows = 1 } = box,
+    pitch = pitchOf(box);
   return [
     [width, columns],
     [depth, rows],
-  ].map(([cells, n]) => (cells * 42 - 0.5 - (n + 1) * wall) / n);
+  ].map(([cells, n]) => (cells * pitch - 0.5 - (n + 1) * wall) / n);
 }
 export function boxPlan(data) {
   const c = data.box,
+    pitch = pitchOf(c),
     nx = num(c.width, 1, 12),
     ny = num(c.depth, 1, 12);
   if (!Number.isInteger(nx) || !Number.isInteger(ny))
@@ -227,10 +239,11 @@ export function boxPlan(data) {
     );
   return single(data, {
     kind: "box",
+    pitch,
     nx,
     ny,
-    w: nx * 42 - 0.5,
-    h: ny * 42 - 0.5,
+    w: nx * pitch - 0.5,
+    h: ny * pitch - 0.5,
     height,
     wall: num(c.wall, 0.8, 3),
     floor: num(c.floor, 0.8, 3),

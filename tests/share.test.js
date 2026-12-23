@@ -115,6 +115,15 @@ test("a shared box opens as a project holding only that box", async () => {
   );
 });
 
+test("a part on another grid size keeps it", async () => {
+  const mine = box("Wide");
+  mine.design.pitch = 50;
+  const wide = { ...settings, pitch: 50 };
+  const shared = await open(sharedPart(mine, wide));
+  assert.equal(shared.settings.pitch, 50);
+  assert.equal(shared.parts[0].design.pitch, 50);
+});
+
 test("a shared layout brings its parts and nothing else", async () => {
   const parts = [plate("p"), box("Used", "u"), box("Private", "x")];
   const items = [

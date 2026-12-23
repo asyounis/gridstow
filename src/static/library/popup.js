@@ -1,10 +1,13 @@
 import { watchThumbnail } from "../thumbnails.js";
+import { current } from "../projectSettings.js";
 import { partIcon } from "../partCards.js";
 import {
   categories,
   filters,
   items,
+  onGrid,
   search,
+  setGrid,
   sizeName,
   summary,
   versionsOf,
@@ -40,7 +43,7 @@ function makeCard(item) {
   button.append(img, name);
   button.onclick = () => {
     dialog.close();
-    choose(card.part);
+    choose(onGrid(card.part));
   };
   li.append(button);
   if (item.sizes) {
@@ -61,12 +64,17 @@ function makeCard(item) {
 }
 // Put one size of a part on its card. That is also the size it adds.
 function showPart(card, part) {
+  // Cards and filters keep track of the standard part, and show it as it comes
+  // out on the project's grid.
+  const built = onGrid(part);
   card.part = part;
-  card.info.textContent = summary(part);
-  for (const size of card.sizes)
+  card.info.textContent = summary(built);
+  for (const size of card.sizes) {
+    size.pick.textContent = sizeName(onGrid(size.part).cells);
     size.pick.setAttribute("aria-pressed", size.part === part);
-  card.img.dataset.fallback = partIcon(part.type);
-  watchThumbnail(card.img, part);
+  }
+  card.img.dataset.fallback = partIcon(built.type);
+  watchThumbnail(card.img, built);
 }
 const sections = categories.flatMap((category) =>
   category.groups.map((group) => {
@@ -119,14 +127,14 @@ function treeButton(label, count, target, expanded) {
   const button = element("button", "", label);
   button.type = "button";
   button.append(element("small", "", count));
-  const current =
+  const active =
     place.category === target.category && place.group === target.group;
-  button.setAttribute("aria-current", current);
+  button.setAttribute("aria-current", active);
   if (expanded !== undefined) button.setAttribute("aria-expanded", expanded);
   button.onclick = () => {
     // A second click on the open category folds it.
     if (target.category && !target.group) {
-      const fold = current && open.has(target.category);
+      const fold = active && open.has(target.category);
       open.clear();
       if (!fold) open.add(target.category);
     }
@@ -221,6 +229,7 @@ export function openLibrary(add) {
   place = {};
   $("librarySearch").value = "";
   clearFilters();
+  setGrid(current.pitch);
   // The project list resets the shared thumbnail queue, so watch again.
   for (const [item, card] of cards) showPart(card, item);
   refresh();
