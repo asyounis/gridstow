@@ -559,18 +559,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) .line {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) .line input {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) .line input[type="checkbox"] {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -580,7 +580,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) input[type="checkbox"]::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -588,10 +588,10 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) .line input:checked {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill) input:checked::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
@@ -1494,18 +1494,27 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #saveError { margin-top:16px; }
 #saveError button { margin-top:8px; }
 #rail #downloadModels { width:100%; justify-content:center; gap:7px; padding:8px 12px; margin-bottom:8px; font-size:13px; background:white; border:1px solid var(--line); }
-#rail #openSettings { margin-top:4px; padding:4px; font-size:12px; background:transparent; }
+#rail :is(#openSettings, #openFitTest) { margin-top:4px; padding:4px; font-size:12px; background:transparent; }
 .follow { margin-top:8px; padding:0; background:transparent; color:var(--red); font-size:13px; text-decoration:underline; }
 .follows { margin-top:8px; font-size:13px; color:var(--muted); }
-#projectSettings { width:min(440px,94vw); }
-#projectSettings section { margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line); }
-#projectSettings p { margin-top:8px; }
-#projectSettings p { font-size:13px; }
+#projectSettings, #fitTest { width:min(440px,94vw); }
+:is(#projectSettings, #autofill, #fitTest) section { margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line); }
+:is(#projectSettings, #autofill, #fitTest) p { margin-top:8px; }
+:is(#projectSettings, #autofill, #fitTest) p { font-size:13px; }
 #projectSettings h2 { font-size:17px; }
 #projectSettings { max-height:94dvh; }
-#projectSettings .bar { justify-content:flex-end; margin-top:20px; }
-#projectSettings .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
-#projectSettings #cancelSettings { background:white; color:var(--ink); border-color:var(--line); }
+:is(#projectSettings, #autofill, #fitTest) .bar { justify-content:flex-end; margin-top:20px; }
+:is(#projectSettings, #autofill, #fitTest) .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
+#projectSettings #cancelSettings, #fitTest #closeFitTest { background:white; color:var(--ink); border-color:var(--line); }
+#fitTestPicture { display:block; width:100%; height:auto; aspect-ratio:2; margin-top:12px; }
+#fitTest .primary:disabled { background:var(--line); border-color:var(--line); color:var(--muted); cursor:not-allowed; }
+#fitTest { max-height:94dvh; }
+#fitTest .line { margin-top:0; font-size:15px; font-weight:600; }
+#fitTest label:not(.line) { display:block; margin-top:10px; font-size:13px; }
+#fitTest label:not(.line)[hidden] { display:none; }
+#fitTest label:not(.line) :is(input,select) { width:100%; margin-top:5px; border:1px solid var(--control); padding:9px; border-radius:8px; font:inherit; text-align:left; color:var(--ink); background:white; }
+#fitTest form > label { margin-top:16px; }
+#fitTestStatus.error { color:var(--red); }
 #sharedHeightOptions .pair, #gridSize { margin-top:8px; }
 :is(#sharedHeightOptions, #projectGrid) :is(input,select) { width:100%; border:1px solid var(--control); padding:9px; border-radius:8px; text-align:left; background:white; }
 #addFromLibrary {
