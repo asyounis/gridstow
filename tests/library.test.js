@@ -109,11 +109,16 @@ test("a part added twice gets a new name", () => {
 });
 test("hole grids fill their cells and keep the wall asked for", () => {
   const cell = { name: "Pin", shape: "circle", units: 3, cells: [1, 1] };
-  const { holds, design } = grid({ ...cell, width: 9.5, gap: 0.25, wall: 2 });
+  const { holds, design } = grid({
+    ...cell,
+    width: 9.5,
+    gap: 0.25,
+    wall: 2,
+  }).build();
   // 3 holes of 10 mm with 2.875 mm around them, across 41.5 mm.
   assert.equal(holds, 9);
   assert.equal(design.items[0].grid.wall, 2.87);
-  assert.throws(() => grid({ ...cell, width: 50 }), /needs more cells/);
+  assert.throws(() => grid({ ...cell, width: 50 }).build(), /needs more cells/);
 });
 test("boards add rows as needed and reject pockets that are too wide", () => {
   const pocket = (width) => ({
@@ -123,16 +128,16 @@ test("boards add rows as needed and reject pockets that are too wide", () => {
     label: "A",
   });
   const pins = (n) =>
-    board({ pockets: Array(n).fill(pocket(18)), columns: 1, units: 3 });
+    board({ pockets: Array(n).fill(pocket(18)), columns: 1, units: 3 }).build();
   assert.deepEqual(pins(1).cells, [1, 1]);
   assert.deepEqual(pins(4).cells, [1, 3]);
   assert.throws(
-    () => board({ pockets: [pocket(40)], columns: 1, units: 3 }),
+    () => board({ pockets: [pocket(40)], columns: 1, units: 3 }).build(),
     /needs more columns/,
   );
 });
 test("a box picture needs lettering to be on and has to exist", () => {
-  const { design } = box({ cells: [1, 1], units: 4, label: "M3" });
+  const { design } = box({ cells: [1, 1], units: 4, label: "M3" }).build();
   const plan = (change) =>
     boxPlan({ ...bed, box: { ...design, ...change } }).pieces[0].spec.picture;
   assert.equal(plan({ picture: "nut" }), "nut");
@@ -141,3 +146,57 @@ test("a box picture needs lettering to be on and has to exist", () => {
   assert.equal(plan({}), null);
   assert.throws(() => plan({ picture: "toString" }), /Choose a picture/);
 });
+
+// Bounds of every hole in a tray, measured without the layout engine.
+function holes({ design }) {
+  return design.items.flatMap(({ points, x, y, gap, grid, ...item }) => {
+    const reach = [0, 1].map(
+      (axis) => Math.max(...points.map((p) => p[axis])) + gap,
+    );
+    const { columns = 1, rows = 1, wall = 0 } = grid ?? {};
+    const recess = item.finger === "manual" ? item.diameter / 2 : 0;
+    return Array.from({ length: columns * rows }, (_, i) => {
+      const cx =
+          x + ((i % columns) - (columns - 1) / 2) * (2 * reach[0] + wall),
+        cy =
+          y +
+          (Math.floor(i / columns) - (rows - 1) / 2) * (2 * reach[1] + wall);
+      return [
+        cx - reach[0],
+        cy - reach[1],
+        Math.max(cx + reach[0], recess && cx + item.fx + recess),
+        Math.max(cy + reach[1], recess && cy + item.fy + recess),
+      ];
+    });
+  });
+}
+for (const pitch of [25, 36, 50, 63.5])
+  test(`library parts adapt to a ${pitch} mm grid`, () => {
+    for (const item of items) {
+      const part = item.build({ pitch });
+      const [w, h] = part.cells.map((n) => n * pitch - 0.5);
+      assert(Math.max(...part.cells) <= 12, item.name);
+      if (part.type === "Box") {
+        // The contents and the label still need their room.
+        item.cells.forEach((n, i) =>
+          assert(part.cells[i] * pitch >= n * 42 - 0.1 * pitch, item.name),
+        );
+        continue;
+      }
+      // The real sizes never change.
+      const sizes = ({ design }) =>
+        new Set(design.items.map((i) => JSON.stringify([i.points, i.depth])));
+      assert.deepEqual(sizes(part), sizes(item), item.name);
+      assert(part.holds >= item.holds * 0.5, item.name);
+      const all = holes(part);
+      assert.equal(all.length, part.holds, item.name);
+      all.forEach(([a, b, c, d], i) => {
+        assert(Math.min(a, b, w - c, h - d) > 1.99, item.name + " edge");
+        for (const [e, f, g, k] of all.slice(0, i))
+          assert(
+            Math.max(a - g, e - c, b - k, f - d) > 1.9,
+            item.name + " spacing",
+          );
+      });
+    }
+  });
