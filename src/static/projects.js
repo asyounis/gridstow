@@ -4,6 +4,13 @@ import {
   resetThumbnails,
 } from "./thumbnails.js";
 import { focusOn, recoverFocus } from "./access.js";
+import {
+  createHistory,
+  historyKey,
+  share,
+  viewAfter,
+  watchActions,
+} from "./history.js";
 import * as drive from "./drive.js";
 import { readCollection, readFile } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
@@ -137,6 +144,8 @@ export function projects(snapshot, restore) {
   const dialog = $("library");
   const list = $("projectList");
   const status = $("projectStatus");
+  const timeline = createHistory();
+  const actions = watchActions(timeline, document);
   function connection() {
     const connected = drive.connected();
     $("driveInfo").textContent = connected
@@ -367,11 +376,85 @@ export function projects(snapshot, restore) {
     return writing;
   }
   function save() {
+    timeline.record(active.project);
+    showHistory();
     dirty = true;
     $("saveState").textContent = "Saving…";
     clearTimeout(timer);
     if (active.link) timer = setTimeout(flush, 650);
     else flush();
+  }
+  function showHistory() {
+    $("undo").disabled = !timeline.canUndo;
+    $("redo").disabled = !timeline.canRedo;
+  }
+  function travel(direction) {
+    if (!active || busy || actions.held() || $("workspace").inert) return;
+    finishRename();
+    changed();
+    const next = timeline[direction]();
+    if (!next) return;
+    const from = document.activeElement;
+    const before = active.project;
+    const project = (active.project = share(before, next));
+    const was = before.parts[selected],
+      layout = arranging;
+    const view = viewAfter(before, project, { part: was?.id, layout });
+    const index = project.parts.findIndex((part) => part.id === view.part);
+    const part = project.parts[index];
+    const resettled = project.settings !== before.settings;
+    if (resettled) {
+      for (const key of Object.keys(current)) delete current[key];
+      Object.assign(
+        current,
+        structuredClone({ ...defaults, ...project.settings }),
+      );
+      settings.reset();
+    }
+    const notice = direction === "undo" ? "Undone." : "Redone.";
+    const scroll = $("design").scrollTop;
+    const same = was && was.id === part?.id;
+    if (view.layout >= 0 && view.layout === layout) {
+      render();
+      drawer.restored(project.arrangements[layout], project.parts, notice);
+    } else if (
+      !resettled &&
+      view.layout < 0 &&
+      layout < 0 &&
+      (same
+        ? was.design === part.design && was.print === part.print
+        : !was && !part)
+    ) {
+      // Only names changed, so leave the editor and its camera alone.
+      selected = index;
+      if (part) last = JSON.stringify(snapshot(part.name));
+      render();
+    } else {
+      const object = same ? $("objects").selectedIndex : 0;
+      reopen(index, view.layout, same);
+      if (object > 0 && object < part.design.items?.length) {
+        $("objects").selectedIndex = object;
+        $("objects").onchange({ target: $("objects") });
+      }
+    }
+    if (same) $("design").scrollTop = scroll;
+    save();
+    if (arranging < 0) $("announcer").textContent = notice;
+    recoverFocus(from, $(direction), $("undo"), $("redo"));
+  }
+  $("undo").onclick = () => travel("undo");
+  $("redo").onclick = () => travel("redo");
+  document.addEventListener("keydown", (e) => {
+    const direction = historyKey(e);
+    if (!direction || !active || document.querySelector("dialog[open]")) return;
+    // Fields undo what was just typed in them.
+    if (actions.typing(e.target)) return;
+    e.preventDefault();
+    travel(direction);
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    $("undo").title = "Undo (⌘Z)";
+    $("redo").title = "Redo (⇧⌘Z)";
   }
   function refreshLayout(index) {
     const { arrangements, parts } = active.project;
@@ -445,7 +528,10 @@ export function projects(snapshot, restore) {
     $("parts").replaceChildren(
       ...parts.map((part, index) => {
         const row = element("div", "", "partRow");
-        const button = action("", () => select(index));
+        const button = action("", () => {
+          select(index);
+          timeline.settle();
+        });
         button.className = "partButton";
         const img = new Image();
         img.alt = "";
@@ -473,7 +559,10 @@ export function projects(snapshot, restore) {
     $("arrangements").replaceChildren(
       ...active.project.arrangements.map((layout, index) => {
         const row = element("div", "", "layoutRow");
-        const button = action("", () => arrange(index));
+        const button = action("", () => {
+          arrange(index);
+          timeline.settle();
+        });
         button.className = "layoutButton";
         const img = new Image();
         img.alt = "";
@@ -545,6 +634,24 @@ export function projects(snapshot, restore) {
     render();
     focusCurrent();
   }
+  // Load a part or layout again after the project changed underneath it, without
+  // saving the editor's old values first or taking the focus. `keep` stays on
+  // the same page of the editor.
+  function reopen(index, layout, keep) {
+    const printing =
+      keep && $("steps").children[1].getAttribute("aria-pressed") === "true";
+    const in3d = keep && $("cutView").textContent === "Edit tray";
+    selected = -1;
+    steady = true;
+    try {
+      if (layout >= 0) arrange(layout);
+      else select(index, undefined, in3d);
+      // The button is disabled until the preview is built again.
+      if (index >= 0 && printing) $("steps").children[1].onclick();
+    } finally {
+      steady = false;
+    }
+  }
   const settings = settingsPanel(
     () => active?.project.parts ?? [],
     (changes, all) => {
@@ -555,22 +662,7 @@ export function projects(snapshot, restore) {
       project.settings = structuredClone({ ...current });
       // Cached sizes and pictures belong to the old part objects.
       project.parts = applySettings(project.parts, current, all);
-      const index = selected,
-        layout = arranging,
-        printing =
-          $("steps").children[1].getAttribute("aria-pressed") === "true";
-      // Reopen what was open, without saving the editor's old values first or
-      // taking the focus from the settings.
-      selected = -1;
-      steady = true;
-      try {
-        if (layout >= 0) arrange(layout);
-        else select(index);
-        // The button is disabled until the preview is built again.
-        if (index >= 0 && printing) $("steps").children[1].onclick();
-      } finally {
-        steady = false;
-      }
+      reopen(selected, arranging, true);
       save();
     },
   );
@@ -580,7 +672,10 @@ export function projects(snapshot, restore) {
       save();
     },
     () => select(active.project.parts.length, { type: "Baseplate" }),
-    (id) => select(active.project.parts.findIndex((part) => part.id === id)),
+    (id) => {
+      select(active.project.parts.findIndex((part) => part.id === id));
+      timeline.settle();
+    },
     (design, unit) => {
       const layout = arranging,
         { parts } = active.project;
@@ -657,8 +752,13 @@ export function projects(snapshot, restore) {
       history.pushState({ project: record.id, drive: !!record.link }, "");
     dialog.close();
     $("home").hidden = true;
-    $("workspace").hidden = $("projects").hidden = false;
+    $("workspace").hidden =
+      $("projects").hidden =
+      $("historyTools").hidden =
+        false;
     select(-1);
+    timeline.reset(record.project);
+    showHistory();
     $("rail").scrollTop = 0;
     saved();
   }
@@ -674,7 +774,11 @@ export function projects(snapshot, restore) {
     selected = arranging = -1;
     drawer.close();
     restore(null);
-    $("workspace").hidden = $("projects").hidden = true;
+    $("workspace").hidden =
+      $("projects").hidden =
+      $("historyTools").hidden =
+        true;
+    timeline.reset(null);
     $("home").hidden = false;
     $("saveState").textContent = "";
     document.title = "Grid Stow";
@@ -818,7 +922,7 @@ export function projects(snapshot, restore) {
           (used.length
             ? " and from " + used.map((a) => '"' + a.name + '"').join(", ")
             : "") +
-          ". This can't be undone.",
+          ".",
         action: "Delete part",
       }))
     )

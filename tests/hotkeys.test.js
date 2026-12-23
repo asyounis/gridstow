@@ -23,7 +23,7 @@ test("arrows move, and with Shift they change layer", () => {
   assert.equal(hotkey({ key: "ArrowLeft", shiftKey: true }), undefined);
 });
 test("browser shortcuts and held keys are left alone", () => {
-  assert.equal(hotkey({ key: "z", metaKey: true }), "undo");
+  assert.equal(hotkey({ key: "z", metaKey: true }), undefined);
   assert.equal(hotkey({ key: "Z", ctrlKey: true, shiftKey: true }), undefined);
   for (const key of ["r", "d", "t", "h"])
     assert.equal(hotkey({ key, ctrlKey: true }, true), undefined);
@@ -33,5 +33,5 @@ test("browser shortcuts and held keys are left alone", () => {
 });
 test("only part actions need a selected part", () => {
   assert(needsSelection.has("rotate") && needsSelection.has("left"));
-  assert(!needsSelection.has("undo") && !needsSelection.has("layerUp"));
+  assert(!needsSelection.has("layerUp"));
 });
