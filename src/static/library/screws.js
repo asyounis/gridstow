@@ -110,9 +110,18 @@ const screws = [
   },
 ];
 // Low enough to reach the bottom past the label shelf.
-const bin = (cells, label, picture) =>
-  box({ cells, units: 4, label, picture, scoop: true, stackable: true });
-// A 1 × 1 bin is 39 mm across inside. Thick screws need more room for a handful.
+// Every bin comes in three sizes, except that a 1 × 1 is 39 mm across inside.
+const bin = (cells, label, picture, long = 0) =>
+  box({
+    cells,
+    sizes: [...(long > 39 ? [] : [[1, 1]]), [1, 2], [2, 1]],
+    units: 4,
+    label,
+    picture,
+    scoop: true,
+    stackable: true,
+  });
+// The usual size gives thick screws more room for a handful.
 const cellsFor = (size, overall) =>
   overall > 35 || size * overall > 170 ? [1, 2] : [1, 1];
 const screwGroup = ({
@@ -132,11 +141,12 @@ const screwGroup = ({
     .flatMap(([size, list]) =>
       list.map((length) => {
         const label = `M${size}x${length}`;
+        const overall = length + head * size;
         return {
           name: `${label} ${name.toLowerCase()}`,
           detail: `M${size} × ${length} mm${size < from ? "" : ", " + standard}`,
           keywords: [`M${size}`, `${length}mm`, ...keywords],
-          ...bin(cellsFor(+size, length + head * size), label, picture),
+          ...bin(cellsFor(+size, overall), label, picture, overall),
         };
       }),
     ),

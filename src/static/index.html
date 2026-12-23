@@ -1101,8 +1101,13 @@
       <label class="srOnly" for="librarySearch">Search the library</label>
       <input id="librarySearch" type="search" placeholder="Search for AA, M3x12, 1/4 bits…" autocomplete="off" spellcheck="false" />
       <div id="libraryBody">
-        <nav id="libraryTree" aria-label="Categories"></nav>
-        <div>
+        <div id="librarySide">
+          <nav id="libraryTree" aria-label="Categories"></nav>
+          <div id="libraryFilters" role="group" aria-label="Filters">
+            <button id="clearFilters" hidden>Clear filters</button>
+          </div>
+        </div>
+        <div id="libraryMain">
           <p id="libraryCount" role="status"></p>
           <div id="libraryResults" role="region" aria-label="Parts" tabindex="0"></div>
         </div>

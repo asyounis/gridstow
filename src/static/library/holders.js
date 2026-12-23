@@ -7,8 +7,10 @@ import { hole } from "../shapes.js";
 // by hand. All sizes are in millimeters and stay the same on every grid. Pocket
 // sizes are the size of the thing itself, before clearance. Cell counts are
 // given for the standard grid and adapt to others.
-const parametric = (make) => ({
-  build: ({ pitch = standard } = {}) => make(pitch),
+// `sizes` lists the cell counts a part comes in, if there is a choice. Pass one of them as `cells` to build that size.
+const parametric = (make, sizes) => ({
+  ...(sizes && { sizes }),
+  build: ({ pitch = standard, cells } = {}) => make(pitch, cells),
 });
 // Enough cells to stay about as large as on the standard grid.
 const adapt = (cells, pitch) =>
@@ -19,10 +21,14 @@ export const depthFor = (units) => 7 * units - 6.75;
 const side = (cells, pitch) => pitch * cells - 0.5;
 const round = (n) => +n.toFixed(3);
 const tray = (cols, rows, items, labels = []) => ({
-  ...defaultCutout(),
-  frame: { cols, rows },
-  items,
-  labels,
+  type: "Cutout",
+  cells: [cols, rows],
+  // The height that automatic sizing settles on.
+  units: Math.max(
+    2,
+    Math.ceil((Math.max(...items.map((i) => i.depth)) + 6.75) / 7 - 1e-9),
+  ),
+  design: { ...defaultCutout(), frame: { cols, rows }, items, labels },
 });
 
 // As many identical holes as fit in the given cells, evenly spread. `wall` is
@@ -77,10 +83,8 @@ export function grid({
       },
     };
     return {
-      type: "Cutout",
       holds: counts[0] * counts[1],
-      cells: [cols, rows],
-      design: tray(cols, rows, [item]),
+      ...tray(cols, rows, [item]),
     };
   });
 }
@@ -184,10 +188,8 @@ export function board({
       y += top + bottom + text + between;
     });
     return {
-      type: "Cutout",
       holds: pockets.length,
-      cells: [columns, rows],
-      design: tray(
+      ...tray(
         columns,
         rows,
         placed.map((p) => p.item),
@@ -197,13 +199,14 @@ export function board({
   });
 }
 
-// An open box. `label` goes on a shelf at the back.
-export function box({ cells, units, label = null, ...rest }) {
-  return parametric((pitch) => {
+// An open box. `label` goes on a shelf at the back. `cells` is the usual size.
+export function box({ cells: usual, sizes, units, label = null, ...rest }) {
+  return parametric((pitch, cells = usual) => {
     const [width, depth] = cells.map((n) => adapt(n, pitch));
     return {
       type: "Box",
       cells: [width, depth],
+      units,
       design: {
         ...defaultBox,
         width,
@@ -214,5 +217,5 @@ export function box({ cells, units, label = null, ...rest }) {
         ...rest,
       },
     };
-  });
+  }, sizes);
 }

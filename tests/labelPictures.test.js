@@ -63,4 +63,47 @@ for (const [key, { name, paths }] of Object.entries(pictures))
     const blank = total(volumes({ label: "", labelMode: "engrave" }));
     assert(Math.abs(blank - alone - 0.6 * area) < 0.05, "whole drawing");
     assert(volumes({ ...box, labelMode: "raised" }).every((v) => v > 0));
+    for (const size of [{ width: 2 }, { depth: 2 }])
+      assert.equal(volumes({ ...box, ...size, scoop: true }).length, 1);
   });
+
+test("a label picture goes to the left of the text", () => {
+  // Weigh what engraving removes from each half of the shelf. The full stop
+  // is far lighter than the washer.
+  const removed = (box) => {
+    const bodies = [box, { label: "" }].map((change) => {
+      const { pieces } = boxPlan({
+        bedX: 256,
+        bedY: 256,
+        margin: 0,
+        rotate: false,
+        box: {
+          ...defaultBox,
+          width: 1,
+          depth: 1,
+          labelMode: "engrave",
+          ...change,
+        },
+      });
+      const [{ v, f }] = parts(pieces[0].spec);
+      return new Manifold(
+        new Mesh({ numProp: 3, vertProperties: v, triVerts: f }),
+      );
+    });
+    const halves = [0, 20.75].map((x) => {
+      const half = Manifold.cube([20.75, 42, 60]).translate([x, 0, 0]);
+      const [now, before] = bodies.map((body) => {
+        const cut = body.intersect(half);
+        const volume = cut.volume();
+        cut.delete();
+        return volume;
+      });
+      half.delete();
+      return before - now;
+    });
+    bodies.forEach((body) => body.delete());
+    return halves;
+  };
+  const [left, right] = removed({ label: "..........", picture: "washer" });
+  assert(left > right + 1, `${left} left, ${right} right`);
+});

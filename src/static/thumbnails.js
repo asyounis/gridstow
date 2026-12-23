@@ -109,6 +109,8 @@ function enqueue(img) {
 export function watchThumbnail(img, part) {
   parts.set(img, part);
   img.src = cache.get(part) ?? img.dataset.fallback;
+  // Watching again reports the picture once more, even if it stayed in view.
+  observer.unobserve(img);
   observer.observe(img);
 }
 // Editing a part refreshes its own picture and every layout that uses it.

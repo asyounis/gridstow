@@ -7,10 +7,12 @@ import { cutPlan, layout } from "../src/static/engine/layout.js";
 import { boxPlan } from "../src/static/engine/plan.js";
 import {
   categories,
+  filters,
   freeName,
   items,
   search,
   summary,
+  versionsOf,
 } from "../src/static/library/catalog.js";
 import { board, box, grid } from "../src/static/library/holders.js";
 import { readProject } from "../src/static/projectFormat.js";
@@ -24,7 +26,7 @@ const only = process.env.LIBRARY;
 
 for (const item of items.filter((i) => !only || i.category.id === only))
   test(`library: ${item.category.name} / ${item.name}`, () => {
-    const { type, design, cells } = item;
+    const { type, design, cells, units } = item;
     assert(item.name.length <= 70 && item.detail, "name and detail");
     // It has to survive being saved and reopened unchanged.
     const saved = readProject(
@@ -45,6 +47,7 @@ for (const item of items.filter((i) => !only || i.category.id === only))
       const result = layout(design);
       assert.equal(result.error, "");
       assert.deepEqual([result.cols, result.rows], cells);
+      assert.equal(result.height, 7 * units);
       // Opening the part must not shift anything.
       result.positions.forEach(({ x, y }, i) => {
         assert(Math.abs(x - design.items[i].x) < 0.01);
@@ -55,7 +58,10 @@ for (const item of items.filter((i) => !only || i.category.id === only))
         0,
       );
       assert(holes >= 1);
-    } else assert.deepEqual([design.width, design.depth], cells);
+    } else {
+      assert.deepEqual([design.width, design.depth], cells);
+      assert.equal(design.bodyMM, 7 * units);
+    }
     const { pieces } =
       type === "Cutout"
         ? cutPlan({ ...bed, cutout: design })
@@ -79,8 +85,8 @@ test("library: ids, names and files stay unique", () => {
   assert.equal(new Set(groups).size, groups.length);
 });
 test("library search finds words in any order and ignores inch marks", () => {
-  const names = (query) => search(query).map((item) => item.name);
-  assert.equal(search("").length, items.length);
+  const names = (query) => [...search(query).keys()].map((item) => item.name);
+  assert.equal(search("").size, items.length);
   assert.deepEqual(names("m3x12 socket"), ["M3x12 socket head screws"]);
   assert.deepEqual(names("SOCKET  M3×12"), ["M3x12 socket head screws"]);
   const quarter = names('1/4" bit');
@@ -93,12 +99,58 @@ test("library search finds words in any order and ignores inch marks", () => {
   assert.deepEqual(names("teapot"), []);
 });
 test("library cards say how much a part holds and takes up", () => {
-  const part = { cells: [1, 1], detail: "M3 × 12 mm" };
-  assert.equal(summary(part), "1 × 1 cell · M3 × 12 mm");
+  const part = { cells: [1, 1], units: 4, detail: "M3 × 12 mm" };
+  assert.equal(summary(part), "1 × 1 cell · 4 U · M3 × 12 mm");
   assert.equal(
     summary({ ...part, holds: 8, cells: [2, 1] }),
-    "Holds 8 · 2 × 1 cells · M3 × 12 mm",
+    "Holds 8 · 2 × 1 cells · 4 U · M3 × 12 mm",
   );
+});
+test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
+  for (const item of items.filter((i) => i.category.id === "screws")) {
+    // Only screws too long to lie in a 1 × 1 skip that size.
+    const sizes = item.sizes.join(" ");
+    const length = +(item.design.label.split("x")[1] ?? 0);
+    assert(length > 30 || sizes === "1,1 1,2 2,1", item.name);
+    assert(length < 39 || sizes === "1,2 2,1", item.name);
+    assert(versionsOf(item).includes(item), item.name);
+    for (const { cells, design } of versionsOf(item)) {
+      assert.deepEqual([design.width, design.depth], cells);
+      const { spec } = boxPlan({ ...bed, box: design }).pieces[0];
+      assert.equal(spec.label, item.design.label);
+      assert(spec.picture);
+    }
+  }
+});
+test("library filters widen within one filter and narrow across filters", () => {
+  const pick = (query, picked) =>
+    search(
+      query,
+      Object.fromEntries(
+        Object.entries(picked).map(([id, values]) => [id, new Set(values)]),
+      ),
+    );
+  assert.equal(pick("", { width: [] }).size, items.length);
+  const [one, two, both] = [[1], [2], [1, 2]].map((width) =>
+    pick("aa battery", { width }),
+  );
+  assert.equal(one.size, 0);
+  assert(two.size && both.size === two.size);
+  // Only the sizes of a bin that pass are offered.
+  const sizes = (picked) =>
+    [...pick("m3x12 socket", picked).values()]
+      .flat()
+      .map((part) => String(part.cells));
+  assert.deepEqual(sizes({}), ["1,1", "1,2", "2,1"]);
+  assert.deepEqual(sizes({ width: [2] }), ["2,1"]);
+  assert.deepEqual(sizes({ width: [1] }), ["1,1", "1,2"]);
+  assert.deepEqual(sizes({ width: [1], depth: [2] }), ["1,2"]);
+  assert.deepEqual(sizes({ width: [2], depth: [2] }), []);
+  assert.deepEqual(sizes({ height: [4] }).length, 3);
+  assert.deepEqual(sizes({ height: [5] }), []);
+  // Every listed value finds something.
+  for (const { id, options } of filters)
+    for (const value of options) assert(pick("", { [id]: [value] }).size);
 });
 test("a part added twice gets a new name", () => {
   const parts = [{ name: "D battery holder" }, { name: "Box 1" }];

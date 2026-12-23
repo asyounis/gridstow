@@ -16,7 +16,7 @@ try {
   await page.fill("#projectName", "Library");
   await page.click("#saveProject");
 
-  const shown = page.locator(".libraryCards li:visible button");
+  const shown = page.locator(".libraryCards li:visible .add");
   const tree = (name) =>
     page.locator("#libraryTree button", { hasText: name }).first();
   await page.click("#addFromLibrary");
@@ -46,6 +46,37 @@ try {
       (img) => img.src.startsWith("data:"),
     ),
   );
+
+  // Filters combine with the search, and leave only the sizes that pass.
+  const tick = (id, value) =>
+    page.click(`#libraryFilters input[name="${id}"][value="${value}"]`);
+  const image = () =>
+    page.getAttribute(".libraryCards li:not([hidden]) img", "src");
+  const small = await image();
+  assert(
+    await page.isDisabled('#libraryFilters input[name="width"][value="4"]'),
+  );
+  await tick("width", 2);
+  assert.match(await shown.textContent(), /2 × 1 cells/);
+  await page.waitForFunction((small) => {
+    const { src } = document.querySelector(
+      ".libraryCards li:not([hidden]) img",
+    );
+    return src.startsWith("data:") && src !== small;
+  }, small);
+  await page.fill("#librarySearch", "");
+  const wide = await shown.count();
+  assert(wide < all);
+  await tick("height", 3);
+  assert((await shown.count()) < wide);
+  await page.click("#clearFilters");
+  assert.equal(await shown.count(), all);
+  assert(await page.isHidden("#clearFilters"));
+
+  // The size buttons on a card set what it adds.
+  await page.fill("#librarySearch", "m3x12 socket");
+  await page.click('.sizes button:visible:text-is("1 × 2")');
+  assert.match(await shown.textContent(), /1 × 2 cells/);
   await shown.click();
 
   // The part opens like any other and can be edited.
@@ -53,6 +84,8 @@ try {
   assert.equal(await page.textContent("#partName"), "M3x12 socket head screws");
   assert.equal(await page.inputValue("#labelText"), "M3x12");
   assert.equal(await page.inputValue("#labelPicture"), "socket");
+  assert.equal(await page.inputValue("#box-width"), "1");
+  assert.equal(await page.inputValue("#box-depth"), "2");
   await page.selectOption("#labelPicture", "button");
   await page.waitForSelector("#next:enabled");
 

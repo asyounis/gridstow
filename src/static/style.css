@@ -1518,8 +1518,17 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #closePartLibrary { width:38px; height:38px; padding:0; font:400 26px/1 Inter,sans-serif; }
 #librarySearch { flex:none; width:100%; padding:12px 14px; border:1px solid var(--control); border-radius:9px; font:400 16px/1.4 Inter,sans-serif; text-align:left; background:white; }
 #libraryBody { flex:1; min-height:0; display:grid; grid-template-columns:225px minmax(0,1fr); gap:20px; margin-top:16px; }
-#libraryBody > div { min-height:0; display:flex; flex-direction:column; }
-#libraryTree { overflow:auto; padding-right:12px; border-right:1px solid var(--line); }
+#libraryMain { min-height:0; display:flex; flex-direction:column; }
+#librarySide { overflow:auto; padding-right:12px; border-right:1px solid var(--line); }
+#libraryFilters { position:relative; margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+#libraryFilters fieldset { min-width:0; margin:0 0 14px; padding:0 10px; border:0; }
+#libraryFilters legend { margin-bottom:4px; padding:0; font:600 14px/1.3 var(--headline); }
+#libraryFilters legend small { font:400 12px/1.3 Inter,sans-serif; color:var(--muted); }
+#libraryFilters label { display:flex; align-items:center; gap:9px; margin:0; padding:4px 0; font-size:14px; color:var(--ink); cursor:pointer; }
+#libraryFilters label.none { color:var(--muted); cursor:default; }
+#libraryFilters input { appearance:auto; flex:none; width:16px; height:16px; margin:0; accent-color:var(--red); }
+#libraryFilters label small { margin-left:auto; font:400 12px/1.5 var(--mono); color:var(--muted); }
+#clearFilters { margin:0 0 10px; padding:5px 10px; color:var(--red); background:transparent; font-size:13px; }
 #libraryTree button { display:flex; justify-content:space-between; gap:8px; width:100%; padding:9px 10px; border-radius:8px; background:transparent; font-size:14px; text-align:left; }
 #libraryTree button:hover { color:var(--red); }
 #libraryTree button[aria-current=true] { background:var(--concrete); color:var(--red); }
@@ -1534,15 +1543,22 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #libraryResults h3 { margin:0 0 8px; font:600 14px/1.3 var(--headline); color:var(--muted); }
 #libraryResults section { margin:0 0 22px; padding:0; border:0; }
 .libraryCards { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:10px; }
-.libraryCards button { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:6px; width:100%; height:100%; padding:10px 12px 12px; border:1px solid var(--line); border-radius:12px; text-align:left; background:white; font-size:15px; }
-.libraryCards button:hover { background:white; border-color:var(--red); }
+.libraryCards li { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:white; }
+.libraryCards li[hidden] { display:none; }
+.libraryCards li:hover { border-color:var(--red); }
+.libraryCards .add { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:6px; flex:1; width:100%; padding:10px 12px 12px; border-radius:12px; text-align:left; background:transparent; font-size:15px; }
+.libraryCards .add:hover { background:transparent; }
+.libraryCards .sizes { display:flex; gap:5px; padding:0 12px 12px; }
+.libraryCards .sizes button { flex:1; padding:5px 2px; border:1px solid var(--control); border-radius:7px; background:white; font-size:12px; white-space:nowrap; }
+.libraryCards .sizes button:hover { color:var(--red); border-color:var(--red); }
+.libraryCards .sizes button[aria-pressed=true] { color:var(--red); border-color:var(--red); background:var(--concrete); }
 .libraryCards img { width:100%; height:104px; object-fit:contain; }
 .libraryCards small { display:block; margin-top:3px; font:400 12px/1.45 Inter,sans-serif; color:var(--muted); }
 #partLibrary #libraryNote { margin-top:12px; font-size:13px; color:var(--muted); }
 @media(max-width:700px) {
   #partLibrary { padding:18px; }
   #libraryBody { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px; }
-  #libraryTree { max-height:24dvh; padding:0 0 8px; border-right:0; border-bottom:1px solid var(--line); }
+  #librarySide { max-height:28dvh; padding:0 0 8px; border-right:0; border-bottom:1px solid var(--line); }
   .libraryCards { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
 }
 #modelPicker { width:min(460px,94vw); }

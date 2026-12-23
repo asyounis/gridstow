@@ -1,4 +1,4 @@
-// Small outline drawings that go to the right of a box label, such as a bolt
+// Small outline drawings that go to the left of a box label, such as a bolt
 // from the side and from the top. Each picture is a list of closed paths in
 // millimeters, filled even-odd, with y pointing up. Pictures are centered
 // vertically on 0 and start at x = 0. Lines are wide enough for a 0.4 mm nozzle.

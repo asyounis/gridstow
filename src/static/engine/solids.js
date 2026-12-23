@@ -193,7 +193,7 @@ export function lettering(text, { size, available }) {
   return keep(move(letters, -(a + c) / 2, -(b + d) / 2).scale([scale, scale]));
 }
 
-// Text on a box's label shelf, with an optional picture to its right.
+// Text on a box's label shelf, with an optional picture to its left.
 function shelfLabel(text, picture, w) {
   if (!picture) return lettering(text, { available: w - 10 });
   const gap = text ? 1.5 : 0,
@@ -205,7 +205,7 @@ function shelfLabel(text, picture, w) {
   const across = max[0] - min[0];
   const left = -(across + gap + wide) / 2;
   return keep(
-    move(letters, left - min[0], 0).add(move(drawing, left + across + gap, 0)),
+    move(drawing, left, 0).add(move(letters, left + wide + gap - min[0], 0)),
   );
 }
 
