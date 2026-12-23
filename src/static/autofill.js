@@ -73,7 +73,7 @@ function looseSides(rows, { width, depth }, step, spots) {
       [x, x - 1],
       [x + w, x + w],
     ])
-      if (line % step)
+      if (line % step && line !== width)
         loose += !Array.from({ length: d }, (_, i) =>
           taken(beside, y + i),
         ).some(Boolean);
@@ -81,7 +81,7 @@ function looseSides(rows, { width, depth }, step, spots) {
       [y, y - 1],
       [y + d, y + d],
     ])
-      if (line % step)
+      if (line % step && line !== depth)
         loose += !Array.from({ length: w }, (_, i) =>
           taken(x + i, beside),
         ).some(Boolean);

@@ -101,12 +101,12 @@ try {
   await result("All 10 parts fit");
   await click("#useFill");
   await placed(10);
+  await page.waitForSelector('#arrangeStatus:has-text("Placed 10 parts")');
   // The new baseplate and its parts are one step to undo.
   await click("#undo");
   await page.waitForSelector("#plateChoice");
   await click("#redo");
   await placed(10);
-  await page.waitForSelector('#arrangeStatus:has-text("Placed 10 parts")');
   assert.equal(await page.textContent("#checksSummary"), "All locked in");
   await page.waitForTimeout(500);
   await shot("layout");

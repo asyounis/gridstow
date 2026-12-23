@@ -4,8 +4,12 @@ export const standard = 42;
 export const smallest = 30;
 export const largest = 60;
 
-// Whole cells in a length, allowing for rounding in saved sizes.
-export const cellsIn = (mm, pitch) => Math.floor(mm / pitch + 1e-6);
+// Cells in a length, allowing for rounding in saved sizes. Baseplates with half
+// cells can end in one.
+export const cellsIn = (mm, pitch, halfCells = false) =>
+  halfCells
+    ? Math.floor((2 * mm) / pitch + 1e-6) / 2
+    : Math.floor(mm / pitch + 1e-6);
 
 // A baseplate has up to 12 cells per side, plus leftover space of less than
 // one more cell. Anything longer is cut to 12 whole cells.
