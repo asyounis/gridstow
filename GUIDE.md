@@ -89,9 +89,23 @@ Removable inserts have no feet, so add the magnets to the box that holds them. G
 
 A layout shows how your printed parts will sit and stack in the drawer. Choose **New layout** in the project sidebar, then pick one of the project’s baseplates. A project can hold several layouts, each with a small 3D picture beside its name. Use the controls under the open layout to rename, duplicate, delete or close it. Layouts save with the project, including Drive and downloaded `.gridstow` files.
 
-- Click a part to add it to the current layer, or drag it onto the plate. Add the same part as often as you plan to print it. Drag parts to move them. Anything stacked on top moves along.
-- Drop a part on a bin with a stacking lip to stack it. The **Layer** slider turns everything above the chosen layer see-through grey. Choose **Hide layers above** under the slider to remove those parts from view. One step above the top is a new, empty layer.
-- Select a part to rotate, repeat or remove it. Click it, or pick it from the **Placed parts** list. Use the arrow keys, **R** while the drawer is focused, **Delete**, **Page Up**, **Page Down** and **Ctrl/Cmd + Z**.
+- Click a part to add it to the current layer, or drag it onto the plate. If that layer has no room, the part goes on the next one that can hold it. Add the same part as often as you plan to print it. Drag parts to move them. Anything stacked on top moves along.
+- Drop a part on a bin with a stacking lip to stack it. The **Layer** slider turns everything above the chosen layer see-through grey. Choose **Hide layers above** under the slider to remove those parts from view. The slider stops at the highest layer in use.
+- Select a part to rotate, repeat or remove it. Click it, or pick it from the **Placed parts** list. The selected part turns green.
+
+| Hotkey | Action |
+| --- | --- |
+| Arrow keys | Move the selected part. It skips spots where it wouldn’t seat and can climb onto a bin. |
+| **R** | Rotate 90°, also while dragging a part |
+| **D** | Add another of the same part |
+| **Delete** or **Backspace** | Remove |
+| **Shift + ↑ / ↓** or **Page Up / Page Down** | Change layer |
+| **H** | Hide or show the layers above |
+| **T** | Switch between 3D and top view |
+| **Esc** | Deselect, or cancel a drag |
+| **Ctrl/Cmd + Z** | Undo |
+
+The letter keys work while the drawer has focus. Click the drawer or add a part with the mouse to focus it. **Hotkeys** in the corner of the view shows the same list.
 
 **What to print** counts how many copies of each part the layout needs, plus its baseplate. Select a name to open that part and its print setup.
 

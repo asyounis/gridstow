@@ -242,6 +242,30 @@ export function moveTo(items, item, x, y, specs, grid) {
   }));
   return { items: [...items.filter((i) => !lifted.has(i)), ...moved], moved };
 }
+// Step a stack in one direction, skipping spots where it would not seat, so
+// the arrow keys can also carry it onto a bin or past one.
+export function step(items, item, dx, dy, specs, grid) {
+  let last = item,
+    reason;
+  for (let n = 1; ; n++) {
+    const move = moveTo(
+      items,
+      item,
+      item.x + n * dx,
+      item.y + n * dy,
+      specs,
+      grid,
+    );
+    const [{ x, y }] = move.moved;
+    if (x === last.x && y === last.y) return { reason };
+    last = { x, y };
+    const bad = settle(move.items, specs, grid).find(
+      (p) => p.error && move.moved.includes(p.item),
+    );
+    if (!bad) return { move };
+    reason ??= bad.error;
+  }
+}
 // Turn a stack clockwise as seen from above.
 export function rotate(items, item, specs, grid) {
   const group = carried(settle(items, specs, grid), item);
@@ -258,6 +282,16 @@ export function rotate(items, item, specs, grid) {
   return { items: [...items.filter((i) => !lifted.has(i)), ...moved], moved };
 }
 
+// Turn a stack some quarter turns, then set it down at a new spot.
+export function turnTo(items, item, turns, x, y, specs, grid) {
+  for (let n = 0; n < turns; n++) {
+    const turned = rotate(items, item, specs, grid);
+    items = turned.items;
+    [item] = turned.moved;
+  }
+  return moveTo(items, item, x, y, specs, grid);
+}
+
 // How many copies of each part to print, in the project's order.
 export function printList({ plate, items }, parts) {
   const counts = new Map(plate ? [[plate, 1]] : []);
@@ -267,6 +301,17 @@ export function printList({ plate, items }, parts) {
     .map((part) => ({ part, count: counts.get(part.id) }));
 }
 
+// Find room from one layer up, ending on top of the highest stack.
+export function findRoom(items, part, layer, specs, grid, turn) {
+  const top = Math.max(0, ...settle(items, specs, grid).map((p) => p.layer));
+  let reason;
+  for (let n = layer; n <= Math.max(layer, top + 1); n++) {
+    const found = findSpot(items, part, n, specs, grid, turn);
+    if (found.item) return found;
+    reason = found.reason ?? reason;
+  }
+  return { reason };
+}
 // Find room on one layer. Prefer a spot that locks on every side.
 export function findSpot(items, part, layer, specs, grid, turn = 0) {
   const { surface } = stack(items, specs, grid);

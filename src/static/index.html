@@ -151,7 +151,7 @@
             </footer>
           </div>
         </aside>
-        <div id="arrangeView" tabindex="0" role="group" aria-label="Layout. Use the arrow keys to move the selected part, R to rotate it and Page Up or Page Down to change layer.">
+        <div id="arrangeView" tabindex="0" role="group" aria-label="Layout. Use the arrow keys to move the selected part, R to rotate it, D to add another, Delete to remove it and Shift with the up or down arrow to change layer.">
           <div id="plateChoice" hidden>
             <h1>Choose a baseplate</h1>
             <p id="plateChoiceHint"></p>
@@ -159,8 +159,8 @@
           </div>
           <div class="toolbar" id="arrangeCamera">
             <button id="arrange3d"><i data-icon="cube"></i>3D</button
-            ><button id="arrangeTop"><i data-icon="top"></i>Top</button
-            ><button id="arrangeUndo"><i data-icon="reset"></i>Undo</button>
+            ><button id="arrangeTop" aria-keyshortcuts="T"><i data-icon="top"></i>Top</button
+            ><button id="arrangeUndo" aria-keyshortcuts="Control+Z Meta+Z"><i data-icon="reset"></i>Undo</button>
           </div>
           <div class="toolbar" id="layers" role="group" aria-label="Stack layer">
             <small>Layer</small>
@@ -169,17 +169,32 @@
             <input id="layer" type="range" min="1" step="1" aria-label="Layer" aria-orientation="vertical" />
             <button id="layerDown" title="Down a layer" aria-label="Down a layer">−</button>
             <small id="layerCount"></small>
-            <button id="hideAbove">Hide layers above</button>
+            <button id="hideAbove" aria-keyshortcuts="H">Hide layers above</button>
           </div>
           <div class="toolbar" id="arrangeSelected" hidden>
             <h2 id="selectedName"></h2>
             <small id="selectedInfo"></small>
             <div class="bar">
-              <button id="turnItem">Rotate 90°</button>
-              <button id="copyItem">Add another</button>
-              <button id="removeItem">Remove</button>
+              <button id="turnItem" aria-keyshortcuts="R">Rotate 90° <kbd aria-hidden="true">R</kbd></button>
+              <button id="copyItem" aria-keyshortcuts="D">Add another <kbd aria-hidden="true">D</kbd></button>
+              <button id="removeItem" aria-keyshortcuts="Delete">Remove <kbd aria-hidden="true">Del</kbd></button>
             </div>
           </div>
+          <details class="toolbar" id="hotkeys">
+            <summary>Hotkeys</summary>
+            <dl>
+              <dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Move part</dd>
+              <dt><kbd>R</kbd></dt><dd>Rotate 90°, also while dragging</dd>
+              <dt><kbd>D</kbd></dt><dd>Add another</dd>
+              <dt><kbd>Del</kbd></dt><dd>Remove</dd>
+              <dt><kbd>Shift</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Change layer</dd>
+              <dt><kbd>H</kbd></dt><dd>Hide or show layers above</dd>
+              <dt><kbd>T</kbd></dt><dd>Switch 3D and top view</dd>
+              <dt><kbd>Esc</kbd></dt><dd>Deselect or cancel a drag</dd>
+              <dt><kbd class="undo">Ctrl Z</kbd></dt><dd>Undo</dd>
+            </dl>
+            <p>Click the drawer first to use the letter keys.</p>
+          </details>
           <p id="arrangeStatus" role="status"></p>
         </div>
       </div>

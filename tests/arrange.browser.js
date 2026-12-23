@@ -71,13 +71,15 @@ try {
   await status("no objects yet");
   await add("Lipped");
   await status("Placed on the baseplate");
-  // Layer 2 only accepts parts that rest on the lipped bin.
-  await click("#layerUp");
-  await status("Layer 2 is empty");
-  await add("Plain");
-  await status("would tip into");
+  // The slider stops at the highest layer in use.
+  assert.equal(await page.getAttribute("#layer", "max"), "1");
+  assert(await page.isDisabled("#layerUp"));
+  // One arrow press carries a bin from the plate onto its neighbor.
   await add("Half");
+  await status("Placed on the baseplate");
+  await page.keyboard.press("ArrowLeft");
   await status("can still slide");
+  assert.equal(await page.textContent("#layerName"), "2");
   assert.match(
     await page.textContent("#arrangeChecks"),
     /slide toward the front/,
@@ -86,7 +88,7 @@ try {
   await status("Locked onto");
   assert.equal(await page.textContent("#checksSummary"), "All locked in");
   assert.equal(await page.textContent("#stackHeight"), "42 mm");
-  assert.equal(await page.getAttribute("#layer", "max"), "3");
+  assert.equal(await page.getAttribute("#layer", "max"), "2");
   assert.deepEqual(await page.locator("#printList li").allTextContents(), [
     "Baseplate 1×1",
     "Lipped×1",
@@ -170,6 +172,61 @@ try {
   const moved = (await items()).at(-1);
   assert.deepEqual([moved.y, moved.turn], [plain.y + 1, (plain.turn + 1) % 4]);
 
+  // The other hotkeys. A mouse click on a card leaves them ready to use.
+  const placedCount = (n) =>
+    page.waitForSelector(`#placedCount:text-is("${n}")`);
+  const layerName = () => page.textContent("#layerName");
+  await add("Plain");
+  await placedCount(5);
+  await page.keyboard.press("r");
+  await status("Rotated");
+  await page.keyboard.press("d");
+  await placedCount(6);
+  await page.keyboard.press("Delete");
+  await placedCount(5);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Control+z");
+  await placedCount(4);
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("Shift+ArrowUp");
+  assert.equal(await layerName(), "2");
+  await page.keyboard.press("Shift+ArrowDown");
+  assert.equal(await layerName(), "1");
+  await page.keyboard.press("h");
+  assert.equal(await page.textContent("#hideAbove"), "Show layers above");
+  await page.keyboard.press("h");
+  // R turns a part in mid-drag, both from the list and on the plate.
+  const kept = await items();
+  const half = await page
+    .locator('.arrangePart:has-text("Half")')
+    .boundingBox();
+  await page.mouse.move(half.x + 60, half.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(...at(0.5, 1), { steps: 8 });
+  await page.keyboard.press("r");
+  await status("Press R to rotate");
+  await shot("turning");
+  await page.mouse.up();
+  let turned = (await items()).at(-1);
+  assert.deepEqual([turned.x, turned.y, turned.turn], [0, 0, 1]);
+  await page.mouse.move(...at(0.5, 0.5));
+  await page.mouse.down();
+  await page.mouse.move(...at(1, 2.5), { steps: 8 });
+  await page.keyboard.press("r");
+  await page.mouse.up();
+  turned = (await items()).at(-1);
+  assert.deepEqual([turned.x, turned.y, turned.turn], [0, 2, 2]);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await items(), kept);
+  await page.mouse.click(...at(plain.x + 0.5, plain.y + 1.5));
+  assert(await page.isVisible("#arrangeSelected"));
+  await page.keyboard.press("t");
+  await click("#hotkeys summary");
+  await shot("hotkeys");
+  await click("#hotkeys summary");
+  await page.keyboard.press("Escape");
+  assert(await page.isHidden("#arrangeSelected"));
+
   await click("#editArrangementName");
   await page.fill(".nameInput", "Utensils");
   await page.keyboard.press("Enter");
@@ -216,7 +273,6 @@ try {
   await page.fill(".layoutRow .nameInput", "Utensils");
   await page.keyboard.press("Enter");
   await click("#arrange3d");
-  await page.click("#layerUp");
   await shot("layers");
 
   // Save, import and reopen from the browser's own storage.

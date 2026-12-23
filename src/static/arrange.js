@@ -9,14 +9,16 @@ import { partIcon } from "./partCards.js";
 import { watchThumbnail } from "./thumbnails.js";
 import {
   carried,
-  findSpot,
+  findRoom,
   footprint,
-  moveTo,
   plateGrid,
   printList,
   rotate,
   settle,
+  step,
+  turnTo,
 } from "./arrangement.js";
+import { hotkey, needsSelection } from "./hotkeys.js";
 import { block, measure, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -114,6 +116,7 @@ export function arranger(changed, addPlate, openPart) {
     placed = [],
     active = 1,
     hideAbove = false,
+    topView = false,
     selected,
     drag,
     history = [],
@@ -204,10 +207,10 @@ export function arranger(changed, addPlate, openPart) {
       mesh.rotation.y = (-item.turn * Math.PI) / 2;
       const held = moving.has(p);
       // Solid red and green read clearly whatever filament color a part has.
-      if (p.error || held) {
+      if (p.error || held || item === selected) {
         mesh.material.vertexColors = false;
         mesh.material.color.set(p.error ? 0xc21f0c : 0x3f9a55);
-      } else if (item === selected) mesh.material.emissive.set(0x292929);
+      }
       if (held)
         Object.assign(mesh.material, { transparent: true, opacity: 0.8 });
       if (above) {
@@ -230,7 +233,7 @@ export function arranger(changed, addPlate, openPart) {
           new T.BoxGeometry(p.w * pitch, height, p.d * pitch),
         ),
         new T.LineBasicMaterial({
-          color: p.error ? 0xd5290b : held ? 0x2c7a3f : 0x141414,
+          color: p.error ? 0xd5290b : marked ? 0x1d5c2c : 0x141414,
           transparent: !marked,
           opacity: marked ? 1 : 0.3,
         }),
@@ -260,18 +263,20 @@ export function arranger(changed, addPlate, openPart) {
   }
 
   function showLayer(n) {
-    active = Math.max(1, Math.min(layers() + 1, n));
-    slider.max = layers() + 1;
+    // Only layers that hold something. Stacking on the top one adds the next.
+    const top = Math.max(1, layers());
+    active = Math.max(1, Math.min(top, n));
+    slider.max = top;
     slider.value = active;
-    slider.disabled = !placed.length;
+    slider.disabled = top === 1;
     slider.setAttribute("aria-valuetext", "Layer " + active);
-    $("layerUp").disabled = active > layers();
+    $("layerUp").disabled = active === top;
     $("layerDown").disabled = active === 1;
     $("layerName").textContent = active;
-    $("layerCount").textContent =
-      active > layers()
-        ? "New"
-        : plural(placed.filter((p) => p.layer === active).length, "part");
+    $("layerCount").textContent = plural(
+      placed.filter((p) => p.layer === active).length,
+      "part",
+    );
     if (find(selected)?.layer > active) selected = null;
   }
   function describe(spec) {
@@ -423,7 +428,7 @@ export function arranger(changed, addPlate, openPart) {
     const spec = specs.get(id);
     if (spec.error) return say("“" + spec.name + "” " + spec.error + ".", true);
     if (full()) return;
-    const { item, reason } = findSpot(
+    const { item, reason } = findRoom(
       arrangement.items,
       id,
       active,
@@ -433,17 +438,12 @@ export function arranger(changed, addPlate, openPart) {
     );
     if (!item)
       return say(
-        active === 1
-          ? reason && !placed.length
-            ? reason
-            : "No room for “" +
-              spec.name +
-              "” on layer 1. " +
-              (placed.length
-                ? "Move parts around, or go up a layer to stack it."
-                : "Choose a larger baseplate.")
-          : (reason ??
-              "Nothing on the layer below can hold “" + spec.name + "”."),
+        "No room for “" +
+          spec.name +
+          "” from layer " +
+          active +
+          " up. " +
+          (reason ?? "Choose a larger baseplate."),
         true,
       );
     loadModel(id);
@@ -483,25 +483,34 @@ export function arranger(changed, addPlate, openPart) {
     say("Undone.");
   }
   function nudge(dx, dy) {
-    const p = find(selected);
-    if (!p) return;
-    const move = moveTo(
+    if (!find(selected)) return;
+    const { move, reason } = step(
       arrangement.items,
       selected,
-      p.x + dx,
-      p.y + dy,
+      dx,
+      dy,
       specs,
       grid,
     );
-    if (move.moved[0].x === p.x && move.moved[0].y === p.y)
-      return say("Already at the edge of the baseplate.");
-    if (!attempt(move)) return;
+    if (!move)
+      return say(reason ?? "Already at the edge of the baseplate.", !!reason);
+    attempt(move);
     const { x, y } = find(selected);
     const text = $("arrangeStatus").textContent;
     say(text + " Column " + (x + 1) + ", row " + (y + 1) + ".");
   }
 
   // Preview the landing spot while the pointer moves, then commit on release.
+  // The cell that centers a footprint on a point, kept within the plate.
+  function under(p, [w, d]) {
+    const [left, back] = corner();
+    const cell = (n, start, size, limit) =>
+      Math.max(
+        0,
+        Math.min(limit - size, Math.round((n - start) / pitch - size / 2)),
+      );
+    return [cell(p.x, left, w, grid.width), cell(p.z, back, d, grid.depth)];
+  }
   function hover(move) {
     drag.move = move;
     const list = move ? settle(move.items, specs, grid) : placed;
@@ -518,7 +527,8 @@ export function arranger(changed, addPlate, openPart) {
           base.layer +
           (base.slides.length
             ? " · Can slide toward the " + base.slides.join(" and ")
-            : " · Locks in"),
+            : " · Locks in") +
+          " · Press R to rotate",
       !!bad,
     );
   }
@@ -559,25 +569,41 @@ export function arranger(changed, addPlate, openPart) {
       // Keep the orbit controls from also reacting to this pointer.
       view.controls.enabled = false;
       const { x, y } = find(selected);
-      drag = { id: e.pointerId, start: hit.point, x, y };
+      drag = { id: e.pointerId, start: hit.point, x, y, turns: 0, last: e };
+      drag.rotate = () => {
+        drag.turns = (drag.turns + 1) % 4;
+        dragSelected();
+      };
       stage.setPointerCapture(e.pointerId);
     },
     true,
   );
   stage.onpointermove = (e) => {
     if (!drag?.start || e.pointerId !== drag.id) return;
-    const p = pointOn(e, drag.start.y);
-    if (!p) return;
-    const x = drag.x + Math.round((p.x - drag.start.x) / pitch),
-      y = drag.y + Math.round((p.z - drag.start.z) / pitch);
-    if (x === (drag.nx ?? drag.x) && y === (drag.ny ?? drag.y)) return;
-    Object.assign(drag, { nx: x, ny: y });
-    hover(
-      x === drag.x && y === drag.y
-        ? null
-        : moveTo(arrangement.items, selected, x, y, specs, grid),
-    );
+    drag.last = e;
+    dragSelected();
   };
+  function dragSelected() {
+    const p = pointOn(drag.last, drag.start.y);
+    if (!p) return;
+    const { turns } = drag;
+    let x = drag.x + Math.round((p.x - drag.start.x) / pitch),
+      y = drag.y + Math.round((p.z - drag.start.z) / pitch);
+    if (turns) {
+      // The part turned under the pointer, so center it there again.
+      const { spec } = find(selected);
+      const turn = selected.turn + turns;
+      [x, y] = under(p, footprint({ turn }, spec));
+    }
+    const key = [x, y, turns].join();
+    if (key === (drag.key ?? [drag.x, drag.y, 0].join())) return;
+    drag.key = key;
+    hover(
+      !turns && x === drag.x && y === drag.y
+        ? null
+        : turnTo(arrangement.items, selected, turns, x, y, specs, grid),
+    );
+  }
   stage.onpointerup = (e) => {
     if (drag?.start && e.pointerId === drag.id) drop();
   };
@@ -614,8 +640,10 @@ export function arranger(changed, addPlate, openPart) {
       dragged = false;
       if (drag || down.button || down.pointerType === "touch" || spec.error)
         return;
+      let last = down;
       const move = (e) => {
         if (e.pointerId !== down.pointerId) return;
+        last = e;
         if (!dragged) {
           if (
             Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 6
@@ -624,7 +652,13 @@ export function arranger(changed, addPlate, openPart) {
           dragged = true;
           if (full()) return stop();
           selected = null;
-          drag = {};
+          drag = {
+            turn: 0,
+            rotate() {
+              drag.turn = (drag.turn + 1) % 4;
+              move(last);
+            },
+          };
           loadModel(part.id);
           panel();
         }
@@ -636,20 +670,9 @@ export function arranger(changed, addPlate, openPart) {
           drag.key = null;
           return;
         }
-        const [left, back] = corner();
-        const [w, d] = footprint({ turn: 0 }, spec);
-        const cell = (n, start, size, limit) =>
-          Math.max(
-            0,
-            Math.min(limit - size, Math.round((n - start) / pitch - size / 2)),
-          );
-        const item = {
-          part: part.id,
-          x: cell(p.x, left, w, grid.width),
-          y: cell(p.z, back, d, grid.depth),
-          turn: 0,
-        };
-        const key = item.x + "," + item.y;
+        const [x, y] = under(p, footprint({ turn: drag.turn }, spec));
+        const item = { part: part.id, x, y, turn: drag.turn };
+        const key = [x, y, drag.turn].join();
         if (key === drag.key) return;
         drag.key = key;
         hover({ items: [...arrangement.items, item], moved: [item] });
@@ -691,6 +714,7 @@ export function arranger(changed, addPlate, openPart) {
     );
     plateMesh.material.color.set(part.design.color);
     $("arrangePlate").value = part.id;
+    topView = false;
     fit(false);
   }
   function choosePlate(id) {
@@ -758,11 +782,12 @@ export function arranger(changed, addPlate, openPart) {
     };
   $("hideAbove").onclick = () => {
     hideAbove = !hideAbove;
-    $("hideAbove").textContent = hideAbove
+    $("hideAbove").firstChild.data = hideAbove
       ? "Show layers above"
       : "Hide layers above";
     draw();
   };
+  slider.onpointerup = () => stage.focus({ preventScroll: true });
   slider.oninput = () => {
     showLayer(slider.valueAsNumber);
     layerChanged();
@@ -770,50 +795,54 @@ export function arranger(changed, addPlate, openPart) {
   function layerChanged() {
     panel();
     draw();
-    say(
-      active > layers()
-        ? "Layer " +
-            active +
-            " is empty. Add a part to stack it on the layer below."
-        : "",
-    );
+    say("");
   }
   $("placedParts").onchange = (e) => pick(placed[e.target.value]);
   $("turnItem").onclick = turn;
   $("copyItem").onclick = () => add(selected.part, selected.turn);
   $("removeItem").onclick = remove;
   $("arrangeUndo").onclick = undo;
-  $("arrange3d").onclick = () => fit(false);
-  $("arrangeTop").onclick = () => fit(true);
-  // Shortcuts work wherever the focus is, except in fields and dialogs.
-  // R needs the drawer focused, because speech input can type stray letters.
+  $("arrange3d").onclick = () => fit((topView = false));
+  $("arrangeTop").onclick = () => fit((topView = true));
+  const actions = {
+    left: () => nudge(-1, 0),
+    right: () => nudge(1, 0),
+    back: () => nudge(0, -1),
+    front: () => nudge(0, 1),
+    rotate: turn,
+    duplicate: () => $("copyItem").click(),
+    remove,
+    deselect() {
+      selected = null;
+      panel();
+      draw();
+      say("");
+    },
+    undo,
+    layerUp: () => $("layerUp").click(),
+    layerDown: () => $("layerDown").click(),
+    hideAbove: () => $("hideAbove").click(),
+    view: () => fit((topView = !topView)),
+  };
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, select") || drag) {
-      if (drag && e.key === "Escape") cancelDrag();
+    if (!grid || document.querySelector("dialog[open]")) return;
+    if (drag) {
+      // The pointer is holding a part, so R can only mean that part.
+      if (e.key === "Escape") cancelDrag();
+      else if (hotkey(e, true) === "rotate") {
+        e.preventDefault();
+        drag.rotate();
+      }
       return;
     }
-    if (!grid || e.altKey || document.querySelector("dialog[open]")) return;
-    const actions = {
-      ArrowLeft: () => nudge(-1, 0),
-      ArrowRight: () => nudge(1, 0),
-      ArrowUp: () => nudge(0, -1),
-      ArrowDown: () => nudge(0, 1),
-      r: turn,
-      Delete: remove,
-      Backspace: remove,
-      PageUp: () => $("layerUp").click(),
-      PageDown: () => $("layerDown").click(),
-    };
-    const command = e.ctrlKey || e.metaKey;
-    const run = command
-      ? e.key.toLowerCase() === "z" && !e.shiftKey && undo
-      : (actions[e.key] ?? actions[e.key.toLowerCase()]);
-    if (!run || (!command && !e.key.startsWith("Page") && !find(selected)))
-      return;
-    if (run === turn && !stage.contains(e.target)) return;
+    if (e.target.closest("input, select")) return;
+    const action = hotkey(e, stage.contains(e.target));
+    if (!action || (needsSelection.has(action) && !find(selected))) return;
     e.preventDefault();
-    run();
+    actions[action]();
   });
+  if (/Mac|iPhone|iPad/.test(navigator.platform))
+    for (const key of root.querySelectorAll("kbd.undo")) key.textContent = "⌘Z";
 
   return {
     async open(next, list) {

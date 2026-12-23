@@ -9,6 +9,9 @@ import {
   moveTo,
   rotate,
   findSpot,
+  findRoom,
+  step,
+  turnTo,
   printList,
   layoutSubject,
 } from "../src/static/arrangement.js";
@@ -300,4 +303,48 @@ test("a design with an error cannot be placed", () => {
   const local = new Map([["tray", { ...cutSpec(design, layout), name: "T" }]]);
   const [tray] = settle([at("tray", 0, 0)], local, grid);
   assert.match(tray.error, /problem to fix in its design/);
+});
+
+test("a click stacks on the top layer once the current one is full", () => {
+  const tray = { width: 2, depth: 2 };
+  const items = [at("square", 0, 0)];
+  const layer = (list, part, from) => {
+    const { item } = findRoom(list, part, from, specs, tray);
+    return item && settle([...list, item], specs, tray).at(-1).layer;
+  };
+  assert.equal(layer([], "square", 1), 1);
+  assert.equal(layer(items, "square", 1), 2);
+  assert.equal(layer([...items, at("square", 0, 0)], "square", 2), 3);
+  assert.equal(findRoom(items, "square", 1, specs, grid).item.x, 2);
+  const bare = findRoom([at("bare", 0, 0)], "square", 1, specs, tray);
+  assert.equal(bare.item, undefined);
+  assert.match(bare.reason, /no stacking lip/);
+});
+test("arrow keys carry a bin onto its neighbor and past unusable spots", () => {
+  const items = [at("square", 0, 0), at("square", 2, 0)];
+  // One column over would hang off the side, so it lands squarely on top.
+  const { move } = step(items, items[1], -1, 0, specs, grid);
+  assert.equal(move.moved[0].x, 0);
+  assert.equal(settle(move.items, specs, grid).at(-1).layer, 2);
+  assert.deepEqual(step(items, items[0], -1, 0, specs, grid), {
+    reason: undefined,
+  });
+  const blocked = [at("bare", 0, 0), at("square", 2, 0)];
+  assert.match(step(blocked, blocked[1], -1, 0, specs, grid).reason, /lip/);
+});
+
+test("a dragged stack can turn on the way to its new spot", () => {
+  const items = [at("trio", 0, 0), at("square", 0, 1), at("trio", 0, 0)];
+  const { items: next, moved } = turnTo(items, items[0], 1, 4, 1, specs, grid);
+  assert.deepEqual(moved, [at("trio", 4, 1, 1), at("trio", 4, 1, 1)]);
+  const placed = settle(next, specs, grid);
+  assert(placed.every((p) => !p.error));
+  assert.deepEqual(
+    placed.map((p) => p.layer),
+    [1, 1, 2],
+  );
+  assert.deepEqual(
+    turnTo(items, items[1], 0, 3, 2, specs, grid),
+    moveTo(items, items[1], 3, 2, specs, grid),
+  );
 });
