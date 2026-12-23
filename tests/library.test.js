@@ -4,7 +4,7 @@ import init from "manifold-3d";
 import { pla } from "../src/static/colors.js";
 import { parts } from "../src/static/engine/engine.js";
 import { cutPlan, layout } from "../src/static/engine/layout.js";
-import { boxPlan } from "../src/static/engine/plan.js";
+import { boxPlan, platePlan } from "../src/static/engine/plan.js";
 import {
   categories,
   filters,
@@ -16,6 +16,8 @@ import {
   valuesOf,
   versionsOf,
 } from "../src/static/library/catalog.js";
+import { plateLayout } from "../src/static/baseplate.js";
+import { drawers } from "../src/static/library/furniture.js";
 import { board, box, grid } from "../src/static/library/holders.js";
 import { readProject } from "../src/static/projectFormat.js";
 
@@ -23,6 +25,16 @@ const wasm = await init();
 wasm.setup();
 const { Manifold, Mesh } = wasm;
 const bed = { bedX: 504, bedY: 504, margin: 0, rotate: false };
+const plateBed = {
+  ...bed,
+  bedX: 600,
+  bedY: 600,
+  maxX: 12,
+  maxY: 12,
+  clearance: 0.2,
+  strategy: "balanced",
+  tabs: false,
+};
 // Set LIBRARY=batteries to check one category.
 const only = process.env.LIBRARY;
 
@@ -37,7 +49,8 @@ const checked = chosenItems.flatMap((item) =>
 for (const item of checked)
   test(`library: ${item.category.name} / ${item.name} ${Object.values(item.choice).join(" ")}`, () => {
     const { type, design, cells, units, stackable } = item;
-    assert.equal(type === "Box" ? design.stackable : design.lip, stackable);
+    if (type !== "Baseplate")
+      assert.equal(type === "Box" ? design.stackable : design.lip, stackable);
     assert(item.name.length <= 70 && item.detail, "name and detail");
     // It has to survive being saved and reopened unchanged.
     const saved = readProject(
@@ -46,7 +59,7 @@ for (const item of checked)
           version: 1,
           name: item.name,
           type,
-          unit: "U",
+          unit: type === "Baseplate" ? "mm" : "U",
           print: {},
           design,
         }),
@@ -69,6 +82,9 @@ for (const item of checked)
         0,
       );
       assert(holes >= 1);
+    } else if (type === "Baseplate") {
+      const { width, depth } = plateLayout(design);
+      assert.deepEqual([width, depth], cells);
     } else {
       assert.deepEqual([design.width, design.depth], cells);
       assert.equal(design.bodyMM, 7 * units);
@@ -76,7 +92,9 @@ for (const item of checked)
     const { pieces } =
       type === "Cutout"
         ? cutPlan({ ...bed, cutout: design })
-        : boxPlan({ ...bed, box: design });
+        : type === "Baseplate"
+          ? platePlan({ ...plateBed, plate: plateLayout(design) })
+          : boxPlan({ ...bed, box: design });
     for (const { v, f } of parts(pieces[0].spec)) {
       const body = new Manifold(
         new Mesh({ numProp: 3, vertProperties: v, triVerts: f }),
@@ -304,6 +322,8 @@ for (const pitch of [25, 36, 50, 63.5])
       const part = item.build({ ...item.choice, pitch });
       const [w, h] = part.cells.map((n) => n * pitch - 0.5);
       assert(Math.max(...part.cells) <= 12, item.name);
+      // Drawer baseplates have their own test.
+      if (part.type === "Baseplate") continue;
       if (part.type === "Box") {
         // The contents and the label still need their room.
         item.cells.forEach((n, i) =>
@@ -331,3 +351,37 @@ for (const pitch of [25, 36, 50, 63.5])
       });
     }
   });
+
+test("drawer baseplates fit inside their drawers on every grid", () => {
+  const plates = (drawer, pitch) =>
+    itemsFor(pitch)
+      .filter((item) => item.name.startsWith(drawer.name))
+      .map((item) => plateLayout(item.design));
+  for (const drawer of drawers) {
+    for (const pitch of [30, 36, 42, 50, 60]) {
+      const list = plates(drawer, pitch);
+      const width = list.reduce((sum, plate) => sum + plate.widthMM, 0);
+      assert(width < drawer.inside[0], drawer.name);
+      for (const plate of list) {
+        assert(plate.depthMM < drawer.inside[1], drawer.name);
+        assert(plate.width <= 12 && plate.depth <= 12, drawer.name);
+      }
+      if (list.length < 2) continue;
+      // No gap where the halves meet, and as many cells as one plate has.
+      const [left, right] = list;
+      assert.equal(list.length, 2);
+      assert(Math.abs(left.right) < 0.01 && Math.abs(right.left) < 0.01);
+      const cells = Math.floor((drawer.inside[0] - 1) / pitch);
+      assert.equal(left.width + right.width, cells);
+    }
+  }
+  const [alex] = plates(drawers[0], 42);
+  assert.deepEqual([alex.width, alex.depth], [7, 12]);
+  assert.deepEqual([alex.widthMM, alex.depthMM], [294, 521]);
+});
+test("cards of baseplates leave out the height", () => {
+  assert.equal(
+    summary({ cells: [7, 12], detail: "IKEA" }),
+    "7 × 12 cells · IKEA",
+  );
+});
