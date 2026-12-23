@@ -128,9 +128,11 @@ for (const format of ["3mf", "stl"])
       "Pliers." + format,
     ]);
     // Bulk exports match the file from each part's own print setup.
+    // Compare 3MF contents, since the archive also records the time.
+    const content = (bytes) => (format === "3mf" ? unzipSync(bytes) : bytes);
     assert.deepEqual(
-      files["Bolts." + format],
-      await run("download", { ...modelRequest(box), format }),
+      content(files["Bolts." + format]),
+      content(await run("download", { ...modelRequest(box), format })),
     );
     for (const bytes of Object.values(files))
       if (format === "3mf")
