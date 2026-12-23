@@ -3,7 +3,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cellText, drawerText, focusOn } from "./access.js";
 import { job } from "./api.js";
-import { baseplate, pitch } from "./baseplate.js";
+import { baseplate } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 import { modelRequest } from "./models.js";
@@ -254,7 +254,7 @@ export function arranger(changed, addPlate, openPart) {
       const { spec, item } = p;
       const geo = models.get(item.part)?.geo;
       const mesh = new T.Mesh(
-        geo ?? block(spec),
+        geo ?? block(spec, grid.pitch),
         new T.MeshStandardMaterial({
           color: geo ? 0xffffff : partOf(item.part).design.bodyColor,
           vertexColors: !!geo,
@@ -290,7 +290,7 @@ export function arranger(changed, addPlate, openPart) {
       const height = spec.height + (spec.lip ? lipHeight : 0) + 0.6;
       const outline = new T.LineSegments(
         new T.EdgesGeometry(
-          new T.BoxGeometry(p.w * pitch, height, p.d * pitch),
+          new T.BoxGeometry(p.w * grid.pitch, height, p.d * grid.pitch),
         ),
         new T.LineBasicMaterial({
           color: p.error ? 0xd5290b : marked ? 0x1d5c2c : 0x141414,
@@ -571,7 +571,7 @@ export function arranger(changed, addPlate, openPart) {
     const cell = (n, start, size, limit) =>
       Math.max(
         0,
-        Math.min(limit - size, Math.round((n - start) / pitch - size / 2)),
+        Math.min(limit - size, Math.round((n - start) / grid.pitch - size / 2)),
       );
     return [cell(p.x, left, w, grid.width), cell(p.z, back, d, grid.depth)];
   }
@@ -651,8 +651,8 @@ export function arranger(changed, addPlate, openPart) {
     const p = pointOn(drag.last, drag.start.y);
     if (!p) return;
     const { turns } = drag;
-    let x = drag.x + Math.round((p.x - drag.start.x) / pitch),
-      y = drag.y + Math.round((p.z - drag.start.z) / pitch);
+    let x = drag.x + Math.round((p.x - drag.start.x) / grid.pitch),
+      y = drag.y + Math.round((p.z - drag.start.z) / grid.pitch);
     if (turns) {
       // The part turned under the pointer, so center it there again.
       const { spec } = find(selected);

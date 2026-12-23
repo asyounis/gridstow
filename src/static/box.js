@@ -5,7 +5,7 @@ import { magnetInputs } from "./magnets.js";
 import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
 import { geometry } from "./print.js";
-import { compartment } from "./engine/plan.js";
+import { compartment, pitchOf } from "./engine/plan.js";
 
 export async function boxGeometry(box, channel = "box") {
   // The design preview has no printer constraint. Print setup checks the selected bed.
@@ -14,8 +14,8 @@ export async function boxGeometry(box, channel = "box") {
     {
       type: "box",
       box,
-      bedX: 504,
-      bedY: 504,
+      bedX: 12 * pitchOf(box),
+      bedY: 12 * pitchOf(box),
       margin: 0,
       rotate: false,
     },
@@ -23,9 +23,9 @@ export async function boxGeometry(box, channel = "box") {
   );
   const geo = geometry(result.meshes[result.pieces[0].key], box, result.holeZ);
   return geo.translate(
-    -(box.width * 42 - 0.5) / 2,
+    -(box.width * pitchOf(box) - 0.5) / 2,
     0,
-    (box.depth * 42 - 0.5) / 2,
+    (box.depth * pitchOf(box) - 0.5) / 2,
   );
 }
 

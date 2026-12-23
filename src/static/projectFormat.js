@@ -1,5 +1,7 @@
 import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
+import { largest, smallest } from "./engine/grid.js";
+import { pitchOf } from "./engine/plan.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -66,9 +68,11 @@ export function readProject(data, colors) {
     ...(type === "Baseplate" ? [] : ["U"]),
   ]);
   const project = { version: 1, name, type, unit, print };
+  const pitch =
+    d.pitch === undefined ? {} : { pitch: number(d.pitch, smallest, largest) };
   if (type === "Baseplate") {
     const dimensions = point(d.dimensions);
-    dimensions.forEach((n) => number(n, 42, 504));
+    dimensions.forEach((n) => number(n, pitchOf(pitch), 12 * pitchOf(pitch)));
     project.design = {
       dimensions,
       custom: bool(d.custom),
@@ -78,6 +82,7 @@ export function readProject(data, colors) {
       color: choice(d.color, colors),
       ...magnets(d.magnets),
       ...own("ownMagnets"),
+      ...pitch,
     };
     return project;
   }
@@ -90,6 +95,7 @@ export function readProject(data, colors) {
     floor: number(d.floor, 0, 168),
     ...magnets(d.magnets),
     ...own("ownMagnets"),
+    ...pitch,
   });
   if (type === "Box") {
     Object.assign(design, {
@@ -125,6 +131,8 @@ export function readProject(data, colors) {
     spacing: number(d.spacing),
   });
   if (d.bodyMM != null) design.bodyMM = number(d.bodyMM, 1, 168);
+  if (d.wasPitch != null)
+    design.wasPitch = number(d.wasPitch, smallest, largest);
   if (d.baseMM != null) design.baseMM = number(d.baseMM, 14, 168);
   if (d.frame)
     design.frame = { cols: cell(d.frame.cols), rows: cell(d.frame.rows) };
@@ -201,15 +209,20 @@ const named = (name) =>
 function readSettings(data) {
   if (data === undefined) return {};
   const check = (ok) => ok || invalid();
-  const { magnets, height } = data ?? {};
+  const { magnets, height, pitch } = data ?? {};
   check(
     height === null ||
       (Number.isFinite(height) && height >= 14 && height <= 168),
+  );
+  check(
+    pitch === undefined ||
+      (Number.isFinite(pitch) && pitch >= smallest && pitch <= largest),
   );
   return {
     settings: {
       magnets: magnets === null ? null : readMagnets(magnets, check),
       height,
+      ...(pitch === undefined ? {} : { pitch }),
     },
   };
 }
@@ -287,10 +300,18 @@ export function readCollection(data, colors) {
     invalid();
   const parts = readParts(list, colors);
   const ids = new Set(parts.map((part) => part.id));
+  const settings = readSettings(data.settings);
+  // Parts on different grids would never fit together.
+  if (
+    parts.some(
+      ({ design }) => pitchOf(design) !== pitchOf(settings.settings ?? {}),
+    )
+  )
+    invalid();
   return {
     version: 2,
     name,
-    ...readSettings(data.settings),
+    ...settings,
     parts,
     arrangements: arrangements.map((a) => readArrangement(a, ids)),
   };

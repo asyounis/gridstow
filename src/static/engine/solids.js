@@ -1,8 +1,9 @@
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
-import { arm, ledge, offset, plateBase } from "./magnets.js";
+import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
 import { range } from "./plan.js";
+import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
 const wasm = await init();
 wasm.setup();
@@ -51,7 +52,8 @@ function ring(w, h, r, z, cx = 0, cy = 0, square = []) {
   });
 }
 // One cell's four magnet holes, centered on the cell.
-function magnetHoles({ diameter }, bottom, top) {
+function magnetHoles({ diameter }, bottom, top, pitch) {
+  const offset = holeOffset(pitch);
   const hole = keep(
     M.cylinder(top - bottom, diameter / 2, diameter / 2, 48, false),
   );
@@ -79,6 +81,7 @@ function joint(gap) {
   ]);
 }
 function plate({
+  pitch = standard,
   nx,
   ny,
   w,
@@ -105,29 +108,33 @@ function plate({
   const blocks = [
     extrude(section([outline]), base + (style === "ultralight" ? 2.2 : 5)),
   ];
+  // The profile is the same on every grid. Only the straight sides change.
   const socket = loft(
     [
-      [36.3, 1.15, 0.35],
-      [37.7, 1.85, 1.05],
-      [37.7, 1.85, 2.85],
-      [41.8, 3.9, 5],
-      [41.8, 3.9, 6],
+      [pitch - 5.7, 1.15, 0.35],
+      [pitch - 4.3, 1.85, 1.05],
+      [pitch - 4.3, 1.85, 2.85],
+      [pitch - 0.2, 3.9, 5],
+      [pitch - 0.2, 3.9, 6],
     ].map(([s, r, z]) => ring(s, s, r, z + base)),
   );
-  const opening = (w, h) =>
-    hull([...ring(w, h, 2, -1), ...ring(w, h, 2, base + 1)]);
+  const wide = pitch - 10;
+  const opening = (w, h) => {
+    const r = Math.min(2, w / 2, h / 2);
+    return hull([...ring(w, h, r, -1), ...ring(w, h, r, base + 1)]);
+  };
   const tools = [socket];
   if (magnets) {
     const top = base + ledge;
-    tools.push(magnetHoles(magnets, top - magnets.depth, top + 1));
+    tools.push(magnetHoles(magnets, top - magnets.depth, top + 1, pitch));
   }
   if (!solid && magnets) {
-    const width = 2 * arm(magnets);
-    tools.push(opening(32, width), opening(width, 32));
-  } else if (!solid) tools.push(opening(32, 32));
+    const width = 2 * arm(magnets, pitch);
+    tools.push(opening(wide, width), opening(width, wide));
+  } else if (!solid) tools.push(opening(wide, wide));
   const tool = union(tools);
-  const xs = range(nx).map((i) => l + 21 + 42 * i),
-    ys = range(ny).map((i) => h - b - 21 - 42 * i);
+  const xs = range(nx).map((i) => l + pitch * (i + 0.5)),
+    ys = range(ny).map((i) => h - b - pitch * (i + 0.5));
   const cuts = xs.flatMap((x) => ys.map((y) => move(tool, x, y, 0)));
   if (tabs) {
     const male = joint(0),
@@ -268,6 +275,7 @@ function compartments(
 function box(spec, solid = false, colored = false) {
   const { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets } =
     spec;
+  const { pitch = standard } = spec;
   const top = height + (stack ? 3.8 : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
@@ -328,17 +336,20 @@ function box(spec, solid = false, colored = false) {
   }
   let foot = loft(
     [
-      [35.6, 0.8, 0],
-      [37.2, 1.6, 0.8],
-      [37.2, 1.6, 2.6],
-      [41.5, 3.75, 4.75],
+      [pitch - 6.4, 0.8, 0],
+      [pitch - 4.8, 1.6, 0.8],
+      [pitch - 4.8, 1.6, 2.6],
+      [pitch - 0.5, 3.75, 4.75],
     ].map(([s, r, z]) => ring(s, s, r, z)),
   );
-  if (magnets) foot = subtract(foot, [magnetHoles(magnets, -1, magnets.depth)]);
+  if (magnets)
+    foot = subtract(foot, [magnetHoles(magnets, -1, magnets.depth, pitch)]);
   const body = union([
     shell,
     ...range(nx).flatMap((i) =>
-      range(ny).map((j) => move(foot, 20.75 + 42 * i, 20.75 + 42 * j, 0)),
+      range(ny).map((j) =>
+        move(foot, pitch * (i + 0.5) - 0.25, pitch * (j + 0.5) - 0.25, 0),
+      ),
     ),
   ]);
   if (!insert) return [body];
@@ -451,7 +462,9 @@ export function generate(spec, fuse = false) {
   });
 }
 export function fitPair([a, b]) {
-  return scoped(() => [extract(union([plate(a), move(plate(b), 49, 0, 0)]))]);
+  return scoped(() => [
+    extract(union([plate(a), move(plate(b), a.w + 7, 0, 0)])),
+  ]);
 }
 
 // Slicer defaults: two walls, a solid top and bottom, and 15% infill between.

@@ -1,9 +1,12 @@
+import { cellsIn, standard } from "./engine/grid.js";
+import { pitchOf } from "./engine/plan.js";
+
 // Settings shared by every part of a project. Parts store the values they end
 // up with, plus whether each value is their own or follows the project.
 const lip = 3.8;
 
 // Null means no magnets, and that every part picks its own height.
-export const defaults = { magnets: null, height: null };
+export const defaults = { magnets: null, height: null, pitch: standard };
 // The settings of the open project, for the part editors.
 export const current = { ...defaults };
 
@@ -26,10 +29,38 @@ export function overrides({ type, design }) {
   };
 }
 
+// The size of a baseplate on another grid. A plate counted in cells keeps its
+// count. One made for a drawer keeps its size, up to 12 cells.
+export function plateSize({ dimensions, custom, ...design }, pitch) {
+  const old = pitchOf(design);
+  return dimensions.map((mm) =>
+    custom
+      ? Math.min(12 * pitch, Math.max(pitch, mm))
+      : +(cellsIn(mm, old) * pitch).toFixed(3),
+  );
+}
+// Move a design to another grid. Boxes and trays keep their number of cells,
+// and trays grow when their pockets need more.
+function regrid(type, design, pitch) {
+  const old = pitchOf(design);
+  if (old === pitch) return;
+  if (type === "Baseplate" && design.dimensions)
+    design.dimensions = plateSize(design, pitch);
+  if (type === "Cutout" && design.items?.length) {
+    // Pockets are moved when the tray is next opened, so changing the grid
+    // back before then restores it exactly.
+    design.wasPitch ??= old;
+    if (design.wasPitch === pitch) delete design.wasPitch;
+  }
+  if (pitch === standard) delete design.pitch;
+  else design.pitch = pitch;
+}
+
 // Return the design with the project's values wherever it follows them. A part
 // whose own value matches the project's no longer differs, so it follows again.
 export function follow(type, design, settings = current) {
   const next = structuredClone(design);
+  regrid(type, next, settings.pitch ?? standard);
   if (!ownsMagnets(next)) next.magnets = structuredClone(settings.magnets);
   else if (!differs(next.magnets, settings)) next.ownMagnets = false;
   if (type === "Baseplate") return next;

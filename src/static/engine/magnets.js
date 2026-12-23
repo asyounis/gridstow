@@ -1,3 +1,4 @@
+import { standard as standardPitch } from "./grid.js";
 import { num } from "./plan.js";
 
 // Millimeters. The Gridfinity magnet is 6 × 2 mm. Its usual hole is 0.5 mm
@@ -9,7 +10,8 @@ export const sizes = {
 };
 export const standard = "6x2";
 const clearance = { side: 0.5, extra: 0.4 };
-export const offset = 13;
+// Holes stay 8 mm from the edge of the cell on every grid size.
+export const holeOffset = (pitch = standardPitch) => pitch / 2 - 8;
 // Wider holes would break through the side of a foot.
 export const widest = 8.5;
 export const limits = {
@@ -58,4 +60,4 @@ export function plateBase(style, hole, tabs = false) {
 }
 // Half the width of the arms of an open frame's cross-shaped opening. The
 // corners left between the arms hold the magnets.
-export const arm = (hole) => offset - hole.diameter / 2 - 1.2;
+export const arm = (hole, pitch) => holeOffset(pitch) - hole.diameter / 2 - 1.2;

@@ -4,6 +4,7 @@ import { layout, baseplate } from "../src/static/baseplate.js";
 
 test("exact sizes leave no padding", () => {
   assert.deepEqual(layout(210, 168, 1, 1), {
+    pitch: 42,
     widthMM: 210,
     depthMM: 168,
     width: 5,
