@@ -1,4 +1,9 @@
-import { defaultBox, defaultCutout, pocket } from "../defaults.js";
+import {
+  defaultBox,
+  defaultCutout,
+  defaultRiser,
+  pocket,
+} from "../defaults.js";
 import { standard } from "../engine/grid.js";
 import { inRows, tiltPlan } from "../engine/tilt.js";
 import { hole } from "../shapes.js";
@@ -439,6 +444,31 @@ export function box({
       cutouts: cutouts ? [true, false] : [false],
     },
     { cells: usual, units: usualUnits },
+  );
+}
+
+// Lifts the bin on top by `units`.
+export function riser({ sizes, usual = sizes[0], units }) {
+  return parametric(
+    (pitch, choice) => {
+      const cells = choice.cells.map((n) => adapt(n, pitch));
+      const [width, depth] = cells;
+      return {
+        type: "Riser",
+        cells,
+        units,
+        stackable: true,
+        design: {
+          ...defaultRiser,
+          width,
+          depth,
+          bodyMM: 7 * units,
+          ownHeight: true,
+        },
+      };
+    },
+    { cells: sizes },
+    { cells: usual },
   );
 }
 

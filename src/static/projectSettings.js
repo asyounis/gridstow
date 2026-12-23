@@ -133,7 +133,10 @@ export const fresh = (type, design, settings = current) =>
     {
       ...design,
       ownMagnets: false,
-      ...(hasOwnHeight(type) ? { ownHeight: false } : {}),
+      // A riser from the library keeps the lift in its name.
+      ...(hasOwnHeight(type)
+        ? { ownHeight: type === "Riser" && !!design.ownHeight }
+        : {}),
     },
     settings,
   );
