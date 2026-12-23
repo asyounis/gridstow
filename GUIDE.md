@@ -8,6 +8,8 @@ Edits autosave in the current browser profile on this site. A green dot beside *
 
 **Download .gridstow** saves an editable file with design parameters, printer settings and traced outlines. **Import file** opens a separate local copy. Original photos, camera angles and generated meshes are excluded. Back up important projects before clearing site data or leaving a private browsing session.
 
+On sites with Drive enabled, choose **Connect Google Drive** and select an account. **Save to Drive** writes the current project to **My Drive / Gridstow**. Local edits stay local until you save to Drive again. On another computer, connect the same account and open the file from the Drive list. Use **Refresh** to get the latest list. Opening creates a local copy linked to that file. If another device changed it, reopen the latest file or duplicate your local version and save it separately. Deleting a local project leaves Drive unchanged. Disconnecting or reloading ends the connection in this tab.
+
 ## Baseplates
 
 Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.

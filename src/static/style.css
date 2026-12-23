@@ -1350,10 +1350,10 @@ header #help, header:has(#steps[hidden]) #help { margin-left: 0; }
 #library small { display: block; font-weight: 400; }
 #library button { background: var(--concrete); padding: 8px 11px; }
 #library button:hover { color: var(--red); }
-#library #saveProject { background: var(--red); color: white; }
+#library #saveProject, #library #uploadProject { background: var(--red); color: white; }
 #library #closeProjects { font-size: 22px; line-height: 1; }
-#localFiles .projectRow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-#localFiles { max-height: 28vh; overflow: auto; color: var(--muted); font-size: 13px; }
+#driveSection, #localFiles .projectRow, #driveFiles .projectRow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+#localFiles, #driveFiles { max-height: 28vh; overflow: auto; color: var(--muted); font-size: 13px; }
 #library strong { color: var(--ink); }
 @media (max-width: 840px) {
   header #help { font-size: 0; gap: 0; }

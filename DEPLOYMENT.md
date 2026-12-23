@@ -23,6 +23,17 @@ To enable public hosting, choose **GitHub Actions** as the source in **Settings 
 
 Remove the variable to stop future deployments. This leaves the current site online.
 
+## Optional Google Drive
+
+Local projects work without configuration. The Drive section appears only when the build has a public OAuth client ID.
+
+1. In Google Cloud, enable the Google Drive API. Configure OAuth branding, audience and the [per-file Drive scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) `https://www.googleapis.com/auth/drive.file`. Add test users if the app is in testing.
+2. Create a **Web application** OAuth client for the [Google Identity Services token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model). Register the exact JavaScript origins, such as `https://asyounis.github.io` and `http://localhost:5173`. Omit paths such as `/gridstow/`.
+3. Set the GitHub Actions repository variable `VITE_GOOGLE_CLIENT_ID` to the client ID and rebuild. For local development put `VITE_GOOGLE_CLIENT_ID=your-id.apps.googleusercontent.com` in `src/static/.env.local` and restart Vite. Other hosts can set the same build environment variable. Never put a client secret in the site.
+4. Test **Projects → Connect Google Drive** on an authorized origin. Save a design and reopen it in another browser. Verify that it appears under **My Drive / Gridstow**. A manually created folder of the same name may be invisible under per-file access, so let the app create the folder.
+
+The Google script loads on connection. Access tokens stay in memory. Drive uploads require an explicit save. A version check detects changes before an update, but simultaneous writes can still race. Use **Duplicate** for independent variants. To remove the app's grant, revoke it in your Google account.
+
 ## Publish
 
 For a static host such as Cloudflare Pages, use the project root, build command `npm ci && npm run build` and output directory `dist`. Include development dependencies during the build. For manual deployment, upload the contents of `dist/` together, including the assets directory and third-party notices. The build uses relative paths and works under a subdirectory with a trailing slash.

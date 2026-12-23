@@ -1,3 +1,4 @@
+import * as drive from "./drive.js";
 import { readProject } from "./projectFormat.js";
 import { pla } from "./filaments.js";
 
@@ -55,6 +56,8 @@ async function run(action) {
     status(error.message, true);
   } finally {
     $("projectActions").disabled = false;
+    $("connectDrive").hidden = drive.connected();
+    $("drivePanel").hidden = !drive.connected();
   }
 }
 dialog.oncancel = (e) => {
@@ -70,6 +73,7 @@ export function projects(snapshot, restore, restorePrint) {
       id: record.id,
       modified: record.modified,
       project: record.project,
+      link: record.link,
     });
     record.write = write;
     record.state = "saving";
@@ -119,11 +123,12 @@ export function projects(snapshot, restore, restorePrint) {
     restore(project);
     dialog.close();
   }
-  function copy(project) {
+  function copy(project, link) {
     const record = {
       id: crypto.randomUUID(),
       project,
       modified: Date.now(),
+      link,
     };
     open(record);
     return persist(record);
@@ -152,14 +157,32 @@ export function projects(snapshot, restore, restorePrint) {
             }
           }
           await local();
-          status("Deleted locally.");
+          status("Deleted locally. Drive files are unchanged.");
         },
       });
     }
   }
+  async function remote() {
+    const list = $("driveFiles");
+    list.replaceChildren();
+    const files = await drive.driveFiles();
+    list.textContent = files.length
+      ? ""
+      : "No projects in My Drive / Gridstow yet.";
+    for (const file of files)
+      row(list, file.name, date(file.modifiedTime), {
+        Open: async () => {
+          if (+file.size > limit) throw Error("Project exceeds 20 MB.");
+          const data = await drive.download(file);
+          await copy(readProject(data, colors), drive.reference(file));
+        },
+      });
+    status("");
+  }
   $("projects").onclick = () => {
     changed();
     $("currentProject").hidden = !active;
+    $("uploadProject").hidden = !active;
     $("projectName").value = active?.project.name ?? "";
     dialog.showModal();
     run(async () => {
@@ -213,6 +236,31 @@ export function projects(snapshot, restore, restorePrint) {
         await copy(readProject(JSON.parse(await file.text()), colors));
       });
   };
+  $("driveSection").hidden = !drive.configured;
+  $("connectDrive").onclick = () =>
+    run(async () => {
+      await drive.connect();
+      await remote();
+    });
+  $("refreshDrive").onclick = () => run(remote);
+  $("disconnectDrive").onclick = () => {
+    drive.disconnect();
+    $("driveFiles").replaceChildren();
+    $("drivePanel").hidden = true;
+    $("connectDrive").hidden = false;
+    status("Disconnected for this session.");
+  };
+  $("uploadProject").onclick = () =>
+    run(async () => {
+      const project = named();
+      const record = active;
+      await save(project);
+      status("Saving to Drive…");
+      record.link = await drive.upload(project, record.link);
+      await persist(record);
+      await remote();
+      status("Saved to My Drive / Gridstow.");
+    });
   return {
     begin,
     changed,

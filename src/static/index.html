@@ -735,6 +735,19 @@
         </div>
         <p>Edits autosave here. Clearing site data removes local projects.</p>
         <div id="localFiles"></div>
+        <div id="driveSection" hidden>
+          <h2>Google Drive</h2>
+          <p>Connect to use My Drive / Gridstow. Only “Save to Drive” uploads your design. Photos stay on your device.</p>
+          <button id="connectDrive">Connect Google Drive</button>
+          <div id="drivePanel" hidden>
+            <div class="projectRow">
+              <button id="uploadProject">Save to Drive</button>
+              <button id="refreshDrive">Refresh</button>
+              <button id="disconnectDrive">Disconnect</button>
+            </div>
+            <div id="driveFiles"></div>
+          </div>
+        </div>
       </fieldset>
     </dialog>
   </body>
