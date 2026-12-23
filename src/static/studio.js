@@ -6,6 +6,7 @@ import { cutEditor, cutGeometry } from "./cutout.js";
 import {
   boxInputs,
   compartmentSize,
+  notchSize,
   editorGeometry,
   overall,
   previewHeight,
@@ -278,6 +279,9 @@ function updateBox() {
 
   $("cellSize").textContent = pitch + " mm per cell";
   $("compartmentSize").textContent = compartmentSize(box);
+  const notches = notchSize(box);
+  $("notchSize").textContent = notches.size;
+  $("notchNote").textContent = notches.note;
   $("boxError").textContent = "";
   $("next").disabled = $("steps").children[1].disabled = true;
   pending = setTimeout(async () => {
@@ -361,7 +365,10 @@ for (const id of ["mode", "alignX", "alignY"]) {
   function commit(editing) {
     const n = input.valueAsNumber;
     if (!Number.isFinite(n)) return update();
-    setMM(custom ? n * units[unit()].scale : Math.round(n) * project.pitch, editing);
+    setMM(
+      custom ? n * units[unit()].scale : Math.round(n) * project.pitch,
+      editing,
+    );
   }
   function step(direction) {
     const { step, scale } = units[unit()];
@@ -596,7 +603,11 @@ function restore(part, in3d) {
     );
     syncBox(unit);
   } else {
-    dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]));
+    dimensions.splice(
+      0,
+      2,
+      ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]),
+    );
     custom = design?.custom ?? false;
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;
