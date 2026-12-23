@@ -22,7 +22,7 @@ import {
   stride,
   turnTo,
 } from "./arrangement.js";
-import { amount, layoutTotal, weight } from "./estimate.js";
+import { amount, assumptions, layoutTotal, weight } from "./estimate.js";
 import { hotkey, needsSelection } from "./hotkeys.js";
 import { block, measure, place, seat } from "./layoutModel.js";
 
@@ -234,7 +234,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
           missing.map((name) => "“" + name + "”").join(", ") +
           ". Check the print setup. "
         : "") +
-      "Estimate for PLA with 2 walls and 15% infill. Your slicer settings change it.";
+      assumptions;
   }
 
   function clear() {

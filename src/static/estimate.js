@@ -6,6 +6,10 @@ const strand = Math.PI * (1.75 / 2) ** 2; // mm²
 export const grams = (mm3) => (mm3 / 1000) * density;
 export const meters = (mm3) => mm3 / strand / 1000;
 
+// Shown beside every estimate. The numbers match `shell` in engine/solids.js.
+export const assumptions =
+  "This is an estimate. It assumes PLA, 0.2 mm layers, 2 walls, 5 top and 3 bottom layers, and 15% infill. It leaves out supports, brims and filament purged between colors. Your slicer shows the exact amount.";
+
 const rounded = (n) => Math.max(1, Math.round(n));
 export const weight = (mm3) => "about " + rounded(grams(mm3)) + " g";
 export const amount = (mm3) =>
