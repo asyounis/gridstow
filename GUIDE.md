@@ -42,7 +42,7 @@ Each one is an ordinary box, cutout or baseplate, so you can change its size, nu
 | IKEA MAXIMERA 60 × 37 and 80 × 37 cm | 480 or 680 × 309 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
 | IKEA HELMER 28 × 69 cm | 231 × 388 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth |
 | IKEA HELMER 28 × 65 cm | 220 × 370 | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm |
-| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Size of a maker’s plate](https://makerworld.com/en/models/1261196-gridfinity-baseplate-for-ikea-kallax-insert) |
+| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-kallax), 273–275 × 304–307 |
 | IKEA MALM 80 × 100 cm, 4 drawers | 718 × 428 | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm |
 | Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5 | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/) |
 
