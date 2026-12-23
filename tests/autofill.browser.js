@@ -144,6 +144,32 @@ try {
     1,
   );
 
+  // On a larger grid the same drawer holds fewer cells.
+  await click("#openSettings");
+  await page.fill("#gridSize", "50");
+  // The warning makes the window taller, which moves the button.
+  await page.waitForSelector('#gridWarning:has-text("standard")');
+  await shot("settings");
+  await click('#projectSettings [value="save"]');
+  await page.waitForSelector('#arrangePlate option:has-text("(4 × 3)")', {
+    state: "attached",
+  });
+  await click("#fillDrawer");
+  await page.selectOption("#fillPlate", "");
+  await page.selectOption("#fillUnit", "cm");
+  await page.fill("#fillWidth", "61");
+  await page.fill("#fillDepth", "5");
+  await page.waitForSelector('#fillResult:has-text("from 5 to 60 cm")');
+  await page.fill("#fillWidth", "60");
+  await page.waitForSelector('#fillCells:text-is("12 × 1 cells")');
+  await click("#useFill");
+  await page.waitForSelector('#arrangeStatus:has-text("didn’t fit")');
+  await shot("grid");
+  saved = await project();
+  const wide = saved.parts.at(-1);
+  assert.deepEqual(wide.design.dimensions, [600, 50]);
+  assert.equal(wide.design.pitch, 50);
+
   await page.setViewportSize({ width: 390, height: 800 });
   await click("#fillDrawer");
   assert(

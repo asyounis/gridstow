@@ -2,7 +2,6 @@
 import { drawerText } from "./access.js";
 import { plateGrid, settle } from "./arrangement.js";
 import { autofill, headroom } from "./autofill.js";
-import { pitch } from "./baseplate.js";
 import { current } from "./projectSettings.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,9 +27,14 @@ const plate = () => parts.find((part) => part.id === $("fillPlate").value);
 const newDrawer = () => ({ dimensions: [...size], custom: true });
 
 // A baseplate holds 1 to 12 cells per side.
-const limits = () => [pitch, 12 * pitch];
+// Round inward so that the rounded limits are still allowed.
+const limits = () =>
+  [Math.ceil, Math.floor].map((inward, i) => {
+    const mm = [1, 12][i] * current.pitch;
+    return inward(+((mm / scale()) * 100).toFixed(6)) / 100;
+  });
 function showSizes() {
-  const [min, max] = limits().map((n) => round(n / scale()));
+  const [min, max] = limits();
   const measured = !plate();
   $("fillMeasures").hidden = !measured;
   sides.forEach((id, i) => {
@@ -51,12 +55,17 @@ function suggest() {
     .map(([part, count]) => ({ part, count }));
   let grid, text;
   if (wrong) {
-    const [min, max] = limits().map((n) => round(n / scale()));
+    const [min, max] = limits();
     text = `Enter the width and depth of the drawer, from ${min} to ${max} ${$("fillUnit").value} each.`;
   } else if (!$("fillHeight").validity.valid)
     text = "Enter the height of the drawer, or leave it empty.";
   else {
-    const design = base?.design ?? { ...newDrawer(), alignX: 1, alignY: 1 };
+    const design = base?.design ?? {
+      ...newDrawer(),
+      alignX: 1,
+      alignY: 1,
+      pitch: current.pitch,
+    };
     grid = plateGrid({ design });
     const limit =
       height == null
