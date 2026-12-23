@@ -31,7 +31,13 @@ import { plateLayout, plateModel } from "./baseplate.js";
 import { magnetHole, plateBase } from "./engine/magnets.js";
 import { outerSize, trayTop } from "./engine/walls.js";
 import { wallInputs } from "./walls.js";
-import { cellsIn, longest, standard } from "./engine/grid.js";
+import {
+  cellsIn,
+  feetHeight,
+  lipHeight,
+  longest,
+  standard,
+} from "./engine/grid.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
@@ -318,7 +324,8 @@ function updateSolid(design, build, error) {
 }
 function updateBox() {
   $("cells").textContent =
-    +(box.tilt?.depth ?? box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
+    +(box.tilt?.depth ?? box.bodyMM - feetHeight - box.floor).toFixed(2) +
+    " mm";
 
   $("cellSize").textContent = project.pitch + " mm per cell";
   $("compartmentSize").textContent = compartmentSize(box);
@@ -503,7 +510,7 @@ const cuts = cutEditor(units, (layout, config) => {
   modelHeight =
     height +
     (lip
-      ? 3.8
+      ? lipHeight
       : config.labels.some((label) => label.style === "extruded")
         ? 0.6
         : 0);

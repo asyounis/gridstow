@@ -1,3 +1,4 @@
+import { lipHeight } from "./engine/grid.js";
 import { arrowMove, clampPoint, cornerText, layoutText } from "./access.js";
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
@@ -572,7 +573,7 @@ export function cutEditor(units, change) {
     );
     $("cutBandHeight").max = +(
       height.bodyMM +
-      (height.stackable ? 3.8 : 0) -
+      (height.stackable ? lipHeight : 0) -
       0.2
     ).toFixed(3);
     if (config.bandMM > +$("cutBandHeight").max)

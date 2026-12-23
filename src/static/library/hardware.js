@@ -1,6 +1,5 @@
-import { bins, grid, small } from "./holders.js";
+import { INCH, bins, grid, scooped, small } from "./holders.js";
 
-const scooped = { scoop: [true] };
 const pictured = (picture) => ({ picture, scoop: [true] });
 
 // Number, bore, outside and width: igus.co.uk/ball-bearings/wiki, "Ball bearing
@@ -64,7 +63,7 @@ const magnets = [
   [15, 3],
   [20, 3],
 ];
-const mm = (inches) => +(inches * 25.4).toFixed(2);
+const mm = (inches) => +(inches * INCH).toFixed(2);
 const magnetWords = ["neodymium", "disc", "disk", "round"];
 
 export default {

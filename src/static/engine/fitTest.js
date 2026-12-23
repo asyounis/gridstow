@@ -5,8 +5,8 @@ import { num, pitchOf } from "./plan.js";
 
 // Millimeters added to a magnet's diameter, and to each side of a pocket.
 // These are the numbers the editors ask for.
-export const magnetSteps = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
-export const pocketSteps = [0.1, 0.2, 0.3, 0.4, 0.5];
+const magnetSteps = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+const pocketSteps = [0.1, 0.2, 0.3, 0.4, 0.5];
 export const pocketRange = [4, 20];
 
 // Check the choices and turn them into sizes for the test pieces.

@@ -1,6 +1,5 @@
-import { bins, frontCutout, small } from "./holders.js";
+import { bins, frontCutout, scooped, small } from "./holders.js";
 
-const scooped = { scoop: [true] };
 const cables = [
   [2, 3],
   [2, 2],

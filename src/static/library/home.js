@@ -1,6 +1,5 @@
-import { bins, board, frontCutout, small } from "./holders.js";
+import { bins, board, frontCutout, scooped, small } from "./holders.js";
 
-const scooped = { scoop: [true] };
 const medium = [
   [2, 2],
   [2, 1],

@@ -1,3 +1,4 @@
+import { feetHeight, lipHeight } from "./grid.js";
 import { compartment, num, pitchOf } from "./plan.js";
 import { lidType } from "./lid.js";
 
@@ -47,8 +48,8 @@ export function notchesOf(c) {
     pitch = pitchOf(c),
     h = c.depth * pitch - 0.5,
     height = c.bodyMM ?? c.height * 7,
-    top = height + (stackable ? 3.8 : 0),
-    bottom = 4.75 + floor;
+    top = height + (stackable ? lipHeight : 0),
+    bottom = feetHeight + floor;
   // Diagonal dividers meet the walls all along, so each wall gets one notch.
   const { columns = 1, rows = 1 } = c.diagonal ? {} : c;
   const [wide, deep] = compartment({ ...c, columns, rows });

@@ -1,4 +1,5 @@
 // The Auto-fill window: measure a drawer, pick parts and preview a layout.
+import { element, plural } from "./elements.js";
 import { drawerText } from "./access.js";
 import { plateGrid, settle } from "./arrangement.js";
 import { autofill, headroom } from "./autofill.js";
@@ -15,14 +16,7 @@ let size = [],
   height = null,
   counts = new Map();
 
-function element(tag, text, className) {
-  const el = document.createElement(tag);
-  el.textContent = text ?? "";
-  if (className) el.className = className;
-  return el;
-}
 const round = (n) => +n.toFixed(2);
-const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 const scale = () => scales[$("fillUnit").value];
 const plate = () => parts.find((part) => part.id === $("fillPlate").value);
 const newDrawer = () => ({ dimensions: [...size], custom: true });

@@ -1,10 +1,12 @@
-import { bins, board, box, frontCutout, grid, small } from "./holders.js";
-
-const INCH = 25.4;
-const inches = (fraction) => {
-  const [top, bottom = 1] = fraction.split("/").map(Number);
-  return (top / bottom) * INCH;
-};
+import {
+  bins,
+  board,
+  box,
+  frontCutout,
+  grid,
+  inches,
+  small,
+} from "./holders.js";
 
 // A hex key is as wide across the flats as its size says.
 const hexKeys = [

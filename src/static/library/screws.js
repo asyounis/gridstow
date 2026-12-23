@@ -1,4 +1,4 @@
-import { box } from "./holders.js";
+import { INCH, box } from "./holders.js";
 
 // Lengths are the common ones out of what is listed at:
 // - socket: fasten.it/norms/norm/din_en_iso_4762, and McMaster-Carr for M1.4
@@ -219,7 +219,7 @@ const inchWood = {
   12: [3, 4, 5, 6, 7, 8, 9, 10, 12],
 };
 // The body of a numbered screw is 0.060 in plus 0.013 in per number.
-const inchBody = (number) => (0.06 + 0.013 * number) * 25.4;
+const inchBody = (number) => (0.06 + 0.013 * number) * INCH;
 const inchLength = (quarters) => {
   const whole = Math.floor(quarters / 4);
   const part = { 0: "", 1: "1/4", 2: "1/2", 2.5: "5/8", 3: "3/4" }[

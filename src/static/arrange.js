@@ -1,4 +1,6 @@
 // The drawer view: drag printed parts around a baseplate and stack them.
+import { element, plural } from "./elements.js";
+import { lipHeight } from "./engine/grid.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { openAutofill } from "./autofillDialog.js";
@@ -27,15 +29,7 @@ import { block, measure, partGeometry, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
 const maxItems = 500;
-const lipHeight = 3.8;
-const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
-function element(tag, text, className) {
-  const el = document.createElement(tag);
-  el.textContent = text ?? "";
-  if (className) el.className = className;
-  return el;
-}
 function thumbnail(part) {
   const img = new Image();
   img.alt = "";
@@ -237,12 +231,11 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
       : mm3
         ? amount(mm3)
         : "—";
-    $("layoutFilamentNote").textContent =
-      missing.length
-        ? "Leaves out " +
-          missing.map((name) => "“" + name + "”").join(", ") +
-          ". Check the print setup. "
-        : "";
+    $("layoutFilamentNote").textContent = missing.length
+      ? "Leaves out " +
+        missing.map((name) => "“" + name + "”").join(", ") +
+        ". Check the print setup. "
+      : "";
   }
 
   function clear() {

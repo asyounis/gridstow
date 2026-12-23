@@ -1,6 +1,5 @@
-import { bins, frontCutout, grid, small } from "./holders.js";
+import { bins, frontCutout, grid, scooped, small } from "./holders.js";
 
-const scooped = { scoop: [true] };
 // Pilot G2: 11 mm, unsharpen.com/pen/pilot-g2-gel. Sharpie Fine Point: 13.1 mm,
 // stationerytimes.com/guides/sharpie-fine-point
 const upright = [

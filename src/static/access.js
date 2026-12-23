@@ -1,10 +1,5 @@
 // Text and keyboard helpers for people who can't see or drag the previews.
-export const cornerNames = [
-  "Top left",
-  "Top right",
-  "Bottom right",
-  "Bottom left",
-];
+const cornerNames = ["Top left", "Top right", "Bottom right", "Bottom left"];
 const directions = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],

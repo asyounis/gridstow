@@ -4,6 +4,11 @@ export const standard = 42;
 export const smallest = 30;
 export const largest = 60;
 
+// Heights every Gridfinity part shares: the feet that drop into a baseplate, and
+// the rim around the top that holds the feet of the part above.
+export const feetHeight = 4.75;
+export const lipHeight = 3.8;
+
 // Cells in a length, allowing for rounding in saved sizes. Baseplates with half
 // cells can end in one.
 export const cellsIn = (mm, pitch, halfCells = false) =>

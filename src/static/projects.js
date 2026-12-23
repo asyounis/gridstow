@@ -1,3 +1,4 @@
+import { element, plural } from "./elements.js";
 import {
   watchThumbnail,
   updateThumbnail,
@@ -68,12 +69,6 @@ async function storage(method, value, expected) {
   });
 }
 
-function element(tag, text, className) {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  if (className) el.className = className;
-  return el;
-}
 function action(label, fn) {
   const button = element("button", label);
   button.onclick = fn;
@@ -119,9 +114,7 @@ function edited(entry) {
 function locationName(entry) {
   return entry.link ? "Google Drive" : "Local";
 }
-function count(n) {
-  return n + " part" + (n === 1 ? "" : "s");
-}
+const count = (n) => plural(n, "part");
 
 function layoutInfo({ plate, items }) {
   return plate ? count(items.length) : "No baseplate yet";

@@ -1,6 +1,5 @@
-import { bins, frontCutout, grid, small } from "./holders.js";
+import { bins, frontCutout, grid, scooped, small } from "./holders.js";
 
-const scooped = { scoop: [true] };
 // Diameter and width. L and M: Coats bobbin catalog. Class 15: WAWAK bobbin
 // size chart, 13/16 × 7/16 in.
 const bobbins = [

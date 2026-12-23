@@ -1,5 +1,5 @@
 import { standard } from "./grid.js";
-import { range, compare } from "./plan.js";
+import { compare } from "./plan.js";
 
 export function bounds(points) {
   let a = Infinity,

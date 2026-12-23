@@ -1,9 +1,9 @@
 // Suggest a layout for a drawer, free of any DOM or rendering. Parts go side by
 // side first. If asked, the ones left over are stacked on parts with a lip.
+import { lipHeight } from "./engine/grid.js";
 import { footprint, half, land, quarters, stack } from "./arrangement.js";
 import { magnetHole, ledge, plateBase } from "./engine/magnets.js";
 
-export const lipHeight = 3.8;
 const maxItems = 500;
 // Enough to settle nearly every drawer while the window stays responsive.
 const searchLimit = 60000;

@@ -1,5 +1,5 @@
 import { pictures } from "./labelPictures.js";
-import { largest, smallest, standard } from "./grid.js";
+import { largest, lipHeight, smallest, standard } from "./grid.js";
 import { cover, fitsHalf, magnetHole } from "./magnets.js";
 import { fits, outerSize, wallsOf } from "./walls.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
@@ -395,7 +395,7 @@ export function boxPlan(data) {
     scoop: !!c.scoop,
     notches: notchesOf(c),
     magnets,
-    colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
+    colors: c.bodyColor ? colors(c, height + (stack ? lipHeight : 0)) : null,
   });
   return lid ? withLid(plan, lid) : plan;
 }
@@ -454,6 +454,6 @@ export function riserPlan(data) {
     height,
     wall: num(c.wall, 0.8, 3),
     magnets,
-    colors: c.bodyColor ? colors(c, height + 3.8) : null,
+    colors: c.bodyColor ? colors(c, height + lipHeight) : null,
   });
 }

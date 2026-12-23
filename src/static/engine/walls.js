@@ -67,7 +67,7 @@ export function outerSize(w, h, walls) {
 }
 // Heights are measured from the underside of the sockets, and walls from where
 // boxes stand. A wall is then level with a box of the same height.
-export const wallTop = ({ height }) => ledge + height;
+const wallTop = ({ height }) => ledge + height;
 export const trayTop = (walls) =>
   wallTop(walls) + (walls.handles ? handleRise : 0);
 

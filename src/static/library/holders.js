@@ -46,7 +46,7 @@ const adapt = (cells, pitch) =>
   Math.min(12, Math.max(1, Math.ceil((cells * standard) / pitch - 0.1)));
 
 // A tray keeps a 2 mm floor above its 4.75 mm feet. The rest is pocket.
-export const depthFor = (units) => 7 * units - 6.75;
+const depthFor = (units) => 7 * units - 6.75;
 const side = (cells, pitch) => pitch * cells - 0.5;
 const round = (n) => +n.toFixed(3);
 const tray = (cols, rows, lip, items, labels = []) => ({
@@ -519,8 +519,17 @@ export const frontCutout = {
   cutouts: { notchSides: ["front"], notchWidth: 25, notchDepth: 16 },
 };
 // Bins to pick small things out of.
+// A front that slopes up, to slide small parts out.
+export const scooped = { scoop: [true] };
 export const small = [
   [1, 1],
   [1, 2],
   [2, 1],
 ];
+
+export const INCH = 25.4;
+// Millimeters in a size like "3/8" or "1".
+export const inches = (fraction) => {
+  const [top, bottom = 1] = fraction.split("/").map(Number);
+  return (top / bottom) * INCH;
+};

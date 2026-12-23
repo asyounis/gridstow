@@ -1,3 +1,4 @@
+import { lipHeight } from "./engine/grid.js";
 import { job } from "./api.js";
 import { filamentPicker } from "./filaments.js";
 import { pictures } from "./engine/labelPictures.js";
@@ -65,13 +66,13 @@ export async function boxGeometry(box, channel = "box", raise = 0) {
 }
 
 export const overall = (box) =>
-  +(box.bodyMM + (box.stackable ? 3.8 : 0)).toFixed(3);
+  +(box.bodyMM + (box.stackable ? lipHeight : 0)).toFixed(3);
 
 // Height of the design preview, including a raised lid.
 export const previewHeight = (box) => {
   const lid = lidOf(box);
   if (!lid) return overall(box);
-  return box.bodyMM + lid.rise + (lid.type === "stack" ? 3.8 : 0) + lift;
+  return box.bodyMM + lid.rise + (lid.type === "stack" ? lipHeight : 0) + lift;
 };
 export const editorGeometry = (box) => boxGeometry(box, "box", lift);
 
@@ -109,7 +110,7 @@ export function heightInputs(
 ) {
   const minimum = () => (box.insert ? 1 : 14);
   const scale = () => (unit.value === "U" ? 7 : units[unit.value].scale);
-  const lip = () => (unit.value !== "U" && box.stackable ? 3.8 : 0);
+  const lip = () => (unit.value !== "U" && box.stackable ? lipHeight : 0);
   const displayed = (mm) => +((mm + lip()) / scale()).toFixed(6);
   function syncHeight(editing = false) {
     onSync();

@@ -1,6 +1,6 @@
 import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
-import { largest, smallest } from "./grid.js";
+import { feetHeight, largest, lipHeight, smallest } from "./grid.js";
 import { num, pitchOf, range, colors, single } from "./plan.js";
 import { magnetHole } from "./magnets.js";
 import { scoped, lettering } from "./solids.js";
@@ -222,7 +222,7 @@ function calculate(config, pack, sheet) {
     lip = config.lip && !insert;
   const inset = insert ? num(config.wall, 0.8, 3) + num(config.fit, 0, 5) : 0;
   const gap = num(config.spacing, 0.5, 20),
-    marginMM = Math.max(gap, lip ? 3.8 : 2),
+    marginMM = Math.max(gap, lip ? lipHeight : 2),
     edge = 0.25 + inset + marginMM;
   const shapes = items.map(object);
   const pitch = pitchOf(config),
@@ -370,7 +370,8 @@ function calculate(config, pack, sheet) {
     ...all.map((p) => p.z),
     config.labels?.some((l) => l.style === "engraved") ? 0.6 : 0,
   );
-  const minimum = deepest + num(config.floor, 0.8, 10) + (insert ? 0 : 4.75);
+  const minimum =
+    deepest + num(config.floor, 0.8, 10) + (insert ? 0 : feetHeight);
   const height =
     config.bodyMM == null
       ? insert
@@ -379,7 +380,7 @@ function calculate(config, pack, sheet) {
       : num(config.bodyMM, insert ? 1 : 14, 168);
   let error = "";
   if (height + 1e-8 < minimum)
-    error = `Set overall height to at least ${Math.ceil((minimum + (lip ? 3.8 : 0)) * 1000 - 1e-7) / 1000} mm to keep the minimum floor, or enable automatic height.`;
+    error = `Set overall height to at least ${Math.ceil((minimum + (lip ? lipHeight : 0)) * 1000 - 1e-7) / 1000} mm to keep the minimum floor, or enable automatic height.`;
   if (bad.size)
     error = "Cutouts too close. Move the red objects apart or auto arrange.";
   if (Math.max(cols, rows) > 12 || height > 168)
@@ -444,7 +445,7 @@ export function cutPlan(data) {
     labels: r.specs,
     colors:
       !sheet && (c.bodyColor || r.specs.length)
-        ? colors(c, height + (stack ? 3.8 : 0))
+        ? colors(c, height + (stack ? lipHeight : 0))
         : null,
   });
   if (sheet) result.fitSheetMM = height;

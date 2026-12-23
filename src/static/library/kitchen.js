@@ -1,7 +1,6 @@
-import { bins, box, frontCutout, grid, small } from "./holders.js";
+import { bins, box, frontCutout, grid, scooped, small } from "./holders.js";
 
 const long = { units: 6, heights: [4, 6], ...frontCutout };
-const scooped = { scoop: [true] };
 const medium = [
   [2, 2],
   [2, 1],

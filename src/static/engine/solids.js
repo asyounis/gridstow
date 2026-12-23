@@ -13,7 +13,7 @@ import { pictures, pictureWidth } from "./labelPictures.js";
 import { hinge, plug } from "./lid.js";
 import { notch, scoopRadius } from "./notch.js";
 import { slotWidth, range } from "./plan.js";
-import { standard } from "./grid.js";
+import { feetHeight, lipHeight, standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
 import { trayHandles, margins, section as wallSection } from "./walls.js";
 const wasm = await init();
@@ -311,8 +311,8 @@ function shelfLabels(text, picture, w, columns) {
 function compartments(spec, outer) {
   const { w, h, height, stack, wall, floor, label, mode } = spec;
   const { columns, rows, diagonal, scoop } = spec;
-  const bottom = 4.75 + floor,
-    base = 4.75 + floor / 2;
+  const bottom = feetHeight + floor,
+    base = feetHeight + floor / 2;
   // Stay below a label shelf, so dividers never cross its text, and below the
   // feet of a box stacked on top.
   const top =
@@ -424,7 +424,7 @@ function feet({ pitch = standard, foot: step = 1, nx, ny, magnets }) {
       [across - 6.4, 0.8, 0],
       [across - 4.8, 1.6, 0.8],
       [across - 4.8, 1.6, 2.6],
-      [across - 0.5, 3.75, 4.75],
+      [across - 0.5, 3.75, feetHeight],
     ].map(([s, r, z]) => ring(s, s, r, z)),
   );
   const holes = magnets && magnetHoles(magnets, -1, magnets.depth, pitch);
@@ -455,11 +455,11 @@ function feet({ pitch = standard, foot: step = 1, nx, ny, magnets }) {
 }
 function box(spec, solid = false, colored = false) {
   const { w, h, height, stack, wall, floor, label, mode } = spec;
-  const top = height + (stack ? 3.8 : 0);
+  const top = height + (stack ? lipHeight : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
-  const outer = hull([...level(0, 4.75), ...level(0, top)]);
-  const profile = solid ? [] : [[wall, 4.75 + floor]];
+  const outer = hull([...level(0, feetHeight), ...level(0, top)]);
+  const profile = solid ? [] : [[wall, feetHeight + floor]];
   if (stack) {
     if (!solid)
       profile.push(
@@ -492,7 +492,7 @@ function box(spec, solid = false, colored = false) {
         ].map(([d, k]) => [x, h - d, k]),
       ),
     );
-    const clip = move(keep(M.cube([w, h, z - 4.75])), 0, 0, 4.75);
+    const clip = move(keep(M.cube([w, h, z - feetHeight])), 0, 0, feetHeight);
     shell = union([shell, keep(keep(shelf.intersect(clip)).intersect(outer))]);
     if (label || spec.picture) {
       const glyphs = shelfLabels(label, spec.picture, w, spec.columns);
@@ -538,7 +538,7 @@ function riserWell({ pitch, height, wall, magnets }, sides) {
     : through(wide, wide);
   const { left, right, front, back } = sides;
   // A 1.2 mm floor over the feet and a 1 mm shelf under the bin.
-  const low = 4.75 + 1.2,
+  const low = feetHeight + 1.2,
     shelf = height - 1,
     slope = Math.max(left, right, front, back) - wide / 2;
   if (shelf - slope <= low) return opening;
@@ -588,7 +588,7 @@ function riserWell({ pitch, height, wall, magnets }, sides) {
 function riser(spec) {
   const { pitch, nx, ny, w, h, height, wall, magnets } = spec;
   const level = (z) => ring(w, h, 3.75, z, w / 2, h / 2);
-  const outer = hull([...level(4.75), ...level(height + 3.8)]);
+  const outer = hull([...level(feetHeight), ...level(height + lipHeight)]);
   // The same profile as a stacking lip, around each cell.
   const tools = [
     loft(
@@ -596,7 +596,7 @@ function riser(spec) {
         [pitch - 5.7, 1.15, 0],
         [pitch - 4.3, 1.85, 0.7],
         [pitch - 4.3, 1.85, 2.5],
-        [pitch - 1.7, 3.15, 3.8],
+        [pitch - 1.7, 3.15, lipHeight],
         [pitch - 1.7, 3.15, 4.8],
       ].map(([s, r, z]) => ring(s, s, r, height + z)),
     ),
@@ -664,7 +664,7 @@ const lipRings = (z) => [
   [2.6, z],
   [1.9, z + 0.7],
   [1.9, z + 2.5],
-  [0.6, z + 3.8],
+  [0.6, z + lipHeight],
 ];
 // A box given by two opposite corners.
 const brick = ([x, y, z], [u, v, w]) =>
@@ -702,7 +702,7 @@ function lid(spec) {
       : seated
         ? seatedLid(spec, stackUp)
         : pluggedLid(host, shape, stackUp);
-  const height = rise - base + (type === "stack" ? 3.8 : 0);
+  const height = rise - base + (type === "stack" ? lipHeight : 0);
   return flip ? move(keep(body.rotate([180, 0, 0])), 0, h, height) : body;
 }
 function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
@@ -714,9 +714,9 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
     [1.9 + gap, 0.7],
     [1.9 + gap, 2.5 - gap],
     [0, 4.4],
-    [0, rise + (stack ? 3.8 : 0)],
+    [0, rise + (stack ? lipHeight : 0)],
   ]);
-  const inside = 3.8 + gap;
+  const inside = lipHeight + gap;
   if (stack)
     return subtract(outside, [
       stackUp([
@@ -1109,7 +1109,7 @@ export function generate(spec, fuse = false) {
       const [upper, lower] = body
         .splitByPlane(
           [0, 0, 1],
-          spec.height + (spec.stack ? 3.8 : 0) - c.bandMM,
+          spec.height + (spec.stack ? lipHeight : 0) - c.bandMM,
         )
         .map(keep);
       parts.push(extract(upper, "Top band", c.bandColor));

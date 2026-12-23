@@ -1,10 +1,4 @@
-import { bins, board, grid, sloped } from "./holders.js";
-
-const INCH = 25.4;
-const inches = (fraction) => {
-  const [top, bottom = 1] = fraction.split("/").map(Number);
-  return (top / bottom) * INCH;
-};
+import { bins, board, grid, inches, sloped } from "./holders.js";
 
 // Hex bits: ISO 1173 1/4" drive is 6.35 mm across flats. The 4 mm drive is
 // 28 mm long: wihatools.com, System 4 MicroBits.

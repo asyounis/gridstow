@@ -28,9 +28,11 @@ test("the privacy page loads nothing from other sites", () => {
 test("the app sets no cookies and stores only projects and saved parts", () => {
   assert.doesNotMatch(code, /document\.cookie|localStorage|sessionStorage/);
   assert.deepEqual(
-    [...code.matchAll(/indexedDB\.open\("([^"]+)"/g)].map((m) => m[1]),
+    [...code.matchAll(/\bdatabase\("([^"]+)"/g)].map((m) => m[1]),
     ["gridstow", "gridstow-library"],
   );
+  // Both go through database.js, so no other storage can go unnoticed.
+  assert.equal(code.match(/indexedDB/g).length, 1);
 });
 
 test("the app contacts only Google, and only from the Drive module", () => {

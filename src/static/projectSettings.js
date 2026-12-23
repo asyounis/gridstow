@@ -1,10 +1,9 @@
-import { cellsIn, fitPlate, standard } from "./engine/grid.js";
+import { cellsIn, fitPlate, lipHeight, standard } from "./engine/grid.js";
 import { lowest, pitchOf } from "./engine/plan.js";
 import { tiltPlan } from "./engine/tilt.js";
 
 // Settings shared by every part of a project. Parts store the values they end
 // up with, plus whether each value is their own or follows the project.
-const lip = 3.8;
 export const tallest = 168;
 
 // Null means no magnets, and that every part picks its own height.
@@ -18,7 +17,7 @@ export const differs = (magnets, settings = current) =>
 
 // Parts saved before project settings existed keep what they were given.
 export const ownsMagnets = ({ magnets, ownMagnets }) => ownMagnets ?? !!magnets;
-export const ownsHeight = ({ ownHeight }) => ownHeight ?? true;
+const ownsHeight = ({ ownHeight }) => ownHeight ?? true;
 
 // The height a box or riser gets from the project. A riser makes up the
 // difference between its bin and the project's height.
@@ -32,7 +31,7 @@ export const sharedHeight = (type, { binMM }, height) =>
 // for more than the tallest part, which no save file accepts.
 export const keptHeight = (mm) => Math.min(tallest, mm);
 // The rim around each socket rises above the bin's feet, like a stacking lip.
-export const lifted = ({ bodyMM }) => +(bodyMM + lip).toFixed(3);
+export const lifted = ({ bodyMM }) => +(bodyMM + lipHeight).toFixed(3);
 const both = (mm) => +mm.toFixed(2) + " mm (" + +(mm / 7).toFixed(2) + " U)";
 // Where the bin on a riser ends, and the project's height if it is different.
 export function riserNote({ bodyMM, binMM }, height) {
@@ -124,7 +123,7 @@ export function follow(type, design, settings = current) {
     (next.bodyMM !== before[0] || next.baseMM !== before[1])
   ) {
     const body = next.bodyMM ?? next.baseMM ?? 14;
-    const top = body + (next.stackable || next.lip ? lip : 0);
+    const top = body + (next.stackable || next.lip ? lipHeight : 0);
     next.bandMM = Math.min(next.bandMM, +(top - 0.2).toFixed(3));
   }
   return next;
