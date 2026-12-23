@@ -52,6 +52,8 @@ The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates have 11
 
 Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values from 42 mm to just under 546 mm per side. That is 1–12 cells of the project’s [grid size](#project-settings) plus leftover space of less than one cell. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
 
+Turn on **Half cells** to end the grid in half a cell wherever the leftover space has room for one, which is 21 mm on the standard grid. Half cells sit along the right and front, and only boxes with [half-cell sizes](#boxes) fit in them. With Gridfinity units, sizes then go in steps of 0.5 cells. When a plate is split for printing, the half cell stays on the last piece.
+
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
 Drag to orbit above and below the plate. Underside jumps to a straight-on bottom view. Scroll to zoom, and right-drag to pan. On touchscreens, pinch to zoom or use two fingers to pan. Fit to view resets the camera. Reset restores all defaults.
@@ -185,7 +187,7 @@ The letter keys work while the drawer has focus. Click the drawer or add a part 
 
 A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
 
-**Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines or straddle the edge of a part below.
+**Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines, in a half cell of the baseplate, or across the edge of a part below.
 
 **Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its layouts update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
 

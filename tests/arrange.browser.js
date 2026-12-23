@@ -371,6 +371,31 @@ try {
   const { x, y } = (await last()).at(-1);
   assert.deepEqual([x, y], [1, 2]);
   await shot("half-layout");
+
+  // A baseplate that ends in half a cell, with a half-size box in it.
+  await click('.partButton:has-text("Baseplate 1")');
+  assert(await page.isHidden("#plateHalvesNote"));
+  await page.check("#plateHalves");
+  await click('#sizes [aria-label="Increase Width (X)"]');
+  assert.equal(await page.inputValue("#size0"), "5.5");
+  await page.uncheck("#plateHalves");
+  await click('#mode button:has-text("Dimensions")');
+  await page.fill("#size0", "235");
+  await page.waitForSelector("#plateHalvesNote:has-text('has room')");
+  await page.check("#plateHalves");
+  assert.match(await page.textContent("#fitSize"), /5\.5 × 4/);
+  await page.check("#plateMagnets-on");
+  await shot("half-plate");
+  await page.uncheck("#plateMagnets-on");
+  await box("Slim", 1, 1, 3, false);
+  await page.check("#halfCells");
+  await click('[aria-label="Decrease Width (X)"]');
+  await click('.layoutButton:has-text("Layout 1")');
+  await add("Slim");
+  for (let i = 0; i < 11; i++) await page.keyboard.press("ArrowRight");
+  await status("Already at the edge");
+  assert.equal((await last()).at(-1).x, 5);
+  await shot("half-plate-layout");
   assert.deepEqual(errors, []);
   console.log("Arranging, stacking checks, layers and saving passed.");
 } finally {
