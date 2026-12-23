@@ -13,6 +13,8 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
+  // The buttons work once the project list has loaded.
+  await page.waitForSelector("#emptyProjects");
   await page.click("#newProject");
   await page.fill("#projectName", "Library");
   await page.click("#saveProject");

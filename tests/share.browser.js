@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { pla } from "../src/static/colors.js";
+import { readHash } from "../src/static/share.js";
 
 const config = {
   build: { outDir: "../../output/browser/share" },
@@ -125,6 +127,46 @@ try {
   await sam.waitForSelector('#projectStatus:text("incomplete or damaged")');
   assert.equal(await rows(sam), 2);
   assert.equal(sam.url(), url);
+
+  // A whole project moves to another device, from inside it or from the list.
+  await ali.click("#shareProject");
+  await ali.waitForSelector("#shareDesign");
+  const projectLink = await copyLink(ali);
+  await shot(ali, "project");
+  await ali.click("#closeShare");
+  assert(projectLink.startsWith(url + "#share=2."));
+  const phone = await person();
+  await phone.setViewportSize({ width: 375, height: 780 });
+  // Stand in for the phone's own menu for sending things to other apps.
+  await phone.addInitScript(() => {
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      window.sent = data.url;
+    };
+  });
+  await phone.goto(projectLink);
+  await phone.waitForSelector(
+    '#sharedInfo:text("Project · 2 parts · 1 layout")',
+  );
+  await phone.waitForSelector('#sharedPicture[src^="data:image/png"]');
+  await shot(phone, "phone-project");
+  await phone.click("#openCopy");
+  await phone.waitForSelector("#emptyParts:not([hidden])");
+  assert.equal(await phone.textContent("#projectTitle"), "Private workshop");
+  assert.equal(await phone.locator(".partButton").count(), 2);
+  assert.equal(await phone.locator(".layoutButton").count(), 1);
+  await saved(phone);
+  await phone.click("#projects");
+  await phone.click('.projectRow button:text("Share")');
+  await phone.waitForSelector("#shareDesign");
+  const again = await copyLink(phone);
+  // Saving may reorder fields, so compare what the links open.
+  const contents = (link) => readHash(new URL(link).hash, Object.values(pla));
+  assert.deepEqual(await contents(again), await contents(projectLink));
+  await phone.click("#sendShared");
+  assert.equal(await phone.evaluate(() => window.sent), again);
+  await shot(phone, "phone-send");
+  await phone.click("#closeShare");
 
   // The original is unchanged.
   await ali.click('.partButton:has-text("Screws")');

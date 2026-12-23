@@ -1,11 +1,14 @@
-// A share link holds a whole part or layout after the "#". Browsers never send
+// A share link holds a whole part, layout or project after the "#". Browsers never send
 // that part of an address to the server, so the design reaches only the people
 // who get the link. Anyone can write one, so everything read here is untrusted.
 import { maxNodes } from "./engine/relief.js";
 import { readCollection } from "./projectFormat.js";
 import { circle, shapes, size, slot } from "./shapes.js";
 
-const version = 1;
+// Version 2 holds a whole project. Parts and layouts stay on version 1, so
+// links to them also open in a tab that was loaded before projects could be shared.
+const single = 1,
+  whole = 2;
 // Longer designs go in a file. Browsers allow more, but apps cut links short.
 export const maxLength = 30_000;
 // Discord and some mail apps stop near this length.
@@ -25,25 +28,32 @@ const project = (name, settings, parts, arrangements = []) => ({
 });
 export const sharedPart = (part, settings) =>
   project(part.name, settings, [plain(part)]);
-export function sharedLayout(layout, parts, settings) {
-  const used = parts.filter(
-    ({ id }) => layout.plate === id || layout.items.some((i) => i.part === id),
-  );
-  // Short ids keep the link short.
-  const ids = new Map(used.map(({ id }, index) => [id, String(index)]));
+// Short ids keep the link short.
+function shorten(name, settings, parts, layouts) {
+  const ids = new Map(parts.map(({ id }, index) => [id, String(index)]));
   return project(
-    layout.name,
+    name,
     settings,
-    used.map((part) => ({ ...plain(part), id: ids.get(part.id) })),
-    [
-      {
-        name: layout.name,
-        plate: ids.get(layout.plate) ?? null,
-        items: layout.items.map((i) => ({ ...i, part: ids.get(i.part) })),
-      },
-    ],
+    parts.map((part) => ({ ...plain(part), id: ids.get(part.id) })),
+    layouts.map(({ name, plate, items }) => ({
+      name,
+      plate: ids.get(plate) ?? null,
+      items: items.map((i) => ({ ...i, part: ids.get(i.part) })),
+    })),
   );
 }
+export const sharedLayout = (layout, parts, settings) =>
+  shorten(
+    layout.name,
+    settings,
+    parts.filter(
+      ({ id }) =>
+        layout.plate === id || layout.items.some((i) => i.part === id),
+    ),
+    [layout],
+  );
+export const sharedProject = ({ name, settings, parts, arrangements }) =>
+  shorten(name, settings, parts, arrangements);
 
 function toBase64(bytes) {
   let text = "";
@@ -193,32 +203,33 @@ async function pipe(bytes, transform) {
 }
 
 // Return the part of the address from the "#" on, or null if it is too long.
-export async function writeHash(shared) {
+export async function writeHash(shared, isProject = false) {
   const data = convert(structuredClone(shared), packPoints, packRelief);
-  const bytes = await pipe(
-    new TextEncoder().encode(JSON.stringify(data)),
-    new CompressionStream("deflate-raw"),
-  );
+  const json = new TextEncoder().encode(JSON.stringify(data));
+  // Never make a link that readHash would refuse.
+  if (shared.parts.length > maxParts || json.length > maxBytes) return null;
+  const bytes = await pipe(json, new CompressionStream("deflate-raw"));
   if (bytes.length > maxLength) return null;
   const text = toBase64(bytes)
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "");
-  const hash = "#share=" + version + "." + text;
+  const hash = "#share=" + (isProject ? whole : single) + "." + text;
   return hash.length > maxLength ? null : hash;
 }
 
 export const isShared = (hash) => hash.startsWith("#share=");
+export const isSharedProject = (hash) => hash.startsWith(`#share=${whole}.`);
 
 export async function readHash(hash, colors) {
   // Ignore punctuation that a chat app added after the link.
   const [, made, text] = hash.match(/^#share=(\d+)\.([\w-]+)/) ?? [];
-  if (+made > version)
+  if (+made > whole)
     throw Error(
       "This link was made by a newer version of Grid Stow. Reload the page and try again.",
     );
   try {
-    check(+made === version && hash.length <= 2 * maxLength);
+    check([single, whole].includes(+made) && hash.length <= 2 * maxLength);
     const bytes = await pipe(
       fromBase64(text.replaceAll("-", "+").replaceAll("_", "/")),
       new DecompressionStream("deflate-raw"),
@@ -228,8 +239,9 @@ export async function readHash(hash, colors) {
     check(
       data.version === 2 &&
         parts.length <= maxParts &&
-        arrangements.length <= 1 &&
-        (arrangements.length || parts.length === 1),
+        (+made === whole ||
+          arrangements.length === 1 ||
+          (!arrangements.length && parts.length === 1)),
     );
     const points = ({ shape, points }) => unpackPoints(shape, points);
     return readCollection(convert(data, points, unpackRelief), colors);

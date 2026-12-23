@@ -15,6 +15,8 @@ import {
   readHash,
   sharedLayout,
   sharedPart,
+  sharedProject,
+  isSharedProject,
   writeHash,
 } from "../src/static/share.js";
 
@@ -274,7 +276,7 @@ test("links survive added punctuation, and cut or damaged ones say so", async ()
   ])
     await assert.rejects(readHash(text, colors), damaged, text.slice(0, 60));
   await assert.rejects(
-    readHash(hash.replace("=1.", "=2."), colors),
+    readHash(hash.replace("=1.", "=3."), colors),
     /newer version/,
   );
 });
@@ -363,4 +365,60 @@ test("a link from an earlier release still opens the same", async () => {
     [...new Uint16Array(heights.buffer)],
     [0, 0, 131, 65535, 262, 49911, 65500, 0, 393],
   );
+});
+
+test("a whole project keeps every part, layout and setting", async () => {
+  const mine = {
+    version: 2,
+    name: "Workshop",
+    settings,
+    parts: [plate("p"), box("Used", "u"), box("Spare", "x")],
+    arrangements: [
+      { name: "Top", plate: "p", items: [{ part: "u", x: 0, y: 1, turn: 1 }] },
+      { name: "Later", plate: null, items: [] },
+    ],
+  };
+  const before = structuredClone(mine);
+  const hash = await writeHash(sharedProject(mine), true);
+  assert(isShared(hash) && isSharedProject(hash));
+  const copy = await readHash(hash, colors);
+  assert.deepEqual(mine, before);
+  assert.deepEqual(
+    copy.parts.map((p) => p.name),
+    ["Drawer", "Used", "Spare"],
+  );
+  const [p, u] = copy.parts.map(({ id }) => id);
+  assert.deepEqual(copy.arrangements, [
+    { name: "Top", plate: p, items: [{ part: u, x: 0, y: 1, turn: 1 }] },
+    { name: "Later", plate: null, items: [] },
+  ]);
+  assert.equal(copy.settings.height, settings.height);
+  // The file offered for large projects opens too.
+  const file = readFile(JSON.stringify(sharedProject(mine)), colors);
+  assert.equal(file.parts.length, 3);
+  const empty = { name: "Empty", parts: [], arrangements: [] };
+  const link = await writeHash(sharedProject(empty), true);
+  assert.deepEqual((await readHash(link, colors)).parts, []);
+});
+
+test("a project shared as a part or layout is refused", async () => {
+  const two = { name: "Two", parts: [box("A", "a"), box("B", "b")] };
+  const hash = await writeHash(
+    sharedProject({ ...two, arrangements: [] }),
+    true,
+  );
+  assert(!isSharedProject(await writeHash(sharedPart(box("A")))));
+  await assert.rejects(readHash(hash.replace("=2.", "=1."), colors), damaged);
+});
+
+test("a project with more parts than a link can open gets no link", async () => {
+  const parts = Array.from({ length: 502 }, (_, i) => box("Bin", "b" + i));
+  const link = (list) =>
+    writeHash(
+      sharedProject({ name: "Many", parts: list, arrangements: [] }),
+      true,
+    );
+  assert.equal(await link(parts), null);
+  const most = await link(parts.slice(1));
+  assert.equal((await readHash(most, colors)).parts.length, 501);
 });
