@@ -1350,8 +1350,32 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #parts .partButton[aria-pressed=true] { background:white; border-color:var(--red); }
 #saveError { margin-top:16px; }
 #saveError button { margin-top:8px; }
+#rail #downloadModels { width:100%; justify-content:center; gap:7px; padding:8px 12px; margin-bottom:8px; font-size:13px; background:white; border:1px solid var(--line); }
+#modelPicker { width:min(460px,94vw); }
+#modelFields { border:0; padding:0; margin:16px 0 0; min-width:0; }
+#modelPicker label { display:flex; align-items:center; gap:12px; margin:0; font-size:14px; color:var(--ink); cursor:pointer; }
+#modelPicker label:has(input:disabled) { cursor:default; }
+#modelPicker input { appearance:auto; flex:none; width:17px; height:17px; margin:0; accent-color:var(--red); }
+#modelPicker small { display:block; margin-top:2px; font:400 12px/1.45 Inter,sans-serif; color:var(--muted); }
+#modelPicker small.error { color:var(--red); }
+#modelPicker label span { min-width:0; overflow-wrap:anywhere; }
+#allRow { padding:0 12px 10px; }
+#modelList { max-height:min(320px,38vh); overflow:auto; border:1px solid var(--line); border-radius:10px; }
+#modelList label { padding:8px 12px; }
+#modelList label + label { border-top:1px solid var(--line); }
+#modelList img { width:46px; height:40px; object-fit:contain; flex:none; }
+#modelFormats { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+#modelFormats label { padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+#modelFormats label:has(:checked) { border-color:var(--red); }
+#modelStatus { font-size:13px; min-height:1.55em; }
+#modelPicker .bar { justify-content:flex-end; margin-top:12px; }
+#modelPicker .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--line); }
+#modelPicker #cancelModels { background:white; color:var(--ink); }
+#modelPicker .primary { border-color:var(--red); }
+#modelPicker .primary:disabled { background:var(--line); border-color:var(--line); color:var(--muted); cursor:not-allowed; }
 
 @media(max-width:1000px) {
+  #rail #downloadModels { width:auto; }
   #workspace { display:block; }
   #rail { height:auto; padding:12px 18px; border-bottom:1px solid var(--line); }
   #rail h2 { margin:10px 0 5px; }

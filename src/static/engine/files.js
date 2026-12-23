@@ -93,6 +93,10 @@ export function serialize(input, format, rotate, kind) {
     { level: 3 },
   );
 }
+// Zip named files from several parts. 3MF files are already compressed.
+export function bundle(files, fmt) {
+  return zipSync(Object.fromEntries(files), { level: fmt === "stl" ? 3 : 0 });
+}
 export function archive(files, fmt) {
   if (files.length === 1) return files[0];
   return zipSync(

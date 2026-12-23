@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { readFileSync } from "node:fs";
+import { unzipSync } from "fflate";
 
 // Isolate the test OAuth client from the production bundle.
 const config = {
@@ -278,6 +280,52 @@ try {
   assert.equal(await page.inputValue("#cutLength"), "18");
   await page.selectOption("#objects", "1");
   assert.equal(await page.inputValue("#cutWidth"), "24");
+  // Download several parts at once, choosing them in the popup.
+  await click("#chooseBox");
+  await click("#choosePlate");
+  await click("#chooseCutout");
+  await click("#downloadModels");
+  assert.equal(await page.locator("#modelList input:checked").count(), 3);
+  assert(await page.isDisabled("#modelList label:last-child input"));
+  assert.equal(await page.textContent("#saveModels"), "Download 3 models");
+  const download = async () => {
+    const [file] = await Promise.all([
+      page.waitForEvent("download", { timeout: 30000 }),
+      click("#saveModels"),
+    ]);
+    await page.waitForSelector("#modelPicker", { state: "hidden" });
+    return file;
+  };
+  const zip = await download();
+  assert.equal(zip.suggestedFilename(), "By hand models.zip");
+  assert.deepEqual(Object.keys(unzipSync(readFileSync(await zip.path()))), [
+    "Cutout 1.3mf",
+    "Box 1.3mf",
+    "Baseplate 1.3mf",
+  ]);
+  await click("#downloadModels");
+  await click("#allModels");
+  assert(await page.isDisabled("#saveModels"));
+  await page.check("#modelList label:nth-child(2) input");
+  await page.check('[name="modelFormat"][value="stl"]');
+  const single = await download();
+  assert.equal(single.suggestedFilename(), "Box 1.stl");
+  // A part that cannot fit its bed is named, and the others still arrive.
+  await click(".partRow:nth-child(2) .partButton");
+  await page.waitForSelector("#next:enabled");
+  await click("#next");
+  await page.fill("#bedX", "20");
+  await click("#downloadModels");
+  await page.check("#modelList label:nth-child(2) input");
+  const [rest] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30000 }),
+    click("#saveModels"),
+  ]);
+  assert.equal(rest.suggestedFilename(), "By hand models.zip");
+  await page.waitForSelector("#modelList .error");
+  assert.match(await page.textContent("#modelList .error"), /larger bed/);
+  assert.equal(await page.locator("#modelList input:checked").count(), 1);
+  await click("#cancelModels");
   assert.deepEqual(errors, []);
   console.log(
     "Multi-part editing, migration, moves and simulated Drive recovery passed.",

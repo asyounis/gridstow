@@ -80,6 +80,7 @@
         <div id="arrangements"></div>
         <button id="newArrangement">+ New arrangement</button>
         <h2 id="partsTitle">Parts</h2>
+        <button id="downloadModels" hidden><i data-icon="download"></i>Download models</button>
         <div id="parts"></div>
         <div class="bar" id="partTools" hidden>
           <button id="renamePart">Rename</button>
@@ -871,6 +872,25 @@
         <div class="bar">
           <button type="button" id="cancelCreate">Cancel</button>
           <button id="saveProject" class="primary">Create project</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="modelPicker" aria-labelledby="modelTitle">
+      <form id="modelForm">
+        <h2 id="modelTitle">Download models</h2>
+        <p>Choose the parts to open in your slicer. Each part uses its own print setup. Several files arrive in one ZIP.</p>
+        <fieldset id="modelFields">
+          <label id="allRow"><input type="checkbox" id="allModels" />Select all</label>
+          <div id="modelList" role="group" aria-label="Models"></div>
+          <div id="modelFormats" role="radiogroup" aria-label="File format">
+            <label><input type="radio" name="modelFormat" value="3mf" checked /><span>3MF<small>Keeps part colors</small></span></label>
+            <label><input type="radio" name="modelFormat" value="stl" /><span>STL<small>Geometry only, in mm</small></span></label>
+          </div>
+        </fieldset>
+        <p id="modelStatus" role="status"></p>
+        <div class="bar">
+          <button type="button" id="cancelModels">Cancel</button>
+          <button id="saveModels" class="primary">Download</button>
         </div>
       </form>
     </dialog>

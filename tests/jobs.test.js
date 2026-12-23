@@ -78,3 +78,30 @@ test("slow jobs show progress, then time out and recover", async (t) => {
   worker.onmessageerror();
   await assert.rejects(next, /Unable to read the result/);
 });
+test("cancelling a channel leaves other jobs running", async (t) => {
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() {
+      workers.push(this);
+    }
+    postMessage(msg) {
+      this.message = msg;
+    }
+    terminate() {
+      this.stopped = true;
+    }
+  };
+  t.after(() => delete globalThis.Worker);
+  const preview = job("plan", {}, "box");
+  const models = job("pieces", {}, "models");
+  cancelJob("models");
+  await assert.rejects(models, /cancelled/);
+  const [worker] = workers;
+  assert(!worker.stopped);
+  worker.onmessage({ data: { id: worker.message.id, value: "ok" } });
+  assert.equal(await preview, "ok");
+  const active = job("pieces", {}, "models");
+  cancelJob("models");
+  await assert.rejects(active, /cancelled/);
+  assert(worker.stopped);
+});

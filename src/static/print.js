@@ -1,4 +1,5 @@
 import { job } from "./api.js";
+import { printSettings } from "./models.js";
 import * as T from "three";
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,14 @@ export function geometry(encoded, box) {
   geo.setAttribute("color", new T.BufferAttribute(colors, 3));
   // CAD uses Z up and Y toward the back.
   return geo.rotateX(-Math.PI / 2);
+}
+
+export function downloadBlob(blob, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
 export function setupPrint(scene, model, design, view) {
@@ -169,12 +178,18 @@ export function setupPrint(scene, model, design, view) {
       return message("Check the highlighted printer settings.", true);
     const params = design();
     if (sheet) params.fitSheetMM = thickness;
-    for (const id of ["bedX", "bedY", "margin", "maxX", "maxY"])
-      params[id] = +$(id).value;
-    params.clearance = $("tabs").checked ? +$("clearance").value : 0.2;
-    params.strategy = $("strategy").value;
-    params.tabs = $("tabs").checked;
-    params.rotate = $("rotate").checked;
+    const print = { tabs: $("tabs").checked, rotate: $("rotate").checked };
+    for (const id of [
+      "bedX",
+      "bedY",
+      "margin",
+      "maxX",
+      "maxY",
+      "clearance",
+      "strategy",
+    ])
+      print[id] = $(id).value;
+    Object.assign(params, printSettings(print));
     request = JSON.stringify(params);
     message("Calculating layout…");
     timer = setTimeout(async () => {
@@ -250,13 +265,6 @@ export function setupPrint(scene, model, design, view) {
       $("clearance").value = button.dataset.gap;
       refresh();
     };
-  }
-  function downloadBlob(blob, name) {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
   const picker = $("formatPicker");
   async function chooseFormat(button, sample) {
