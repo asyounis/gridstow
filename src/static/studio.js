@@ -24,7 +24,7 @@ import { pictureGuide } from "./guide.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { baseplate, plateLayout } from "./baseplate.js";
-import { cellsIn, standard } from "./engine/grid.js";
+import { cellsIn, longest, standard } from "./engine/grid.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
@@ -328,14 +328,15 @@ function update(editing) {
 
   document.querySelectorAll("#sizes input").forEach((input, i) => {
     input.min = custom ? display(pitch) : 1;
-    input.max = custom ? display(12 * pitch) : 12;
+    input.max = custom ? display(longest(pitch)) : 12;
     input.step = custom ? "any" : 1;
     input.labels[0].textContent =
       (i ? "Depth (Y)" : "Width (X)") + (custom ? " · " + unit() : "");
     if (editing !== input)
       input.value = custom ? display(size[i]) : cellsIn(size[i], pitch);
     input.previousElementSibling.disabled = size[i] <= pitch;
-    input.nextElementSibling.disabled = size[i] >= 12 * pitch;
+    input.nextElementSibling.disabled =
+      size[i] >= (custom ? longest(pitch) : 12 * pitch);
   });
   resize();
 }
@@ -356,8 +357,9 @@ for (const id of ["mode", "alignX", "alignY"]) {
   const input = div.querySelector("input");
   function setMM(mm, editing) {
     const { pitch } = project;
+    const max = custom ? longest(pitch) : 12 * pitch;
     dimensions[i] =
-      Math.round(T.MathUtils.clamp(mm, pitch, 12 * pitch) * 1000) / 1000;
+      Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
     update(editing);
   }
   function commit(editing) {

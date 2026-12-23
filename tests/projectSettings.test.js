@@ -91,7 +91,8 @@ test("library parts follow the settings and get their own height back", () => {
     const design = fresh(item.type, item.design, off);
     const [part] = applySettings([{ type: item.type, design }], on);
     assert.deepEqual(part.design.magnets, magnets);
-    assert.equal(part.design.bodyMM ?? part.design.baseMM, 63, item.name);
+    if (item.type !== "Baseplate")
+      assert.equal(part.design.bodyMM ?? part.design.baseMM, 63, item.name);
     const [back] = applySettings([part], off);
     assert.deepEqual(back.design, design, item.name);
   }

@@ -1,6 +1,6 @@
 import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
-import { largest, smallest } from "./engine/grid.js";
+import { largest, longest, smallest } from "./engine/grid.js";
 import { pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
 import { notch } from "./engine/notch.js";
@@ -94,7 +94,9 @@ export function readProject(data, colors) {
     d.pitch === undefined ? {} : { pitch: number(d.pitch, smallest, largest) };
   if (type === "Baseplate") {
     const dimensions = point(d.dimensions);
-    dimensions.forEach((n) => number(n, pitchOf(pitch), 12 * pitchOf(pitch)));
+    dimensions.forEach((n) =>
+      number(n, pitchOf(pitch), longest(pitchOf(pitch))),
+    );
     project.design = {
       dimensions,
       custom: bool(d.custom),

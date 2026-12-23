@@ -27,11 +27,30 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Untick **Stackable** on a card for a version without a stacking lip. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
-Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
+Each one is an ordinary box, cutout or baseplate, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
+
+### Drawer baseplates
+
+**Drawer baseplates** in the library are ready-made for common furniture. Drawers vary by a few millimeters and between versions, so measure yours at the bottom before you print, then correct the size under **Dimensions**. Each plate is 1 mm smaller than the inside size listed here. Drawers wider than 12 cells come as a left and a right half. Add both and place them side by side.
+
+| Drawer | Inside, mm | Where the size comes from |
+| --- | --- | --- |
+| IKEA ALEX 36 × 70 cm, 5 drawers | 295 × 522 | [Measured by a maker](https://makerworld.com/en/models/667417-gridfinity-baseplate-for-ikea-alex). [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-white-40473549) lists 52 cm of depth |
+| IKEA ALEX 36 × 116 cm, 9 drawers | 295 × 422 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-alex). [IKEA](https://www.ikea.com/gb/en/p/alex-drawer-unit-with-9-drawers-white-90486139/) lists 42 cm of depth |
+| IKEA ALEX 67 × 66 cm on castors | 600 × 422 | [Measured by a maker](https://www.printables.com/model/1178259-gridfinity-base-for-ikea-alex-wide-drawer-a1-minip), who also found 605 mm wide ones. [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-on-castors-white-30485425/) lists 42 cm of depth |
+| IKEA MAXIMERA 40 × 60, 60 × 60 and 80 × 60 cm | 280, 480 or 680 × 504 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
+| IKEA MAXIMERA 60 × 37 and 80 × 37 cm | 480 or 680 × 309 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
+| IKEA HELMER 28 × 69 cm | 231 × 388 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth |
+| IKEA HELMER 28 × 65 cm | 220 × 370 | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm |
+| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Size of a maker’s plate](https://makerworld.com/en/models/1261196-gridfinity-baseplate-for-ikea-kallax-insert) |
+| IKEA MALM 80 × 100 cm, 4 drawers | 718 × 428 | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm |
+| Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5 | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/) |
+
+The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates have 11 rows to leave room. If yours measures a little more than 504 mm, enter 504 mm for a twelfth row.
 
 ## Baseplates
 
-Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side (1–12 cells of the project’s [grid size](#project-settings)). Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
+Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values from 42 mm to just under 546 mm per side. That is 1–12 cells of the project’s [grid size](#project-settings) plus leftover space of less than one cell. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
 
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
@@ -128,7 +147,7 @@ Open the **Project settings** section in the project sidebar to set magnets, hei
 
 - **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
 
-When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer, up to 12 cells per side. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
+When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer if it fits in 12 cells per side plus less than one cell of leftover space. Longer sides are cut to 12 cells. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
 
 Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
 

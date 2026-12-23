@@ -1,4 +1,4 @@
-import { cellsIn, standard } from "./engine/grid.js";
+import { cellsIn, fitPlate, standard } from "./engine/grid.js";
 import { pitchOf } from "./engine/plan.js";
 
 // Settings shared by every part of a project. Parts store the values they end
@@ -34,9 +34,7 @@ export function overrides({ type, design }) {
 export function plateSize({ dimensions, custom, ...design }, pitch) {
   const old = pitchOf(design);
   return dimensions.map((mm) =>
-    custom
-      ? Math.min(12 * pitch, Math.max(pitch, mm))
-      : +(cellsIn(mm, old) * pitch).toFixed(3),
+    custom ? fitPlate(mm, pitch) : +(cellsIn(mm, old) * pitch).toFixed(3),
   );
 }
 // Move a design to another grid. Boxes and trays keep their number of cells,
