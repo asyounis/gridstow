@@ -1,0 +1,311 @@
+import init from "manifold-3d";
+import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
+import { range } from "./plan.js";
+const wasm = await init();
+wasm.setup();
+const { Manifold: M, CrossSection } = wasm;
+
+// Manifold handles live outside JS garbage collection. All construction runs
+// synchronously inside one scope. Only copied arrays leave it.
+const handles = [];
+export function scoped(fn) {
+  const start = handles.length;
+  try {
+    return fn();
+  } finally {
+    while (handles.length > start) handles.pop().delete();
+  }
+}
+function keep(handle) {
+  handles.push(handle);
+  return handle;
+}
+const hull = (points) => keep(M.hull(points));
+const union = (parts) => keep(M.union(parts));
+const subtract = (base, tools) =>
+  tools.length ? keep(M.difference([base, ...tools])) : base;
+const move = (s, ...xyz) => keep(s.translate(xyz));
+const extrude = (s, h) => keep(s.extrude(h));
+const section = (paths) => keep(new CrossSection(paths, "NonZero"));
+const loft = (rings) =>
+  union(rings.slice(1).map((ring, i) => hull([...rings[i], ...ring])));
+function ring(w, h, r, z, cx = 0, cy = 0, square = []) {
+  return [
+    [1, 1],
+    [-1, 1],
+    [-1, -1],
+    [1, -1],
+  ].flatMap(([x, y], i) => {
+    const radius = square[i] ? 0 : r;
+    return range(radius ? 9 : 1).map((j) => {
+      const a = ((i + j / 8) * Math.PI) / 2;
+      return [
+        cx + x * (w / 2 - radius) + radius * Math.cos(a),
+        cy + y * (h / 2 - radius) + radius * Math.sin(a),
+        z,
+      ];
+    });
+  });
+}
+function joint(gap) {
+  function profile(offset, z) {
+    const neck = 3.5 + offset * Math.hypot(1, 0.5),
+      end = 3 + offset;
+    return [
+      [-0.5, -1],
+      [end, -1],
+      [end, 1],
+      [-0.5, 1],
+    ].map(([x, sign]) => [x, sign * (neck + x / 2), z]);
+  }
+  if (!gap) return hull([...profile(0, 0), ...profile(0, 2)]);
+  return union([
+    hull([...profile(gap, -1), ...profile(gap, 2.4)]),
+    hull([...profile(gap + 0.25, 0), ...profile(gap, 0.25)]),
+  ]);
+}
+function plate({
+  nx,
+  ny,
+  w,
+  h,
+  l,
+  b,
+  east,
+  west,
+  north,
+  south,
+  tabs,
+  gap,
+  style,
+}) {
+  const solid = style === "solid",
+    base = tabs ? 3 : solid ? 1.65 : 0;
+  const outline = ring(w, h, 4, 0, w / 2, h / 2, [
+    east || north,
+    west || north,
+    west || south,
+    east || south,
+  ]).map(([x, y]) => [x, y]);
+  const blocks = [
+    extrude(section([outline]), base + (style === "ultralight" ? 2.2 : 5)),
+  ];
+  const socket = loft(
+    [
+      [36.3, 1.15, 0.35],
+      [37.7, 1.85, 1.05],
+      [37.7, 1.85, 2.85],
+      [41.8, 3.9, 5],
+      [41.8, 3.9, 6],
+    ].map(([s, r, z]) => ring(s, s, r, z + base)),
+  );
+  const tool = solid
+    ? socket
+    : union([
+        socket,
+        hull([...ring(32, 32, 2, -1), ...ring(32, 32, 2, base + 1)]),
+      ]);
+  const xs = range(nx).map((i) => l + 21 + 42 * i),
+    ys = range(ny).map((i) => h - b - 21 - 42 * i);
+  const cuts = xs.flatMap((x) => ys.map((y) => move(tool, x, y, 0)));
+  if (tabs) {
+    const male = joint(0),
+      female = joint(gap);
+    for (const y of ys) {
+      if (east) blocks.push(move(male, w, y, 0));
+      if (west) cuts.push(move(female, 0, y, 0));
+    }
+    for (const x of xs) {
+      if (south) blocks.push(move(keep(male.rotate([0, 0, -90])), x, 0, 0));
+      if (north) cuts.push(move(keep(female.rotate([0, 0, -90])), x, h, 0));
+    }
+  }
+  return subtract(union(blocks), cuts);
+}
+
+export function lettering(text, { size, available }) {
+  let x = 0;
+  const paths = [];
+  for (const letter of text) {
+    const glyph = Object.hasOwn(font.glyphs, letter) && font.glyphs[letter];
+    if (!glyph) throw Error("Unsupported label character: " + letter);
+    const tokens = glyph.o?.trim().split(/\s+/) ?? [];
+    let i = 0;
+    const point = () => [x + Number(tokens[i++]), Number(tokens[i++])];
+    while (i < tokens.length) {
+      const op = tokens[i++],
+        end = point();
+      if (op === "m") paths.push([end]);
+      else if (op === "l") paths.at(-1).push(end);
+      else if (op === "q") {
+        const start = paths.at(-1).at(-1),
+          ctrl = point();
+        for (let j = 1; j <= 6; j++) {
+          const t = j / 6;
+          paths
+            .at(-1)
+            .push(
+              end.map(
+                (e, k) =>
+                  (1 - t) ** 2 * start[k] +
+                  2 * t * (1 - t) * ctrl[k] +
+                  t * t * e,
+              ),
+            );
+        }
+      } else throw Error("Unsupported glyph.");
+    }
+    x += glyph.ha;
+  }
+  if (!paths.length) throw Error("Use visible label characters.");
+  const letters = section(paths.map((p) => p.reverse()));
+  if (letters.isEmpty()) throw Error("Choose a different label.");
+  const {
+    min: [a, b],
+    max: [c, d],
+  } = letters.bounds();
+  const scale = size
+    ? size / (d - b)
+    : Math.min(0.006, available / (c - a), 8 / (d - b));
+  if (!size && scale < 0.003)
+    throw Error("Shorten the label or use a wider box for legible text.");
+  return keep(move(letters, -(a + c) / 2, -(b + d) / 2).scale([scale, scale]));
+}
+
+function box(
+  { nx, ny, w, h, height, stack, wall, floor, label, mode },
+  solid = false,
+  colored = false,
+) {
+  const top = height + (stack ? 3.8 : 0);
+  const level = (inset, z) =>
+    ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
+  const outer = hull([...level(0, 4.75), ...level(0, top)]);
+  const profile = solid ? [] : [[wall, 4.75 + floor]];
+  if (stack) {
+    if (!solid)
+      profile.push(
+        [wall, height - Math.abs(2.6 - wall) - 0.4],
+        [2.6, height - 0.4],
+      );
+    profile.push(
+      [2.6, height],
+      [1.9, height + 0.7],
+      [1.9, height + 2.5],
+      [0.6, top],
+      [0.6, top + 1],
+    );
+  } else if (!solid) profile.push([wall, top + 1]);
+  let shell = profile.length
+    ? subtract(outer, [loft(profile.map((p) => level(...p)))])
+    : outer;
+  let insert;
+  if (label != null) {
+    const raised = mode === "raised",
+      z = height - (raised ? 1.4 : 0.8);
+    const shelf = hull(
+      [1, w - 1].flatMap((x) =>
+        [
+          [0.5, z],
+          [15, z],
+          [15, z - 1.5],
+          [0.5, z - 16],
+        ].map(([d, k]) => [x, h - d, k]),
+      ),
+    );
+    const clip = move(keep(M.cube([w, h, z - 4.75])), 0, 0, 4.75);
+    shell = union([shell, keep(keep(shelf.intersect(clip)).intersect(outer))]);
+    if (label) {
+      const glyphs = lettering(label, { available: w - 10 });
+      const text = move(
+        extrude(glyphs, 1),
+        w / 2,
+        h - 9,
+        z - (raised ? 0.4 : 0.6),
+      );
+      shell = raised ? union([shell, text]) : subtract(shell, [text]);
+      if (colored)
+        insert = move(
+          extrude(glyphs, 0.6),
+          w / 2,
+          h - 9,
+          height - (raised ? 1.4 : 2),
+        );
+    }
+  }
+  const foot = loft(
+    [
+      [35.6, 0.8, 0],
+      [37.2, 1.6, 0.8],
+      [37.2, 1.6, 2.6],
+      [41.5, 3.75, 4.75],
+    ].map(([s, r, z]) => ring(s, s, r, z)),
+  );
+  const body = union([
+    shell,
+    ...range(nx).flatMap((i) =>
+      range(ny).map((j) => move(foot, 20.75 + 42 * i, 20.75 + 42 * j, 0)),
+    ),
+  ]);
+  if (!insert) return [body];
+  const [text, rest] = body.split(insert).map(keep);
+  return [rest, text];
+}
+function carve(spec) {
+  const { block, w, h, height, radius, cuts, labels } = spec;
+  const base = block
+    ? box(spec, true)[0]
+    : extrude(
+        section([ring(w, h, radius, 0, w / 2, h / 2).map(([x, y]) => [x, y])]),
+        height,
+      );
+  const tools = cuts.map(([points, z]) =>
+    move(extrude(section([points]), z + 1), 0, 0, height - z),
+  );
+  const letters = [];
+  for (const { text, size, angle, x, y, style } of labels) {
+    const glyph = keep(lettering(text, { size }).rotate(-angle));
+    const bottom = height - { flush: 0.6, engraved: 1.2, extruded: 0 }[style];
+    if (style !== "extruded")
+      tools.push(move(extrude(glyph, height - bottom + 0.1), x, y, bottom));
+    letters.push(move(extrude(glyph, 0.6), x, y, bottom));
+  }
+  return [subtract(base, tools), letters.length ? union(letters) : null];
+}
+function extract(s, name = "Body", color) {
+  if (s.status() !== "NoError" || s.isEmpty())
+    throw Error("Unable to generate " + name + ".");
+  const mesh = s.getMesh();
+  return {
+    name,
+    color,
+    v: mesh.vertProperties.slice(),
+    f: mesh.triVerts.slice(),
+  };
+}
+export function generate(spec, fuse = false) {
+  return scoped(() => {
+    if (!spec.kind) return [extract(plate(spec))];
+    const c = spec.colors;
+    let [body, text] =
+      spec.kind === "box" ? box(spec, false, c && !fuse) : carve(spec);
+    if (!c || fuse) return [extract(text ? union([body, text]) : body)];
+    const parts = [];
+    if (c.bandMM && c.bodyColor !== c.bandColor) {
+      const [upper, lower] = body
+        .splitByPlane(
+          [0, 0, 1],
+          spec.height + (spec.stack ? 3.8 : 0) - c.bandMM,
+        )
+        .map(keep);
+      parts.push(extract(upper, "Top band", c.bandColor));
+      body = lower;
+    }
+    parts.unshift(extract(body, "Body", c.bodyColor));
+    if (text) parts.push(extract(text, "Text", c.textColor));
+    return parts;
+  });
+}
+export function fitPair([a, b]) {
+  return scoped(() => [extract(union([plate(a), move(plate(b), 49, 0, 0)]))]);
+}

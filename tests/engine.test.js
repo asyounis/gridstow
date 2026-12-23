@@ -1,0 +1,369 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { unzipSync, strFromU8 } from "fflate";
+import init from "manifold-3d";
+import refs from "./fixtures/reference.json" with { type: "json" };
+import { platePlan, boxPlan } from "../src/static/engine/plan.js";
+import { layout, cutPlan } from "../src/static/engine/layout.js";
+import { parts, run } from "../src/static/engine/engine.js";
+import { capture } from "../src/static/engine/photos.js";
+const wasm = await init();
+wasm.setup();
+const { Manifold, Mesh } = wasm;
+const close = (a, b, e = 0.0001) =>
+  assert.ok(Math.abs(a - b) <= e, `${a} differs from ${b} by more than ${e}`);
+const solid = ({ v, f }) =>
+  new Manifold(new Mesh({ numProp: 3, vertProperties: v, triVerts: f }));
+const model = (bytes) => strFromU8(unzipSync(bytes)["3D/3dmodel.model"]);
+for (const [name, { data, parts: expected }] of Object.entries(refs))
+  test("Python reference " + name, () => {
+    const plan = (data.box ? boxPlan : data.cutout ? cutPlan : platePlan)(data);
+    assert.equal(plan.pieces.length, expected.length);
+    plan.pieces.forEach(({ spec }, i) => {
+      const meshes = parts(spec);
+      assert.equal(meshes.length, expected[i].length);
+      const bodies = meshes.map(solid);
+      try {
+        bodies.forEach((body, j) => {
+          const [bounds, volume] = expected[i][j];
+          assert.equal(body.status(), "NoError");
+          const { min, max } = body.boundingBox();
+          [...min, ...max].forEach((v, k) => close(v, bounds[k]));
+          close(body.volume(), volume, Math.max(0.001, volume * 0.00001));
+          for (const other of bodies.slice(0, j)) {
+            const intersection = body.intersect(other);
+            try {
+              close(intersection.volume(), 0);
+            } finally {
+              intersection.delete();
+            }
+          }
+        });
+      } finally {
+        bodies.forEach((b) => b.delete());
+      }
+    });
+  });
+const plate = refs.lightweight.data,
+  box = refs.raisedTrue.data;
+const base = refs.flushFalse.data.cutout;
+const item = (overrides = {}) => ({
+  ...base.items[0],
+  x: 0,
+  y: 0,
+  finger: "off",
+  ...overrides,
+});
+const design = (items, opts = {}) => ({
+  ...base,
+  lip: false,
+  labels: [],
+  bandMM: 0,
+  items,
+  frame: null,
+  ...opts,
+});
+test("balanced, first and last splits", () => {
+  for (const [strategy, expected] of [
+    ["balanced", [213, 210]],
+    ["first", [255, 168]],
+    ["last", [171, 252]],
+  ])
+    assert.deepEqual(
+      platePlan({ ...plate, strategy })
+        .pieces.slice(0, 2)
+        .map((p) => p.size[0]),
+      expected,
+    );
+  assert.equal(platePlan({ ...plate, maxX: 3 }).columns, 4);
+  assert.throws(() => platePlan({ ...plate, bedX: 44, rotate: false }));
+  const custom = platePlan({
+    ...plate,
+    bedX: 340,
+    bedY: 425,
+    plate: { ...plate.plate, left: 1.25, right: 3, front: 1, back: 2 },
+  });
+  assert.ok(custom.rotated);
+  assert.deepEqual(custom.pieces[0].size, [339, 424.25]);
+});
+test("assembled dovetails do not intersect", () => {
+  for (const clearance of [0.05, 0.2, 0.5]) {
+    const placed = [];
+    try {
+      for (const { spec, x, y } of platePlan({
+        ...plate,
+        clearance,
+        plate: { ...plate.plate, left: 2.5, right: 1.5, front: 3.25, back: 10 },
+      }).pieces) {
+        const mesh = solid(parts(spec)[0]),
+          piece = mesh.translate([x, -y - spec.h, 0]);
+        mesh.delete();
+        for (const other of placed) {
+          const intersection = piece.intersect(other);
+          close(intersection.volume(), 0);
+          intersection.delete();
+        }
+        placed.push(piece);
+      }
+    } finally {
+      placed.forEach((p) => p.delete());
+    }
+  }
+});
+function checkSTL(bytes, size) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  assert.equal(bytes.length, 84 + 50 * view.getUint32(80, true));
+  const max = [0, 0, 0],
+    min = [Infinity, Infinity, Infinity];
+  for (let i = 84; i < bytes.length; i += 50) {
+    const vec = (j) =>
+      [0, 1, 2].map((k) => view.getFloat32(i + 12 * j + 4 * k, true));
+    const [normal, a, b, c] = [0, 1, 2, 3].map(vec);
+    const [x, y, z] = b.map((v, k) => v - a[k]),
+      [u, t, w] = c.map((v, k) => v - a[k]);
+    const cross = [y * w - z * t, z * u - x * w, x * t - y * u];
+    cross.forEach((n, k) => close(n / Math.hypot(...cross), normal[k], 1e-6));
+    for (const p of [a, b, c])
+      p.forEach((v, k) => {
+        max[k] = Math.max(max[k], v);
+        min[k] = Math.min(min[k], v);
+      });
+  }
+  size.forEach((v, k) => {
+    close(max[k], v);
+    close(min[k], 0);
+  });
+}
+test("sample pairs, clearance limits and split archives", async () => {
+  for (const clearance of [0.05, 0.15, 0.2, 0.3, 0.5])
+    checkSTL(
+      await run("fit-sample", { clearance, format: "stl" }),
+      [91, 42, 8],
+    );
+  checkSTL(
+    await run("fit-sample", {
+      clearance: 0.2,
+      style: "ultralight",
+      format: "stl",
+    }),
+    [91, 42, 5.2],
+  );
+  for (const clearance of [0, 0.51])
+    await assert.rejects(run("fit-sample", { clearance }));
+  for (const format of ["stl", "3mf"]) {
+    const zip = unzipSync(await run("download", { ...plate, format }));
+    assert.equal(Object.keys(zip).length, 4);
+    platePlan(plate).pieces.forEach((p, i) => {
+      const file = zip["plate-0" + (i + 1) + "." + format];
+      if (format === "stl") checkSTL(file, [...p.size, 8]);
+      else assert.match(model(file), /unit="millimeter"/);
+    });
+  }
+});
+test("rotated color assembly and fused STL", async () => {
+  const data = {
+    ...box,
+    bedX: 90,
+    bedY: 130,
+    box: { ...box.box, bandColor: box.box.textColor },
+  };
+  const xml = model(await run("download", data));
+  assert.equal(xml.match(/<base /g).length, 2);
+  assert.equal(xml.match(/<component /g).length, 3);
+  assert.match(xml, /name="Top band"/);
+  checkSTL(
+    await run("download", { ...data, format: "stl" }),
+    [83.5, 125.5, 45.8],
+  );
+  await assert.rejects(run("download", { ...data, rotate: false }));
+});
+test("box validation and physical heights", async () => {
+  for (const opts of [
+    { width: 2.5 },
+    { wall: 0.2 },
+    { floor: 4 },
+    { label: "M".repeat(41) },
+    { label: "M".repeat(40) },
+    { bodyMM: 13 },
+    { bandMM: 0.1 },
+    { bodyColor: "red" },
+  ])
+    await assert.rejects(run("plan", { ...box, box: { ...box.box, ...opts } }));
+  const data = {
+    ...box,
+    box: { ...box.box, bodyMM: 25.4, label: null, stackable: false },
+  };
+  checkSTL(
+    await run("download", { ...data, format: "stl" }),
+    [125.5, 83.5, 25.4],
+  );
+});
+test("pack, collision and manual positioning", () => {
+  const config = design([item(), item()]);
+  assert.match(layout(config).error, /too close/);
+  const result = layout(config, true);
+  assert.deepEqual([result.cols, result.rows, result.error], [1, 1, ""]);
+  const manual = layout(
+    design([item({ x: -10, y: 16 })], { frame: { cols: 3, rows: 1 } }),
+  );
+  assert.deepEqual(manual.positions, [{ x: 17.5, y: 16, angle: 0 }]);
+  const tool = design([
+    item({
+      angle: 40,
+      points: [
+        [-55, -6],
+        [55, -6],
+        [55, 6],
+        [-55, 6],
+      ],
+    }),
+  ]);
+  const packed = layout(tool, true);
+  assert.equal(packed.cols * packed.rows, 3);
+  assert.equal(layout(tool, "fixed").positions[0].angle, 40);
+});
+test("cutout floor, detached recess and size limits", () => {
+  assert.match(layout(design([item()], { bodyMM: 14 })).error, /floor/);
+  assert.throws(
+    () => layout(design([item({ finger: "manual", fx: 200, fy: 200 })])),
+    /touches/,
+  );
+  assert.throws(() => layout(design(Array(65).fill(item()))));
+  assert.throws(() => layout(design([item({ points: [[1, 2]] })])));
+});
+test("label placement, collision and cutout fit sheet", async () => {
+  const config = { ...base, labels: [{ text: "A8", angle: 0, size: 5 }] };
+  const result = layout(config);
+  assert.equal(result.error, "");
+  assert.ok(result.labels[0].paths.length > 2);
+  config.labels[0].x = 60;
+  config.labels[0].y = 34;
+  assert.ok(layout(config).labels[0].bad);
+  await assert.rejects(
+    run("download", { ...refs.flushFalse.data, cutout: config }),
+  );
+  assert.doesNotMatch(
+    model(await run("download", refs.sheet.data)),
+    /basematerials/,
+  );
+});
+test("manual tool position survives full and sheet export", () => {
+  const cutout = design([item({ x: 24, y: 13, angle: 15 })], {
+    frame: { cols: 2, rows: 1 },
+  });
+  for (const opts of [{}, { fitSheetMM: 0.4 }]) {
+    const { spec } = cutPlan({ ...refs.flushFalse.data, cutout, ...opts })
+      .pieces[0];
+    const [{ v }] = parts(spec);
+    const top = [];
+    for (let i = 0; i < v.length; i += 3)
+      if (Math.abs(v[i + 2] - spec.height) < 0.0001) top.push([v[i], v[i + 1]]);
+    for (const [x, y] of layout(cutout).paths[0][0])
+      assert.ok(
+        top.some(
+          ([u, t]) => Math.hypot(u - 24 - x, t - 41.5 + 13 + y) < 0.0001,
+        ),
+      );
+  }
+});
+test("manual calibration fallback and invalid corners", async () => {
+  const blank = { size: [100, 100], pixels: new Uint8Array(10000) };
+  assert.ok((await capture(blank)).manual);
+  await assert.rejects(
+    capture({
+      ...blank,
+      corners: [
+        [0, 0],
+        [0, 99],
+        [99, 99],
+        [99, 0],
+      ],
+    }),
+    /clockwise/,
+  );
+});
+test("fit sheet cuts through both faces even for shallow recesses", () => {
+  for (const insert of [true, false]) {
+    const cutout = design(
+      [
+        item({ depth: 0.2, finger: "auto", fingerDepth: 0.2 }),
+        item({ y: 30, angle: 12 }),
+      ],
+      { insert, lip: true },
+    );
+    const data = { ...refs.flushFalse.data, cutout };
+    const spec = cutPlan({ ...data, fitSheetMM: 0.4 }).pieces[0].spec;
+    const full = cutPlan(data).pieces[0].spec;
+    assert.deepEqual(
+      spec.cuts.map((p) => p[0]),
+      full.cuts.map((p) => p[0]),
+    );
+    const [{ v }] = parts(spec);
+    for (let i = 2; i < v.length; i += 3)
+      assert.ok(v[i] === 0 || Math.abs(v[i] - 0.4) < 1e-6);
+  }
+});
+test("mixed label styles and cutout preview colors", async () => {
+  const labels = ["flush", "engraved", "extruded"].map((style, i) => ({
+    text: "A",
+    size: 5,
+    angle: 0,
+    x: 20 + i * 30,
+    y: 12,
+    style,
+  }));
+  const cutout = { ...base, lip: false, labels, bandMM: 0.4 };
+  const data = { ...refs.flushFalse.data, cutout };
+  const spec = cutPlan(data).pieces[0].spec;
+  const { v } = parts(spec)[2];
+  for (const [x, offset] of [
+    [20, 0],
+    [50, -0.6],
+    [80, 0.6],
+  ]) {
+    const z = [];
+    for (let i = 0; i < v.length; i += 3)
+      if (Math.abs(v[i] - x) < 10) z.push(v[i + 2]);
+    close(Math.max(...z), spec.height + offset);
+    close(Math.min(...z), spec.height + offset - 0.6);
+  }
+  const preview = await run("plan", data);
+  assert.deepEqual(
+    preview.meshes.cutout[2].map((pair) => pair[1]),
+    ["#224466", "#ABCDEF", "#111111"],
+  );
+  checkSTL(await run("download", { ...data, format: "stl" }), [
+    spec.w,
+    spec.h,
+    spec.height + 0.6,
+  ]);
+});
+test("calibrated object dimensions and vertical alignment", async () => {
+  const pixels = new Uint8Array(400 * 600).fill(30);
+  for (let y = 40; y <= 560; y++)
+    for (let x = 40; x <= 360; x++)
+      pixels[y * 400 + x] = x > 100 && x < 300 && y > 80 && y < 120 ? 0 : 240;
+  const data = { size: [400, 600], pixels };
+  const { corners } = await capture(data);
+  const { shapes } = await capture({ ...data, corners, paper: [160, 260] });
+  assert.equal(shapes.length, 1);
+  for (const [i, n] of [20, 100].entries()) {
+    const axis = shapes[0].map((p) => p[i]);
+    close(Math.max(...axis) - Math.min(...axis), n, 1);
+  }
+});
+test("block lip and manual depth settings", () => {
+  for (const insert of [false, true]) {
+    const height = insert ? 25.4 : 42;
+    const cutout = design([item({ depth: 12 })], {
+      bodyMM: height,
+      insert,
+      lip: true,
+    });
+    const spec = cutPlan({ ...refs.flushFalse.data, cutout }).pieces[0].spec;
+    const [{ v }] = parts(spec);
+    const z = v.filter((_, i) => i % 3 === 2);
+    close(Math.max(...z), height + (insert ? 0 : 3.8));
+    assert.ok(z.some((n) => Math.abs(n - height + 12) < 1e-4));
+  }
+});

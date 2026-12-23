@@ -1280,3 +1280,19 @@ input[type="number"], #setup input[type="number"],
   color: var(--muted);
   font-size: 12px;
 }
+
+.workerActivity:not([hidden]) {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 18px #0002;
+  white-space: nowrap;
+}

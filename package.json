@@ -6,5 +6,18 @@
     "libheif-js": "^1.23.7",
     "manifold-3d": "^4.0.0",
     "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^6.4.6"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "npm run build && node tests/browser.js"
   }
 }

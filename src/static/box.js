@@ -1,4 +1,4 @@
-import { checkResponse } from "./api.js";
+import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import * as T from "three";
 import { geometry } from "./print.js";
@@ -20,20 +20,18 @@ export const defaultBox = {
 
 export async function boxGeometry(box) {
   // The design preview has no printer constraint. Print setup checks the selected bed.
-  const response = await fetch("/plan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const result = await job(
+    "plan",
+    {
       type: "box",
       box,
       bedX: 504,
       bedY: 504,
       margin: 0,
       rotate: false,
-    }),
-  });
-  await checkResponse(response);
-  const result = await response.json();
+    },
+    "box",
+  );
   const geo = geometry(result.meshes[result.pieces[0].key], box);
   return geo.translate(
     -(box.width * 42 - 0.5) / 2,

@@ -1,0 +1,99 @@
+import { range, compare } from "./plan.js";
+
+export function bounds(points) {
+  let a = Infinity,
+    b = Infinity,
+    c = -Infinity,
+    d = -Infinity;
+  for (const [x, y] of points) {
+    a = Math.min(a, x);
+    b = Math.min(b, y);
+    c = Math.max(c, x);
+    d = Math.max(d, y);
+  }
+  return [a, b, c, d];
+}
+export function rotate(points, angle) {
+  const t = (angle * Math.PI) / 180,
+    c = Math.cos(t),
+    s = Math.sin(t);
+  return points.map(([x, y]) => [x * c - y * s, x * s + y * c]);
+}
+export const translate = (points, x, y) =>
+  points.map(([u, v]) => [x + u, y + v]);
+
+// Split intersecting free rectangles and discard rectangles wholly contained
+// in another. Free space may overlap, occupied regions never do.
+function remaining(free, x, y, X, Y) {
+  const pieces = [];
+  for (const [a, b, c, d] of free) {
+    if (a >= X || b >= Y || c <= x || d <= y) {
+      pieces.push([a, b, c, d]);
+      continue;
+    }
+    if (a < x) pieces.push([a, b, x, d]);
+    if (b < y) pieces.push([a, b, c, y]);
+    if (c > X) pieces.push([X, b, c, d]);
+    if (d > Y) pieces.push([a, Y, c, d]);
+  }
+  const unique = [...new Map(pieces.map((r) => [r.join(), r])).values()];
+  return unique.filter(
+    (r) =>
+      !unique.some(
+        (s) =>
+          r !== s &&
+          r[0] >= s[0] &&
+          r[1] >= s[1] &&
+          r[2] <= s[2] &&
+          r[3] <= s[3],
+      ),
+  );
+}
+export function arrange(shapes, gap, edge, align) {
+  let best;
+  for (const straighten of align ? [false, true] : [false]) {
+    const sizes = shapes.map((parts, i) => {
+      const points = parts.flatMap((p) => p.points);
+      const angle = straighten ? align(points) : 0;
+      const [a, b, c, d] = bounds(rotate(points, angle));
+      return { w: c - a, h: d - b, i, angle };
+    });
+    for (const key of [(s) => Math.max(s.w, s.h), (s) => s.w * s.h]) {
+      const ordered = sizes.slice().sort((a, b) => key(b) - key(a));
+      columns: for (let cols = 1; cols <= 12; cols++) {
+        let free = [[0, 0, 42 * cols - 2 * edge + gap, 504 - 2 * edge + gap]];
+        const placed = [];
+        for (const { w, h, i, angle } of ordered) {
+          const variants = [[w, h, angle]];
+          if (align) variants.push([h, w, angle + 90]);
+          let choice;
+          for (const [x, y, r, b] of free)
+            for (const [u, v, t] of variants) {
+              if (x + u > r - gap + 1e-7 || y + v > b - gap + 1e-7) continue;
+              const opt = [y + v, x, t, u, v];
+              if (!choice || compare(opt, choice) < 0) choice = opt;
+            }
+          if (!choice) continue columns;
+          const [bottom, x, t, u, v] = choice,
+            y = bottom - v;
+          placed[i] = { x, y, t, bottom };
+          free = remaining(free, x, y, x + u + gap, bottom + gap);
+        }
+        const rows = Math.ceil(
+          (Math.max(...placed.map((p) => p.bottom)) + 2 * edge - 1e-7) / 42,
+        );
+        const score = [
+          cols * rows,
+          Math.max(cols, rows),
+          placed.reduce((n, p) => n + Math.abs(p.t), 0),
+        ];
+        if (!best || compare(score, best.score) < 0) best = { score, placed };
+      }
+    }
+  }
+  if (!best)
+    throw Error(
+      "Objects exceed the 12 × 12 grid. Remove an object or reduce spacing.",
+    );
+  return best.placed;
+}

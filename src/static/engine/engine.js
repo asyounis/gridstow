@@ -1,0 +1,74 @@
+import { platePlan, boxPlan, sample } from "./plan.js";
+import { generate, fitPair } from "./solids.js";
+import { serialize, archive } from "./files.js";
+
+// Cache owned arrays only. Transfer fresh copies so an export can reuse the mesh.
+const cache = new Map();
+let bytes = 0;
+export function parts(spec, fuse = false) {
+  const key = JSON.stringify([spec, !!(spec.colors && fuse)]);
+  if (!cache.has(key)) {
+    const value = generate(spec, fuse);
+    const size = value.reduce((n, p) => n + p.v.byteLength + p.f.byteLength, 0);
+    if (size > 32 * 1024 ** 2) return value;
+    while (cache.size >= 24 || bytes + size > 32 * 1024 ** 2) {
+      const oldest = cache.keys().next().value;
+      bytes -= cache.get(oldest).size;
+      cache.delete(oldest);
+    }
+    cache.set(key, { size, value });
+    bytes += size;
+  }
+  return cache.get(key).value;
+}
+function combine(parts) {
+  const vertices = new Float32Array(parts.reduce((n, p) => n + p.v.length, 0));
+  const indices = new Uint32Array(parts.reduce((n, p) => n + p.f.length, 0));
+  let i = 0,
+    j = 0;
+  for (const { v, f } of parts) {
+    vertices.set(v, i);
+    for (const index of f) indices[j++] = index + i / 3;
+    i += v.length;
+  }
+  return [
+    vertices,
+    indices,
+    parts[0].color ? parts.map((p) => [p.v.length / 3, p.color]) : null,
+  ];
+}
+export async function run(op, data) {
+  if (op === "layout")
+    return (await import("./layout.js")).layout(data.cutout, data.pack);
+  const fmt = data.format ?? "3mf";
+  if (op === "fit-sample") return serialize(fitPair(sample(data)), fmt, false);
+  const plan =
+    data.type === "box"
+      ? boxPlan(data)
+      : data.type === "cutout"
+        ? (await import("./layout.js")).cutPlan(data)
+        : platePlan(data);
+  if (op === "download")
+    return archive(
+      plan.pieces.map(({ spec }) =>
+        serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
+      ),
+      fmt,
+    );
+  if (op !== "plan") throw Error("Unknown job.");
+  const meshes = {},
+    keys = new Map();
+  plan.colors = plan.pieces[0].spec.colors;
+  for (const piece of plan.pieces) {
+    const { spec } = piece,
+      id = JSON.stringify(spec);
+    if (!keys.has(id)) {
+      const key = spec.kind ?? String(keys.size);
+      keys.set(id, key);
+      meshes[key] = combine(parts(spec));
+    }
+    piece.key = keys.get(id);
+    delete piece.spec;
+  }
+  return { ...plan, meshes };
+}

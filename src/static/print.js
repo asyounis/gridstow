@@ -1,19 +1,14 @@
-import { checkResponse } from "./api.js";
+import { job } from "./api.js";
 import * as T from "three";
 
 const $ = (id) => document.getElementById(id);
 const presets = { X2D: 256, P1S: 256, "A1 mini": 180 };
 
 export function geometry(encoded, box) {
-  const [points, indices] = encoded
-    .slice(0, 2)
-    .map((str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0)).buffer);
+  const [points, indices] = encoded;
   const geo = new T.BufferGeometry();
-  geo.setAttribute(
-    "position",
-    new T.BufferAttribute(new Float32Array(points), 3),
-  );
-  geo.setIndex(new T.BufferAttribute(new Uint32Array(indices), 1));
+  geo.setAttribute("position", new T.BufferAttribute(points, 3));
+  geo.setIndex(new T.BufferAttribute(indices, 1));
   // Shade the recessed socket ceiling even when viewed straight from below.
   const positions = geo.getAttribute("position");
   const colors = new Float32Array(positions.count * 3).fill(1);
@@ -130,15 +125,7 @@ export function setupPrint(scene, model, design, view) {
   const sizeLabel = (piece) =>
     piece.size.map((n) => +n.toFixed(4)).join(" × ") + " mm";
   inspect.onchange = show;
-  async function post(path, body) {
-    const response = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-    });
-    await checkResponse(response);
-    return response;
-  }
+
   function refresh() {
     const token = ++revision;
     clearTimeout(timer);
@@ -192,10 +179,12 @@ export function setupPrint(scene, model, design, view) {
     message("Calculating layout…");
     timer = setTimeout(async () => {
       try {
-        const data = await (await post("/plan", request)).json();
+        const data = await job("plan", JSON.parse(request), "print");
         if (token !== revision) return;
         if (sheet && data.fitSheetMM !== thickness)
-          throw Error("Unable to prepare this fit test. Please refresh and try again.");
+          throw Error(
+            "Unable to prepare this fit test. Please refresh and try again.",
+          );
         result = data;
         for (const [key, arrays] of Object.entries(data.meshes))
           geometries.set(key, geometry(arrays, params.box || params.cutout));
@@ -298,12 +287,14 @@ export function setupPrint(scene, model, design, view) {
         : `gridfinity-${params.type || "baseplate"}`;
     button.disabled = true;
     try {
-      const response = await post(
-        sample ? "/fit-sample" : "/download",
-        JSON.stringify({ ...params, format }),
-      );
+      const bytes = await job(sample ? "fit-sample" : "download", {
+        ...params,
+        format,
+      });
       downloadBlob(
-        await response.blob(),
+        new Blob([bytes], {
+          type: multi ? "application/zip" : "model/" + format,
+        }),
         multi ? "gridfinity-plates.zip" : `${name}.${format}`,
       );
     } catch (error) {

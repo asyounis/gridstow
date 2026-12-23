@@ -1,14 +1,10 @@
+import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
-import {
-  overall,
-  boxGeometry,
-  boxInputs,
-  defaultBox,
-} from "./box.js";
+import { overall, boxGeometry, boxInputs, defaultBox } from "./box.js";
 import { setupPrint } from "./print.js";
 import * as T from "three";
-import { OrbitControls } from "/OrbitControls.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { baseplate, layout, pitch } from "./baseplate.js";
 
 const $ = (id) => document.getElementById(id);
@@ -464,3 +460,16 @@ $("change").onclick = () => {
   document.title = "Grid Stow";
 };
 $("chooseCutout").onclick = () => choosePart(false, true);
+
+const activity = document.createElement("div");
+activity.className = "workerActivity";
+activity.hidden = true;
+activity.innerHTML =
+  '<span role="status"></span><button type="button">Cancel</button>';
+activity.querySelector("button").onclick = cancelJob;
+onBusy((message) => {
+  if (message)
+    (document.querySelector("dialog[open]") || document.body).append(activity);
+  activity.querySelector("span").textContent = message;
+  activity.hidden = !message;
+});

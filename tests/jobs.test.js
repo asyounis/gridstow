@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { job, cancelJob } from "../src/static/api.js";
+
+test("cancel, restart, ignore stale responses and preserve queued exports", async (t) => {
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() {
+      workers.push(this);
+    }
+    postMessage(msg) {
+      this.message = msg;
+    }
+    terminate() {
+      this.stopped = true;
+    }
+    respond(value) {
+      this.onmessage({ data: { id: this.message.id, value } });
+    }
+  };
+  t.after(() => delete globalThis.Worker);
+  const first = job("plan", {}, "box");
+  const old = job("plan", {}, "box");
+  const params = { box: { width: 3 } };
+  const download = job("download", params);
+  params.box.width = 4;
+  const latest = job("plan", params, "box");
+  await assert.rejects(old, /superseded/);
+  cancelJob();
+  await assert.rejects(first, /cancelled/);
+  assert.ok(workers[0].stopped);
+  workers[0].respond("discard");
+  assert.equal(workers[1].message.data.box.width, 3);
+  workers[1].respond("saved");
+  assert.equal(await download, "saved");
+  assert.equal(workers[1].message.data.box.width, 4);
+  workers[1].onerror();
+  await assert.rejects(latest, /generator/);
+  const recovery = job("layout", {});
+  workers[2].respond("ok");
+  assert.equal(await recovery, "ok");
+});

@@ -1,4 +1,4 @@
-import { checkResponse } from "./api.js";
+import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
@@ -34,24 +34,19 @@ const object = (points, name) => ({
   fy: 0,
 });
 
-async function post(path, data) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  await checkResponse(response);
-  return response.json();
-}
 export async function cutGeometry(cutout) {
-  const result = await post("/plan", {
-    type: "cutout",
-    cutout,
-    bedX: 504,
-    bedY: 504,
-    margin: 0,
-    rotate: false,
-  });
+  const result = await job(
+    "plan",
+    {
+      type: "cutout",
+      cutout,
+      bedX: 504,
+      bedY: 504,
+      margin: 0,
+      rotate: false,
+    },
+    "cutout",
+  );
   const {
     size: [w, h],
   } = result.pieces[0];
@@ -76,15 +71,7 @@ async function photoCanvas(source) {
   if (heif) {
     if (source.size > 40_000_000)
       throw Error("HEIC photos must be 40 MB or smaller.");
-    const response = await fetch("/heic", {
-      method: "POST",
-      headers: { "Content-Type": "image/heic" },
-      body: source,
-    });
-    await checkResponse(response);
-    if (response.headers.get("Content-Type") !== "image/png")
-      throw Error("Unable to read the photo. Try a JPEG export.");
-    blob = await response.blob();
+    blob = await job("heic", source);
   }
   const image = new Image();
   const url = URL.createObjectURL(blob);
@@ -179,11 +166,8 @@ function photos(add) {
         gray = new Uint8Array(w * h);
       for (let i = 0; i < gray.length; i++)
         gray[i] = (rgba[4 * i] + 2 * rgba[4 * i + 1] + rgba[4 * i + 2]) / 4;
-      let bytes = "";
-      for (let i = 0; i < gray.length; i += 32768)
-        bytes += String.fromCharCode(...gray.subarray(i, i + 32768));
-      photo = { size: [w, h], pixels: btoa(bytes) };
-      const result = await post("/capture", photo);
+      photo = { size: [w, h], pixels: gray };
+      const result = await job("capture", photo);
       corners = result.corners;
       const side = (a, b) =>
         Math.hypot(...corners[a].map((n, i) => n - corners[b][i]));
@@ -207,7 +191,7 @@ function photos(add) {
     const current = photo;
     $("extract").disabled = true;
     try {
-      const result = await post("/capture", {
+      const result = await job("capture", {
         ...photo,
         corners,
         paper: [+$("paperX").value, +$("paperY").value],
@@ -328,7 +312,7 @@ export function cutEditor(units, change) {
   field("cutNumbers", "gap", "Clearance (mm)", 0, 10);
   field("cutNumbers", "angle", "Rotation (°)", -360, 360);
   const rotation = $("cut-angle");
-  // The server already rotated the polygons to the last confirmed angle.
+  // The worker already rotated the polygons to the last confirmed angle.
   // Apply just the difference locally until the new layout arrives.
   function previewRotation(angle) {
     if (!layout) return;
@@ -565,12 +549,16 @@ export function cutEditor(units, change) {
       return;
     }
     try {
-      const result = await post("/layout", { cutout: config, pack });
+      const result = await job("layout", { cutout: config, pack }, "layout");
       if (token !== revision) return;
       if (config.bodyMM != null && result.height !== config.bodyMM)
-        throw Error("Unable to apply these changes. Please refresh and try again.");
+        throw Error(
+          "Unable to apply these changes. Please refresh and try again.",
+        );
       if (result.marginMM == null && config.frame)
-        throw Error("Unable to apply these changes. Please refresh and try again.");
+        throw Error(
+          "Unable to apply these changes. Please refresh and try again.",
+        );
       if (
         !result.labels &&
         (config.labels.length ||

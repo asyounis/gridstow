@@ -6,20 +6,6 @@
     <link rel="icon" type="image/svg+xml" href="grid-stow.svg?v=13" />
     <title>Grid Stow</title>
     <link rel="stylesheet" href="style.css?v=12" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "/three.module.js",
-          "./studio.js": "./studio.js?v=12",
-          "./filaments.js": "./filaments.js?v=12",
-          "./box.js": "./box.js?v=12",
-          "./cutLabels.js": "./cutLabels.js?v=12",
-          "./cutout.js": "./cutout.js?v=12",
-          "./print.js": "./print.js?v=12",
-          "./baseplate.js": "./baseplate.js?v=12"
-        }
-      }
-    </script>
     <script type="module">
       import("./studio.js").catch((error) => {
         console.error(error);
@@ -45,7 +31,7 @@
         <h1>What would you like to make?</h1>
         <p id="startupError" role="alert" hidden>
           Grid Stow couldn't start. <span></span>
-          <a href="/">Reload Grid Stow</a>
+          <a href="./">Reload Grid Stow</a>
         </p>
         <div class="choices">
           <button id="choosePlate">
@@ -593,9 +579,7 @@
             </p>
             <button id="startCut">Choose photo</button>
             <p class="photoPrivacy">
-              Grid Stow sends grayscale pixels to the server to detect outlines.
-              HEIC and HEIF files also upload in full for conversion.
-              The app processes photos in memory and does not save them to disk.
+              Photos stay on your device. Grid Stow detects outlines in your browser.
             </p>
           </div>
           <svg id="layout" hidden></svg>

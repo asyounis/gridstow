@@ -1,17 +1,17 @@
-# <img src="brand_guide/assets/logo_full_red.svg" alt="Grid Stow" width="212">
+# <img src="src/static/brand/logo_full_red.svg" alt="Grid Stow" width="212">
 
-A web app for designing Gridfinity baseplates, open-top boxes and photo-based cutouts. Install Python 3.12+ (tested with 3.14) and npm, then run these commands from the project root
+Design Gridfinity baseplates, open-top boxes and photo-based cutouts in a WebGL 2 browser. A Web Worker runs the geometry, photo processing and printable file generation locally. Photos and designs stay on the device.
+
+## Local development
+
+Install Node.js 22.12+ and npm, then run the following from the project root.
 
 ```sh
-./scripts/make_env.bash
-./scripts/run.bash
+npm ci
+npm run dev
 ```
 
-Open [Grid Stow](http://127.0.0.1:8765) in a WebGL 2 browser. Stop the server with Ctrl+C.
-
-Setup creates a local Python virtual environment in `.venv/` and installs Python geometry libraries and the locked JavaScript dependencies. Run setup once and repeat when dependencies change. For subsequent launches, just use `./scripts/run.bash`.
-
-To activate the environment for development in Bash or Zsh, run `source scripts/enter_env.bash`. Use `deactivate` to leave it. Activation is optional for launching the app.
+Open the local address printed by Vite. Stop it with Ctrl+C. For later sessions, run `npm run dev`.
 
 Choose **Baseplate**, **Box** or **Cutout** on the start screen. **Change part** retains each design until the page reloads.
 
@@ -21,13 +21,13 @@ Click a color swatch to choose from 53 generically named colors. The palette com
 
 ## Hosting
 
-The local launcher binds to your computer only. For a hosted Python service, see the [deployment guide](DEPLOYMENT.md). It covers the start command, limits, proxy settings, monitoring and launch checks. No database or slicer is required.
+Run `npm run build` and publish the contents of `dist/` to a static host. See the [deployment guide](DEPLOYMENT.md) for local verification and hosting settings.
 
 ## Cutouts
 
 1. Place separated, contrasting objects on white paper over a darker background. Leave all corners visible and keep objects at least 3 mm from the edges. Use diffuse lighting and photograph from above. A greater camera distance reduces scale errors from object height.
-2. Choose **Cutout → Add photo**. HEIC and HEIF photos up to 40 MB and 64 megapixels are decoded in memory by the Python server. Other formats such as JPEG and PNG use the browser decoder. Select US Letter (default), US Legal, A4, A3 or custom dimensions in mm. Check width and height against the orientation in the photo. Drag the four dots to the paper corners before importing.
-3. Each detected outline becomes an independent cavity. Import aligns each silhouette’s long axis with Y. Nearly symmetric silhouettes keep their photographed orientation. Interior holes are filled. Add more photos or duplicate objects for up to 64 objects. The browser sends grayscale pixels to the Python server for OpenCV processing. Photos and layouts are not saved to a library.
+2. Choose **Cutout → Add photo**. HEIC and HEIF photos up to 40 MB and 64 megapixels are decoded in memory in your browser. Other formats such as JPEG and PNG use the browser decoder. Select US Letter (default), US Legal, A4, A3 or custom dimensions in mm. Check width and height against the orientation in the photo. Drag the four dots to the paper corners before importing.
+3. Each detected outline becomes an independent cavity. Import aligns each silhouette’s long axis with Y. Nearly symmetric silhouettes keep their photographed orientation. Interior holes are filled. Add more photos or duplicate objects for up to 64 objects. OpenCV processes grayscale pixels in a local worker. Photos and layouts are not saved to a library.
 4. Check the detected width against a known measurement. Editing Width proportionally rescales both axes using the aligned silhouette before layout rotation or clearance. The default clearance adds 0.5 mm **per side**. Each object has one uniform depth. Automatic finger recesses use an opposing pair. Manual mode places one circle using offsets from the object center in its aligned orientation, positive right and down.
 5. Drag objects or use **Auto arrange**. Imports and duplicates pack without rotating objects. Explicitly choosing **Auto arrange** allows rotation. The packer tries different grid widths, sorting orders and rotations, including straightening angled tools. It minimizes cell count among the bounding rectangle layouts it finds. Manual positioning can nest irregular shapes more closely. Click a shape to open its object controls. Drag the shape to position it or drag the round handle around the circle to rotate it. Manual placement keeps the current footprint as a minimum and respects edge margins. Position buttons align the selected opening, including its finger recesses. **Fit layout** shrinks and centers the whole layout without changing the relative positions or angles. Red outlines indicate insufficient spacing and block export.
 6. Choose a **Solid block** with feet and an optional stacking lip, or a **Removable insert** for a straight-sided box. Insert dimensions account for the host wall and clearance on each side. Check the narrowest opening and usable height of the host box, especially with lips or shelves. With **Automatic height** enabled, the deepest recess plus minimum floor sets insert height. Blocks also include feet and round up to whole 7 mm units, with a minimum of 2 U. Edit **Height** to switch to manual sizing in U, mm, cm, m, inches or feet. In U the lip adds 3.8 mm. Physical units include the lip in the overall height. Object depths and clearances stay in mm. If the floor is too thin, increase the height or re-enable automatic sizing. Click **Objects** to collapse or reopen its controls.
@@ -57,7 +57,7 @@ Choose 1–12 cells per axis. A box has rounded corners, one open compartment an
 
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
 
-Boxes use the same Python geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
+Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
 
 ### Box colors
 
@@ -81,6 +81,6 @@ The planner cuts between whole cells and retains exterior padding. It minimizes 
 
 Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
 
-Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the Python solid geometry. Profiles are experimental and have not been physically tested.
+Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the WebAssembly solid geometry. Profiles are experimental and have not been physically tested.
 
-Run HTTP, geometry and archive checks with `.venv/bin/python -m unittest discover -s tests`.
+Run `npm test` for geometry, photo, worker and archive checks. See [deployment checks](DEPLOYMENT.md) for browser tests.

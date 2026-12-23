@@ -1,11 +1,90 @@
-// Keep validation messages from the generator, and avoid showing proxy HTML.
-export async function checkResponse(response) {
-  if (response.ok) return;
-  if (response.status === 413) throw Error("Upload too large. Try a smaller photo or design.");
-  if (response.status === 429) throw Error("Too many requests. Wait a few seconds and try again.");
-  if (response.status === 503) throw Error("The server is busy. Please try again shortly.");
-  if (response.status === 504) throw Error("Request timed out. Try a smaller design or photo.");
-  if (response.status === 400 && response.headers.get("Content-Type")?.startsWith("text/plain"))
-    throw Error(await response.text());
-  throw Error("Unable to process this request. Please try again.");
+// One job at a time bounds WASM memory and prevents simultaneous photo decodes.
+let worker,
+  active,
+  deadline,
+  indicator,
+  nextId = 0;
+const queue = [];
+const labels = {
+  plan: "Building preview…",
+  download: "Preparing download…",
+  "fit-sample": "Building fit test…",
+  heic: "Decoding photo…",
+  capture: "Detecting outlines…",
+  layout: "Arranging cutouts…",
+};
+let notify = () => {};
+export function onBusy(callback) {
+  notify = callback;
+}
+
+function complete({ value, error }) {
+  clearTimeout(deadline);
+  clearTimeout(indicator);
+  notify("");
+  if (error) active.reject(Error(error));
+  else active.resolve(value);
+  active = null;
+  start();
+}
+function reset(message) {
+  worker?.terminate();
+  worker = null;
+  if (active) complete({ error: message });
+}
+export function cancelJob() {
+  if (active) reset("Processing cancelled.");
+}
+function start() {
+  if (active || !queue.length) return;
+  active = queue.shift();
+  try {
+    if (!worker) {
+      const instance = new Worker(
+        new URL("./engine/worker.js", import.meta.url),
+        { type: "module" },
+      );
+      worker = instance;
+      instance.onmessage = ({ data }) => {
+        if (data.id === active?.id) complete(data);
+      };
+      instance.onerror = () => {
+        if (worker === instance)
+          reset("Unable to load the generator. Refresh and try again.");
+      };
+      instance.onmessageerror = () => {
+        if (worker === instance) reset("Unable to read the result. Try again.");
+      };
+    }
+    const { id, op, data } = active;
+    indicator = setTimeout(() => notify(labels[op]), 600);
+    deadline = setTimeout(
+      () => reset("Processing timed out. Try a smaller design or photo."),
+      60000,
+    );
+    worker.postMessage(
+      { id, op, data },
+      data.pixels ? [data.pixels.buffer] : [],
+    );
+  } catch (error) {
+    reset(error.message);
+  }
+}
+export function job(op, data, channel) {
+  return new Promise((resolve, reject) => {
+    if (channel) {
+      const i = queue.findIndex((q) => q.channel === channel);
+      if (i >= 0) queue.splice(i, 1)[0].reject(Error("Preview superseded."));
+    }
+    // Snapshot at click time. The editor may change while a different job runs.
+    queue.push({
+      id: ++nextId,
+      op,
+      data: structuredClone(data),
+      channel,
+      resolve,
+      reject,
+    });
+    start();
+  });
 }

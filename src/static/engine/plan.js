@@ -1,0 +1,210 @@
+export function num(n, min, max) {
+  if (!Number.isFinite(n) || n < min || n > max)
+    throw Error(`Enter a value between ${min} and ${max}.`);
+  return n;
+}
+export const range = (n) => Array.from({ length: n }, (_, i) => i);
+export const compare = (a, b) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+};
+
+// Explore all seam combinations (at most 11 seams). Prefer fewer pieces.
+function partition(count, first, last, capacity, { tabs, strategy }, limit) {
+  let best;
+  function search(remaining, spans, cost) {
+    if (best && spans.length >= best.length) return;
+    for (let n = Math.min(remaining, limit); n > 0; n--) {
+      const width =
+        n * 42 +
+        (spans.length ? 0 : first) +
+        (n === remaining ? last : tabs ? 3 : 0);
+      if (width > capacity + 1e-8) continue;
+      const next = [...spans, n],
+        sum = cost + width ** 2;
+      if (n !== remaining) {
+        search(remaining - n, next, sum);
+        continue;
+      }
+      const score = [
+        next.length,
+        ...(strategy === "balanced"
+          ? [sum, ...next]
+          : (strategy === "first" ? next : next.slice().reverse()).map(
+              (x) => -x,
+            )),
+      ];
+      if (!best || compare(score, best.score) < 0)
+        best = { score, spans: next, length: next.length };
+    }
+  }
+  search(count, [], 0);
+  return best?.spans;
+}
+function bedOptions(data, fit) {
+  const bed = [num(data.bedX, 1, 2000), num(data.bedY, 1, 2000)],
+    margin = num(data.margin, 0, 100);
+  let best;
+  for (const rotated of data.rotate ? [false, true] : [false]) {
+    const [w, h] = rotated ? [bed[1], bed[0]] : bed;
+    const option = fit(w - 2 * margin, h - 2 * margin, rotated);
+    if (option && (!best || option.pieces.length < best.pieces.length))
+      best = { ...option, rotated, bed };
+  }
+  return best;
+}
+export function single(data, spec) {
+  const { w, h } = spec;
+  const result = bedOptions(data, (x, y, rotate) =>
+    w <= x && h <= y
+      ? {
+          columns: 1,
+          rows: 1,
+          pieces: [
+            {
+              x: 0,
+              y: 0,
+              row: 0,
+              col: 0,
+              size: rotate ? [h, w] : [w, h],
+              height: h,
+              spec,
+            },
+          ],
+        }
+      : null,
+  );
+  if (!result)
+    throw Error(
+      "This part needs a larger bed. Reduce its footprint or margin to print in one piece.",
+    );
+  return result;
+}
+function common(data) {
+  const style = data.style ?? (data.solid ? "solid" : "lightweight");
+  if (!["solid", "lightweight", "ultralight"].includes(style))
+    throw Error("Unknown baseplate style.");
+  return { style, gap: num(data.clearance, 0.05, 0.5) };
+}
+export function platePlan(data) {
+  const { width, depth, left, right, back, front } = data.plate;
+  for (const v of [left, right, back, front]) num(v, 0, 42);
+  for (const v of [width, depth, data.maxX, data.maxY])
+    if (!Number.isInteger(num(v, 1, 12))) throw Error("Use whole cells.");
+  const result = bedOptions(data, (wBed, hBed, rotate) => {
+    const xs = partition(width, left, right, wBed, data, data.maxX);
+    const ys = partition(depth, back, front, hBed, data, data.maxY);
+    if (!xs || !ys) return;
+    const columns = xs.length,
+      rows = ys.length,
+      tabs = !!data.tabs && columns * rows > 1;
+    const pieces = [];
+    let y = 0;
+    ys.forEach((ny, row) => {
+      let x = 0;
+      const b = row ? 0 : back,
+        south = row < rows - 1,
+        h = 42 * ny + b + (south ? 0 : front);
+      xs.forEach((nx, col) => {
+        const l = col ? 0 : left,
+          east = col < columns - 1,
+          w = 42 * nx + l + (east ? 0 : right);
+        const spec = {
+          nx,
+          ny,
+          l,
+          b,
+          w,
+          h,
+          tabs,
+          east,
+          south,
+          west: col > 0,
+          north: row > 0,
+          ...common(data),
+        };
+        const size = [w + (tabs && east ? 3 : 0), h + (tabs && south ? 3 : 0)];
+        pieces.push({
+          height: h,
+          spec,
+          x,
+          y,
+          row,
+          col,
+          size: rotate ? size.reverse() : size,
+        });
+        x += w;
+      });
+      y += h;
+    });
+    return { columns, rows, pieces };
+  });
+  if (!result)
+    throw Error(
+      "No whole-cell split fits. Increase the bed size, reduce the margin or turn off dovetails.",
+    );
+  return result;
+}
+export function sample(data) {
+  const spec = {
+    nx: 1,
+    ny: 1,
+    l: 0,
+    b: 0,
+    w: 42,
+    h: 42,
+    tabs: true,
+    ...common(data),
+  };
+  return [
+    { ...spec, east: true },
+    { ...spec, west: true },
+  ];
+}
+export function colors(c, top) {
+  const result = { bandMM: num(c.bandMM ?? 0, 0, +(top - 0.2).toFixed(3)) };
+  if (result.bandMM && result.bandMM < 0.2)
+    throw Error("The top band must be at least 0.2 mm high.");
+  for (const key of ["bodyColor", "textColor", "bandColor"]) {
+    const hex = c[key] ?? c.bodyColor ?? "#40af93";
+    if (!/^#[a-f0-9]{6}$/i.test(hex))
+      throw Error("Choose a valid filament color.");
+    result[key] = hex.toUpperCase();
+  }
+  return result;
+}
+export function boxPlan(data) {
+  const c = data.box,
+    nx = num(c.width, 1, 12),
+    ny = num(c.depth, 1, 12);
+  if (!Number.isInteger(nx) || !Number.isInteger(ny))
+    throw Error("Width and depth must be whole grid units.");
+  const height =
+    c.bodyMM === undefined ? num(c.height, 2, 24) * 7 : num(c.bodyMM, 14, 168);
+  const mode = c.labelMode ?? "engrave",
+    stack = !!c.stackable;
+  if (!["engrave", "raised", "blank"].includes(mode))
+    throw Error("Unknown label style.");
+  if (
+    c.label != null &&
+    (typeof c.label !== "string" ||
+      c.label.length > 40 ||
+      /\p{C}/u.test(c.label))
+  )
+    throw Error("Use up to 40 printable characters.");
+  const label = c.label == null ? null : mode === "blank" ? "" : c.label.trim();
+  return single(data, {
+    kind: "box",
+    nx,
+    ny,
+    w: nx * 42 - 0.5,
+    h: ny * 42 - 0.5,
+    height,
+    wall: num(c.wall, 0.8, 3),
+    floor: num(c.floor, 0.8, 3),
+    stack,
+    label,
+    mode,
+    colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
+  });
+}

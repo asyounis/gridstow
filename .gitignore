@@ -1,8 +1,7 @@
 node_modules/
 .DS_Store
-__pycache__/
 .playwright-cli/
 output/
-.venv/
 .env
 .env.*
+dist/
