@@ -5,7 +5,11 @@
 <p align="center"><strong>A place for every part.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/asyounis/gridstow/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/asyounis/gridstow/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/asyounis/gridstow/actions/workflows/tests.yml"><img alt="Unit tests on main" src="https://github.com/asyounis/gridstow/actions/workflows/tests.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/asyounis/gridstow/actions/workflows/ci.yml"><img alt="Build on main" src="https://github.com/asyounis/gridstow/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+</p>
+
+<p align="center">
   <a href="#quick-start"><img alt="Node.js 22.12 or newer" src="https://img.shields.io/badge/Node.js-22.12%2B-387343?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white"></a>
   <a href="#how-it-works"><img alt="Runs in the browser with WebAssembly" src="https://img.shields.io/badge/browser-WebAssembly-654FF0?style=flat-square&amp;logo=webassembly&amp;logoColor=white"></a>
   <a href="GUIDE.md#print-setup"><img alt="Exports 3MF and STL" src="https://img.shields.io/badge/export-3MF%20%2B%20STL-D5290B?style=flat-square"></a>

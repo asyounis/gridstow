@@ -1,4 +1,4 @@
-name: CI
+name: Build
 
 on:
   push:
@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Unit tests and production build
+  build:
+    name: Production build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -28,7 +28,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Run unit tests
+      - name: Verify tests on the deployment runner
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_PAGES == 'true'
         run: npm test
       - name: Build static site
         run: npm run build
@@ -40,7 +41,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: test
+    needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_PAGES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

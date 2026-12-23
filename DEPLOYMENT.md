@@ -17,9 +17,9 @@ Open the local URL printed by Vite. Serve the build over HTTP or HTTPS so browse
 
 ## GitHub Actions
 
-[CI](.github/workflows/ci.yml) runs `npm ci`, `npm test` and `npm run build` on Node.js 22 for pushes to `main` and pull requests targeting it. A failed step stops the workflow. Pull requests never deploy.
+[Unit tests](.github/workflows/tests.yml) and [Build](.github/workflows/ci.yml) run independently on Node.js 22 for pushes to `main` and pull requests targeting it. Each installs dependencies with `npm ci`. The README badges track each workflow on `main`. Pull requests never deploy.
 
-To enable public hosting, choose **GitHub Actions** as the source in **Settings → Pages**. Set the repository Actions variable `DEPLOY_PAGES` to `true` under **Settings → Secrets and variables → Actions → Variables**. Run **Actions → CI → Run workflow** on `main` or push to `main`. The deploy job publishes the exact `dist/` artifact from the successful build.
+To enable public hosting, choose **GitHub Actions** as the source in **Settings → Pages**. Set the repository Actions variable `DEPLOY_PAGES` to `true` under **Settings → Secrets and variables → Actions → Variables**. Run **Actions → Build → Run workflow** on `main` or push to `main`. When deployment is enabled, Build also runs `npm test` before building so a test failure blocks publication. The deploy job publishes the exact `dist/` artifact from the successful build.
 
 Remove the variable to stop future deployments. This leaves the current site online.
 
