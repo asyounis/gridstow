@@ -103,6 +103,19 @@ const boxes = {
     labelMode: "raised",
   },
   "a wide hinged lid": { lid: typed("hinged"), width: 6, bodyMM: 21 },
+  "diagonal dividers": { diagonal: true, slots: 4, angle: 30 },
+  "a snap-on lid over diagonal dividers": {
+    diagonal: true,
+    lid: typed("snap"),
+  },
+  "a snap-on lid in the lip over diagonal dividers": {
+    diagonal: true,
+    lean: "left",
+    slots: 5,
+    stackable: true,
+    lid: typed("snap"),
+  },
+  "a latch over diagonal dividers": { diagonal: true, lid: typed("latch") },
   "half cells": { halfCells: true, width: 1.5, depth: 0.5 },
   "half cells and a stackable lid": {
     halfCells: true,

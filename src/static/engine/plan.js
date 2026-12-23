@@ -199,6 +199,41 @@ export function compartment(box) {
     [depth, rows],
   ].map(([cells, n]) => (cells * pitch - 0.5 - (n + 1) * wall) / n);
 }
+// Width of each slot between parallel diagonal dividers, measured square to
+// them. `angle` is in degrees from the front wall.
+export function slotWidth({ w, h, wall, slots, angle }) {
+  const a = (angle * Math.PI) / 180;
+  const across = (w - 2 * wall) * Math.sin(a) + (h - 2 * wall) * Math.cos(a);
+  return (across - (slots - 1) * wall) / slots;
+}
+export const boxSlot = (box) =>
+  slotWidth({
+    ...box,
+    w: box.width * pitchOf(box) - 0.5,
+    h: box.depth * pitchOf(box) - 0.5,
+  });
+function diagonals(c, shelf) {
+  const slots = num(c.slots, 2, 12),
+    angle = num(c.angle, 15, 75),
+    wall = num(c.wall, 0.8, 3);
+  if (!Number.isInteger(slots))
+    throw Error("Compartments must be a whole number.");
+  if (!["left", "right"].includes(c.lean))
+    throw Error("Dividers must lean left or right.");
+  const width = boxSlot(c);
+  if (width < 10)
+    throw Error(
+      "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
+    );
+  // The back corner compartment is a triangle. This is its length along the
+  // side wall, and the shelf reaches 15 mm in from the back of the box.
+  const corner = width / Math.cos((angle * Math.PI) / 180);
+  if (shelf && corner + wall - 15 < 15)
+    throw Error(
+      "The label shelf would cover the back corner. Use fewer compartments, a larger box or no shelf.",
+    );
+  return { slots, angle, lean: c.lean };
+}
 export function boxPlan(data) {
   const c = data.box,
     pitch = pitchOf(c),
@@ -229,11 +264,14 @@ export function boxPlan(data) {
   const picture = (label != null && mode !== "blank" && c.picture) || null;
   if (picture && !Object.hasOwn(pictures, picture))
     throw Error("Choose a picture from the list.");
-  const columns = num(c.columns ?? 1, 1, 12),
-    rows = num(c.rows ?? 1, 1, 12);
+  const diagonal = c.diagonal ? diagonals(c, label != null) : null;
+  // The columns and rows wait unused while the dividers are diagonal.
+  const straight = diagonal ? { ...c, columns: 1, rows: 1 } : c;
+  const columns = num(straight.columns ?? 1, 1, 12),
+    rows = num(straight.rows ?? 1, 1, 12);
   if (!Number.isInteger(columns) || !Number.isInteger(rows))
     throw Error("Columns and rows must be whole numbers.");
-  const [across, along] = compartment(c);
+  const [across, along] = compartment(straight);
   if ((columns > 1 && across < 10) || (rows > 1 && along < 10))
     throw Error(
       "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
@@ -274,6 +312,7 @@ export function boxPlan(data) {
     mode,
     columns,
     rows,
+    diagonal,
     scoop: !!c.scoop,
     magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,

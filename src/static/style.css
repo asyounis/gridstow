@@ -464,6 +464,9 @@ canvas {
   color: var(--red);
   box-shadow: inset 0 0 0 1.5px var(--red);
 }
+#dividerLean {
+  margin-top: 10px;
+}
 #mode {
   margin-bottom: 13px;
 }

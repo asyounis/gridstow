@@ -7,12 +7,11 @@ import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { geometry } from "./print.js";
-import { compartment, pitchOf } from "./engine/plan.js";
+import { boxSlot, compartment, pitchOf } from "./engine/plan.js";
 
 // How far the editor lifts the lid, so the inside of the box stays visible.
 const lift = 25;
 
-// Layouts show the lid in place. The editor raises it by `lift`.
 const lidNotes = {
   flat: "Lifts off. Lift it by the groove around the edge.",
   stack: "Drops into the stacking lip and has a lip of its own on top.",
@@ -22,6 +21,7 @@ const lidNotes = {
   latch:
     "Turns on a piece of 1.75 mm filament and clicks shut at the front. Pull the bottom of the tab to open it.",
 };
+// Layouts show the lid in place. The editor raises it by `lift`.
 export async function boxGeometry(box, channel = "box", raise = 0) {
   // The design preview has no printer constraint. Print setup checks the selected bed.
   const result = await job(
@@ -69,9 +69,9 @@ export const previewHeight = (box) => {
 export const editorGeometry = (box) => boxGeometry(box, "box", lift);
 
 export const compartmentSize = (box) =>
-  compartment(box)
+  (box.diagonal ? [boxSlot(box)] : compartment(box))
     .map((mm) => +Math.max(0, mm).toFixed(1))
-    .join(" × ") + " mm each";
+    .join(" × ") + (box.diagonal ? " mm wide" : " mm each");
 
 export function heightInputs(
   box,
@@ -162,6 +162,8 @@ export function boxInputs(box, update, units) {
     ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
     ["boxCompartments", "columns", "Columns (X)", 1, 12, 1],
     ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
+    ["boxSlots", "slots", "Compartments", 2, 12, 1],
+    ["boxSlots", "angle", "Angle (°)", 15, 75, 5],
   ]) {
     const div = document.createElement("div");
     div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" max="${max}"><button aria-label="Increase ${label}">+</button></div>`;
@@ -275,6 +277,30 @@ export function boxInputs(box, update, units) {
       changeLid({ ...box.lid, gap: $("lidGap").valueAsNumber });
   };
   $("lidGap").onblur = () => ($("lidGap").value = box.lid?.gap ?? "");
+  function syncDividers() {
+    $("boxCompartments").hidden = box.diagonal;
+    $("diagonalOptions").hidden = !box.diagonal;
+    for (const button of $("dividerStyle").children)
+      button.setAttribute(
+        "aria-pressed",
+        (button.dataset.style === "diagonal") === box.diagonal,
+      );
+    for (const button of $("dividerLean").children)
+      button.setAttribute("aria-pressed", button.dataset.lean === box.lean);
+  }
+  controls.push(syncDividers);
+  for (const button of $("dividerStyle").children)
+    button.onclick = () => {
+      box.diagonal = button.dataset.style === "diagonal";
+      syncDividers();
+      update();
+    };
+  for (const button of $("dividerLean").children)
+    button.onclick = () => {
+      box.lean = button.dataset.lean;
+      syncDividers();
+      update();
+    };
   $("scoop").onchange = () => {
     box.scoop = $("scoop").checked;
     update();

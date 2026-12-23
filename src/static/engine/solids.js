@@ -3,7 +3,7 @@ import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { typ
 import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
 import { hinge, plug } from "./lid.js";
-import { range } from "./plan.js";
+import { slotWidth, range } from "./plan.js";
 import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
 const wasm = await init();
@@ -218,10 +218,9 @@ function shelfLabel(text, picture, w) {
 }
 
 // Dividers and scooped fronts, added inside the walls of an open box.
-function compartments(
-  { w, h, height, stack, wall, floor, label, mode, columns, rows, scoop },
-  outer,
-) {
+function compartments(spec, outer) {
+  const { w, h, height, stack, wall, floor, label, mode } = spec;
+  const { columns, rows, diagonal, scoop } = spec;
   const bottom = 4.75 + floor,
     base = 4.75 + floor / 2;
   // Stay below a label shelf, so dividers never cross its text, and below the
@@ -241,6 +240,37 @@ function compartments(
       slab(wall / 2, (j + 1) * (deep + wall), w - wall, wall),
     ),
   ];
+  if (diagonal) {
+    const { slots, lean } = diagonal;
+    const step = slotWidth({ w, h, wall, ...diagonal }) + wall,
+      length = w + h;
+    const turn = lean === "right" ? diagonal.angle : -diagonal.angle;
+    // End halfway into the walls, including the rounded corners.
+    const inside = extrude(
+      section([
+        ring(w - wall, h - wall, 3.75 - wall / 2, 0, w / 2, h / 2).map(
+          ([x, y]) => [x, y],
+        ),
+      ]),
+      height,
+    );
+    const slabs = range(slots - 1).map((i) =>
+      move(
+        keep(
+          move(
+            keep(M.cube([length, wall, top - base])),
+            -length / 2,
+            (i + 1 - slots / 2) * step - wall / 2,
+            base,
+          ).rotate([0, 0, turn]),
+        ),
+        w / 2,
+        h / 2,
+        0,
+      ),
+    );
+    added.push(keep(union(slabs).intersect(inside)));
+  }
   if (scoop)
     for (const j of range(rows)) {
       const start = j * (deep + wall);
@@ -296,7 +326,10 @@ function box(spec, solid = false, colored = false) {
     ? subtract(outer, [loft(profile.map((p) => level(...p)))])
     : outer;
   let insert;
-  if (!solid && (spec.columns > 1 || spec.rows > 1 || spec.scoop))
+  if (
+    !solid &&
+    (spec.columns > 1 || spec.rows > 1 || spec.diagonal || spec.scoop)
+  )
     shell = union([shell, ...compartments(spec, outer)]);
   if (label != null) {
     const raised = mode === "raised",
@@ -449,15 +482,12 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
     reach = 2.6 - 0.35;
   const slots = [],
     fingers = [];
-  for (const { y, length } of snapSpots(host, gap, 3, face)) {
+  for (const { y, length, right } of snapSpots(host, gap, 3, face)) {
     const from = y - length / 2,
       to = y + length / 2;
-    const pair = (make) => {
-      const left = make();
-      return [left, move(keep(left.mirror([1, 0, 0])), w, 0, 0)];
-    };
+    const side = (shape) => (right ? mirrored(shape, w) : shape);
     slots.push(
-      ...pair(() =>
+      side(
         union([
           brick([1, from - 0.8, -1], [inside + 0.1, to + 0.8, 3.4]),
           brick([face - 0.6, from - 0.8, -1], [inside + 0.1, to + 0.8, roof]),
@@ -467,7 +497,7 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
     const across = (profile) =>
       hull([from, to].flatMap((v) => profile.map(([x, z]) => [x, v, z])));
     fingers.push(
-      ...pair(() =>
+      side(
         union([
           brick([face, from, -2.2], [face + 1, to, roof + 0.4]),
           // The catch follows the slope under the lip.
@@ -526,25 +556,33 @@ function plugRims(spec, gap, base) {
     move(extrude(rim(free), plug - 0.4), 0, 0, 0.6),
   ];
 }
-// Stretches of the left wall with room for a snap. The right wall mirrors it.
+// Move a shape from the left side of a box to the same spot on the right.
+const mirrored = (shape, w) => move(keep(shape.mirror([1, 0, 0])), w, 0, 0);
+// Stretches of the side walls with room for a snap.
 function snapSpots(spec, gap, depth, face) {
-  const strip = keep(
-    keep(CrossSection.square([1.2, spec.h])).translate([face, 0]),
-  );
-  const blocked = keep(strip.subtract(openings(spec, gap, depth)))
-    .decompose()
-    .map((part) => keep(part).bounds())
-    .map(({ min, max }) => [min[1], max[1]])
-    .sort((a, b) => a[0] - b[0]);
+  const { w, h } = spec;
+  const open = openings(spec, gap, depth);
+  return [false, true].flatMap((right) => {
+    const x = right ? w - face - 1.2 : face;
+    const strip = keep(keep(CrossSection.square([1.2, h])).translate([x, 0]));
+    const blocked = keep(strip.subtract(open))
+      .decompose()
+      .map((part) => keep(part).bounds())
+      .map(({ min, max }) => [min[1], max[1]])
+      .sort((a, b) => a[0] - b[0]);
+    return snapStretches(blocked, h).map((spot) => ({ ...spot, right }));
+  });
+}
+function snapStretches(blocked, h) {
   const free = [];
   let from = 0;
-  for (const [a, b] of [...blocked, [spec.h, spec.h]]) {
+  for (const [a, b] of [...blocked, [h, h]]) {
     if (a - from >= 6) free.push([from, a]);
     from = Math.max(from, b);
   }
   if (!free.length)
     throw Error(
-      "There is no room for snaps on the sides. Use fewer rows or another lid.",
+      "There is no room for snaps on the sides. Use fewer compartments or another lid.",
     );
   // Hold long sides in two places.
   const [longest] = free.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
@@ -569,7 +607,7 @@ function snapRidges(spec, gap, rim, play) {
     face = play ? wall : wall + gap,
     out = face - (wall - deep),
     z = rim - 2.2;
-  return snapSpots(spec, gap, plug, wall + gap).flatMap(({ y, length }) => {
+  return snapSpots(spec, gap, plug, wall + gap).map(({ y, length, right }) => {
     const half = length / 2 + 2 * play;
     const left = hull(
       [y - half, y + half].flatMap((v) => [
@@ -578,7 +616,7 @@ function snapRidges(spec, gap, rim, play) {
         [face + 0.2, v, z + out + 0.2],
       ]),
     );
-    return [left, move(keep(left.mirror([1, 0, 0])), w, 0, 0)];
+    return right ? mirrored(left, w) : left;
   });
 }
 // Where the box holds the hinge, as [from, to] along the back.
