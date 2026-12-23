@@ -64,7 +64,7 @@ For a custom tool tray, start with the [photo walkthrough](GUIDE.md#cutouts). Pr
 A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. A [project](GUIDE.md#projects) holds any combination of baseplates, boxes and cutouts. Select a part in the sidebar to edit it, or [arrange and stack the parts](GUIDE.md#drawer-arrangements) on a baseplate. Changes autosave to the project’s location, either this browser or [Google Drive](DEPLOYMENT.md#optional-google-drive).
 
 > [!IMPORTANT]
-> Clearing site data removes local projects. Use **Download** in the project sidebar for a separate editable backup.
+> Clearing site data removes local projects. Use **Save to file** in the project sidebar or the project list for a separate editable backup.
 
 ## Development
 

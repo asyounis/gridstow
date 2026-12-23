@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { readFileSync } from "node:fs";
@@ -171,6 +172,29 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll(".projectRow").length === 1,
   );
+  // The list saves the same file as the sidebar, under a name still being typed.
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Bench");
+  const [listed] = await Promise.all([
+    page.waitForEvent("download"),
+    click('.projectRow button:text("Save to file")'),
+  ]);
+  assert.equal(listed.suggestedFilename(), "Bench.gridstow");
+  const contents = async (d) => JSON.parse(await readFile(await d.path()));
+  assert.deepEqual(await contents(listed), {
+    ...(await contents(backup)),
+    name: "Bench",
+  });
+  await rename('.projectRow button:text("Rename")', "Drawer");
+  await page.setInputFiles("#projectFile", {
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hello"),
+  });
+  await page.waitForSelector(
+    '#projectStatus:text("That isn\'t a Grid Stow save file")',
+  );
+  assert.equal(await page.locator(".projectRow").count(), 1);
   await click(".openProject");
   await page.waitForSelector("#workspace");
   assert.equal(await page.textContent("#projectTitle"), "Drawer");

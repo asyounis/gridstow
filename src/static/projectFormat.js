@@ -158,6 +158,29 @@ function readArrangement(data, ids) {
   };
 }
 
+// Explain what is wrong with a chosen file instead of showing a parser error.
+export function readFile(text, colors) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Reported below, together with JSON files from other apps.
+  }
+  if (!Number.isInteger(data?.version) || !(data.parts || data.design))
+    throw Error(
+      "That isn't a Grid Stow save file. Choose a file ending in .gridstow.",
+    );
+  if (data.version > 2)
+    throw Error(
+      "This file was saved by a newer version of Grid Stow. Reload the page and try again.",
+    );
+  try {
+    return readCollection(data, colors);
+  } catch {
+    throw Error("This save file is damaged and can't be opened.");
+  }
+}
+
 // Version 1 files contain a single part, including its printer settings.
 export function readCollection(data, colors) {
   if (data?.version === 1) {

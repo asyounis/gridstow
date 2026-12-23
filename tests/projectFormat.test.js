@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readProject, readCollection } from "../src/static/projectFormat.js";
+import {
+  readProject,
+  readCollection,
+  readFile,
+} from "../src/static/projectFormat.js";
 
 const colors = ["#FFFFFF", "#000000"];
 const invalid = /Invalid or unsupported Grid Stow project/;
@@ -209,4 +213,27 @@ test("automatic height, frame and label position stay unset", () => {
   const { design } = readProject(part, colors);
   assert.ok(!("bodyMM" in design) && !("frame" in design));
   assert.ok(!("x" in design.labels[0]));
+});
+
+test("save files load, and unusable files say what is wrong", () => {
+  const project = {
+    version: 2,
+    name: "Drawer",
+    parts: [
+      { ...plate(), id: "a" },
+      { ...box(), id: "b" },
+    ],
+  };
+  const read = (data) => readFile(JSON.stringify(data), colors);
+  assert.deepEqual(read(project), readCollection(project, colors));
+  assert.equal(read(plate()).parts.length, 1);
+  assert.deepEqual(read({ ...project, parts: [] }).parts, []);
+  for (const text of ["", "hello", "null", "[]", "{}", '{"version":1}'])
+    assert.throws(() => readFile(text, colors), /isn't a Grid Stow save file/);
+  assert.throws(() => read({ ...project, version: 3 }), /newer version/);
+  assert.throws(() => read({ ...project, parts: [null] }), /damaged/);
+  assert.throws(
+    () => read({ ...project, parts: [{ ...box(), design: {} }] }),
+    /damaged/,
+  );
 });

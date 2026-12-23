@@ -4,7 +4,7 @@ import {
   resetThumbnails,
 } from "./thumbnails.js";
 import * as drive from "./drive.js";
-import { readCollection } from "./projectFormat.js";
+import { readCollection, readFile } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
 import { pickModels } from "./modelPicker.js";
 import { pla } from "./filaments.js";
@@ -215,6 +215,9 @@ export function projects(snapshot, restore) {
         ),
       );
     actions.append(
+      action("Save to file", () =>
+        run(async () => backup((await load(entry)).project)),
+      ),
       action("Duplicate", () =>
         run(async () => {
           const { project } = await load(entry);
@@ -675,7 +678,7 @@ export function projects(snapshot, restore) {
     e.target.value = "";
     if (file)
       run(async () => {
-        const record = local(parse(JSON.parse(await file.text())));
+        const record = local(readFile(await file.text(), colors));
         await storage("put", record);
         open(record);
       });
