@@ -4,7 +4,7 @@
 import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { amount } from "./estimate.js";
-import { printSettings } from "./models.js";
+import { printSettings, sampleRequest } from "./models.js";
 import * as T from "three";
 
 const $ = (id) => document.getElementById(id);
@@ -374,11 +374,7 @@ export function setupPrint(scene, model, design, view) {
     if (!["3mf", "stl"].includes(format) || token !== revision) return;
 
     const params = sample
-      ? {
-          clearance: +$("clearance").value,
-          style: design().style,
-          magnets: design().magnets,
-        }
+      ? sampleRequest(design(), +$("clearance").value)
       : JSON.parse(request);
     const multi = !sample && result.pieces.length > 1;
     const name = sample

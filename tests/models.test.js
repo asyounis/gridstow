@@ -2,10 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unzipSync, strFromU8 } from "fflate";
 import refs from "./fixtures/reference.json" with { type: "json" };
+import { plateLayout } from "../src/static/baseplate.js";
 import { run } from "../src/static/engine/engine.js";
 import {
   printSettings,
   modelRequest,
+  sampleRequest,
   isEmpty,
   fileName,
   nameFiles,
@@ -179,4 +181,32 @@ test("stopping skips the remaining parts", async () => {
   );
   assert.equal(result, null);
   assert.equal(calls, 1);
+});
+
+test("the dovetail test print uses the project's grid", async () => {
+  const width = async (pitch) => {
+    const design = {
+      dimensions: [4 * pitch, 3 * pitch],
+      custom: false,
+      alignX: 1,
+      alignY: 1,
+      style: "lightweight",
+      magnets: null,
+      pitch,
+    };
+    const open = { ...design, plate: plateLayout(design) };
+    const bytes = await run("fit-sample", {
+      ...sampleRequest(open, 0.2),
+      format: "stl",
+    });
+    const view = new DataView(bytes.buffer, bytes.byteOffset);
+    let most = 0;
+    for (let at = 84; at < bytes.length; at += 50)
+      for (let k = 12; k < 48; k += 12)
+        most = Math.max(most, view.getFloat32(at + k, true));
+    return most;
+  };
+  // Two cells with 7 mm between them.
+  assert.ok(Math.abs((await width(42)) - 91) < 0.01);
+  assert.ok(Math.abs((await width(50)) - 107) < 0.01);
 });

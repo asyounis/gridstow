@@ -95,8 +95,8 @@ function magnetHoles({ diameter }, bottom, top, pitch) {
 // The dovetail that locks two baseplate pieces together, pointing right from
 // the edge of a piece. It gets wider toward its end, so pieces can only be
 // lifted apart. `gap` makes the matching slot: larger all around, open below
-// and a little taller, with a wider bottom edge for the first layer, which
-// prints slightly too wide. Without a gap it is the tab itself.
+// and a little taller, with a flared bottom edge that guides the tab in.
+// Without a gap it is the tab itself.
 function joint(gap) {
   // The sides slant 1 mm per 2 mm, so moving the slanted edge out by `offset`
   // widens the neck by offset × √(1 + 0.5²).

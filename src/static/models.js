@@ -25,6 +25,15 @@ export function modelRequest({ type, design, print }) {
   return { plate: plateLayout(design), style, magnets, walls, ...settings };
 }
 
+// Two cells of an open baseplate that join with a dovetail, for testing the fit.
+// The plate brings the project's grid size along.
+export const sampleRequest = ({ plate, style, magnets }, clearance) => ({
+  clearance,
+  style,
+  magnets,
+  plate,
+});
+
 export const isEmpty = ({ type, design }) =>
   type === "Cutout" && !design.items.length;
 

@@ -1,5 +1,6 @@
 // Change project settings, and check that open, closed and older parts follow.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { unfold } from "./unfold.js";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -169,6 +170,23 @@ try {
   assert.equal(await page.textContent("#pitch"), "50 mm per cell");
   assert.equal(await page.textContent("#footprint"), "250 × 200 mm");
   assert.equal(await page.inputValue("#size0"), "5");
+  // The dovetail test has two 50 mm cells with 7 mm between them.
+  await page.click("#next");
+  await page.evaluate(() => {
+    document.getElementById("tabs").closest("details").open = true;
+  });
+  await page.check("#tabs");
+  await page.click("#sample");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.click('#formatPicker [value="stl"]'),
+  ]);
+  const stl = await readFile(await file.path());
+  let widest = 0;
+  for (let at = 84; at < stl.length; at += 50)
+    for (let k = 12; k < 48; k += 12)
+      widest = Math.max(widest, stl.readFloatLE(at + k));
+  assert(Math.abs(widest - 107) < 0.01);
   await part("Box 1");
   assert.equal(await page.textContent("#cellSize"), "50 mm per cell");
   assert.equal(await page.textContent("#footprint"), "149.5 × 99.5 mm");
