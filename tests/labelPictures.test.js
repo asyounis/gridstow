@@ -1,0 +1,62 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import init from "manifold-3d";
+import { defaultBox } from "../src/static/defaults.js";
+import { parts } from "../src/static/engine/engine.js";
+import { pictures, pictureWidth } from "../src/static/engine/labelPictures.js";
+import { boxPlan } from "../src/static/engine/plan.js";
+
+const wasm = await init();
+wasm.setup();
+const { CrossSection, Manifold, Mesh } = wasm;
+
+const volumes = (box) => {
+  const { pieces } = boxPlan({
+    bedX: 256,
+    bedY: 256,
+    margin: 0,
+    rotate: false,
+    box: { ...defaultBox, width: 1, depth: 1, ...box },
+  });
+  return parts(pieces[0].spec).map(({ v, f }) => {
+    const body = new Manifold(
+      new Mesh({ numProp: 3, vertProperties: v, triVerts: f }),
+    );
+    assert.equal(body.status(), "NoError");
+    const volume = body.volume();
+    body.delete();
+    return volume;
+  });
+};
+const total = (list) => list.reduce((sum, n) => sum + n, 0);
+const plain = total(volumes({ label: "M3x12", labelMode: "engrave" }));
+
+for (const [key, { name, paths }] of Object.entries(pictures))
+  test(`label picture: ${key}`, () => {
+    assert(name);
+    const points = paths.flat();
+    assert(points.flat().every(Number.isFinite));
+    const xs = points.map(([x]) => x),
+      ys = points.map(([, y]) => y);
+    assert(Math.abs(Math.min(...xs)) < 0.01, "starts at x = 0");
+    assert(pictureWidth(key) <= 12.5, "leaves room for the text");
+    assert(Math.max(...ys) <= 3.25 && Math.min(...ys) >= -3.25);
+    assert(Math.abs(Math.max(...ys) + Math.min(...ys)) < 0.1, "centered");
+
+    const drawing = new CrossSection(paths, "EvenOdd");
+    const area = drawing.area();
+    assert(area > 5);
+    // Lines and gaps under 0.45 mm vanish in these two passes. Only slivers at
+    // sharp corners may go.
+    const lines = drawing.offset(-0.225, "Miter").offset(0.225, "Miter");
+    const gaps = drawing.offset(0.225, "Miter").offset(-0.225, "Miter");
+    assert(area - lines.area() < 0.15, "no thin lines");
+    assert(gaps.area() - area < 0.15, "no thin gaps");
+    for (const shape of [drawing, lines, gaps]) shape.delete();
+
+    const box = { label: "M3x12", picture: key };
+    // Engraving the picture removes material that the text alone leaves.
+    const engraved = total(volumes({ ...box, labelMode: "engrave" }));
+    assert(plain - engraved > 1);
+    assert(volumes({ ...box, labelMode: "raised" }).every((v) => v > 0));
+  });

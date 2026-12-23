@@ -8,8 +8,8 @@ import {
   boxGeometry,
   boxInputs,
   compartmentSize,
-  defaultBox,
 } from "./box.js";
+import { defaultBox } from "./defaults.js";
 import { magnetInputs } from "./magnets.js";
 import { setupPrint } from "./print.js";
 import { pictureGuide } from "./guide.js";

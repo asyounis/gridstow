@@ -12,7 +12,8 @@ const between = (start, end) =>
 
 test("every part type has one large card with a picture", () => {
   const picker = between('id="emptyParts"', 'id="arrange"');
-  assert.equal(picker.match(/<button/g).length, 3);
+  // The fourth button opens the parts library.
+  assert.equal(picker.match(/<button/g).length, 4);
   for (const [type, id] of Object.entries(partCards)) {
     const card = picker.split("<button").find((b) => b.includes(`id="${id}"`));
     assert(card, type);

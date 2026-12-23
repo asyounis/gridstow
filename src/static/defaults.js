@@ -1,0 +1,52 @@
+import { pla } from "./colors.js";
+
+// New parts and the parts library both start from these designs.
+export const defaultBox = {
+  width: 3,
+  depth: 2,
+  bodyMM: 42,
+  stackable: false,
+  bodyColor: pla.Orange,
+  textColor: pla.Black,
+  bandColor: pla.Brown,
+  bandMM: 0,
+  label: null,
+  picture: null,
+  labelMode: "blank",
+  wall: 1.2,
+  floor: 1.2,
+  columns: 1,
+  rows: 1,
+  scoop: false,
+  magnets: null,
+};
+
+export const defaultCutout = () => ({
+  items: [],
+  labels: [],
+  bodyColor: pla.Turquoise,
+  textColor: pla.Black,
+  bandColor: pla.White,
+  bandMM: 0,
+  insert: false,
+  lip: false,
+  wall: 1.2,
+  fit: 0.3,
+  floor: 2,
+  spacing: 2,
+  magnets: null,
+});
+export const pocket = (points, name) => ({
+  points,
+  name,
+  x: 0,
+  y: 0,
+  depth: 10,
+  gap: 0.5,
+  angle: 0,
+  finger: "off",
+  diameter: 20,
+  fingerDepth: 8,
+  fx: 0,
+  fy: 0,
+});

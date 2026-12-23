@@ -1,6 +1,7 @@
 import { arrowMove, clampPoint, cornerText, layoutText } from "./access.js";
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
+import { defaultCutout, pocket } from "./defaults.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
@@ -9,35 +10,6 @@ import { stlImporter } from "./stl.js";
 import { hasLength, hole, resize, shapes, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
-const defaults = () => ({
-  items: [],
-  labels: [],
-  bodyColor: pla.Turquoise,
-  textColor: pla.Black,
-  bandColor: pla.White,
-  bandMM: 0,
-  insert: false,
-  lip: false,
-  wall: 1.2,
-  fit: 0.3,
-  floor: 2,
-  spacing: 2,
-  magnets: null,
-});
-const object = (points, name) => ({
-  points,
-  name,
-  x: 0,
-  y: 0,
-  depth: 10,
-  gap: 0.5,
-  angle: 0,
-  finger: "off",
-  diameter: 20,
-  fingerDepth: 8,
-  fx: 0,
-  fy: 0,
-});
 
 export async function cutGeometry(cutout, channel = "cutout") {
   const result = await job(
@@ -238,7 +210,7 @@ function photos(add) {
 }
 
 export function cutEditor(units, change) {
-  let config = defaults(),
+  let config = defaultCutout(),
     selected = 0,
     showRing = false,
     layout,
@@ -958,7 +930,7 @@ export function cutEditor(units, change) {
     refresh();
   }
   photos((shapes) =>
-    add(shapes.map((points) => object(points, "Object " + ++serial))),
+    add(shapes.map((points) => pocket(points, "Object " + ++serial))),
   );
   // Uploaded parts stay in memory for this visit, like photos. Projects keep
   // the traced outline and contour.
@@ -972,7 +944,7 @@ export function cutEditor(units, change) {
         refresh();
         return;
       }
-      add([{ ...object(traced.points, source.name), ...traced }]);
+      add([{ ...pocket(traced.points, source.name), ...traced }]);
       sources.set(current(), source);
       controls();
     },
@@ -991,7 +963,7 @@ export function cutEditor(units, change) {
     const { frame } = config;
     add([
       {
-        ...object(points, `${name} ${++serial}`),
+        ...pocket(points, `${name} ${++serial}`),
         shape,
         ...(grid && { grid }),
       },
@@ -1029,7 +1001,7 @@ export function cutEditor(units, change) {
       showRing = false;
       pending = false;
       fresh = null;
-      config = saved ?? defaults();
+      config = saved ?? defaultCutout();
       labels.reset();
       bandHeight = 3;
       layout = null;

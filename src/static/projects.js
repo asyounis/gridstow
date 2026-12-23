@@ -14,6 +14,8 @@ import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
 import { layoutSubject } from "./arrangement.js";
 import { partCards, partIcon } from "./partCards.js";
+import { freeName } from "./library/catalog.js";
+import { openLibrary } from "./library/popup.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -486,19 +488,23 @@ export function projects(snapshot, restore) {
           : $("emptyParts").querySelector("h1"),
     );
   }
-  function select(index, newType) {
+  // `added` is a new part to append: a type, and a name and design if it comes
+  // from the library.
+  function select(index, added) {
     finishRename();
     changed();
     selected = arranging = -1;
     drawer.close();
     const parts = active.project.parts;
     $("emptyParts").hidden = index >= 0;
-    restore(newType ? { type: newType } : structuredClone(parts[index]));
-    if (newType) {
-      let i = 1;
-      while (parts.some((p) => p.name === newType + " " + i)) i++;
+    restore(structuredClone(added ?? parts[index]));
+    if (added) {
+      let name = added.name && freeName(added.name, parts);
+      for (let i = 1; !name; i++)
+        if (!parts.some((p) => p.name === added.type + " " + i))
+          name = added.type + " " + i;
       parts.push({
-        ...structuredClone(snapshot(newType + " " + i)),
+        ...structuredClone(snapshot(name)),
         id: crypto.randomUUID(),
       });
       save();
@@ -513,7 +519,7 @@ export function projects(snapshot, restore) {
       refreshLayout(arranging);
       save();
     },
-    () => select(active.project.parts.length, "Baseplate"),
+    () => select(active.project.parts.length, { type: "Baseplate" }),
     (id) => select(active.project.parts.findIndex((part) => part.id === id)),
   );
   function arrange(index) {
@@ -649,7 +655,11 @@ export function projects(snapshot, restore) {
     }
   };
   for (const [type, id] of Object.entries(partCards))
-    $(id).onclick = () => select(active.project.parts.length, type);
+    $(id).onclick = () => select(active.project.parts.length, { type });
+  $("addFromLibrary").onclick = () =>
+    openLibrary(({ type, name, design }) =>
+      select(active.project.parts.length, { type, name, design }),
+    );
   $("closePart").onclick = () => select(-1);
   $("projectTitle").onclick = $("renameProject").onclick = () => {
     const { project } = active;
