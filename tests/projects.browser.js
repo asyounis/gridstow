@@ -342,6 +342,12 @@ try {
   await stl("Bracket.stl", model);
   await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
   assert.equal(await page.inputValue("#stlDepth"), "5");
+  // Eighteen 5° key presses match the 90° button. Shift spins instead.
+  await page.focus("#stlView");
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowDown");
+  await page.waitForSelector('#stlSize:text("40 × 10 × 20 mm")');
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowUp");
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
   await click('#stlTurns [data-axis="x"][data-degrees="90"]');
   await page.waitForSelector('#stlSize:text("40 × 10 × 20 mm")');
   // The middle of the view shows the top or a long side of the part.

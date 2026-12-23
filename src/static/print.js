@@ -1,3 +1,4 @@
+import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { printSettings } from "./models.js";
 import * as T from "three";
@@ -174,8 +175,28 @@ export function setupPrint(scene, model, design, view) {
     model.visible = true;
     view();
     if (!active) return;
-    if (!form.checkValidity())
-      return message("Check the highlighted printer settings.", true);
+    const invalid = [...form.elements].filter(
+      (field) => field.localName === "input" && !field.checkValidity(),
+    );
+    for (const field of form.elements) {
+      const bad = invalid.includes(field);
+      if (bad) {
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", "status");
+      } else {
+        field.removeAttribute("aria-invalid");
+        field.removeAttribute("aria-describedby");
+      }
+    }
+    if (invalid.length)
+      return message(
+        invalid
+          .map((field) =>
+            fieldProblem(field.labels[0].firstChild.data, field),
+          )
+          .join(" "),
+        true,
+      );
     const params = design();
     if (sheet) params.fitSheetMM = thickness;
     const print = { tabs: $("tabs").checked, rotate: $("rotate").checked };
@@ -259,7 +280,11 @@ export function setupPrint(scene, model, design, view) {
     refresh();
   }
   $("steps").children[0].onclick = () => switchTab(false);
-  $("steps").children[1].onclick = $("next").onclick = () => switchTab(true);
+  $("steps").children[1].onclick = () => switchTab(true);
+  $("next").onclick = () => {
+    switchTab(true);
+    focusOn($("setupTitle"));
+  };
   for (const button of $("fits").children) {
     button.onclick = () => {
       $("clearance").value = button.dataset.gap;

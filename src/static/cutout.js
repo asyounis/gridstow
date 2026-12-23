@@ -1,3 +1,9 @@
+import {
+  arrowMove,
+  clampPoint,
+  cornerText,
+  layoutText,
+} from "./access.js";
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
@@ -129,13 +135,36 @@ function photos(add) {
   };
   function draw() {
     svg.querySelector("polygon").setAttribute("points", corners.join(" "));
-    svg.querySelector("g").innerHTML = corners
-      .map(
-        ([x, y], i) =>
-          `<circle data-index="${i}" cx="${x}" cy="${y}" r="${10 / svg.getScreenCTM().a}"/>`,
-      )
-      .join("");
+    const group = svg.querySelector("g");
+    // Keep the same dots while moving them, so the focused one stays focused.
+    if (!group.children.length)
+      group.innerHTML = corners
+        .map(
+          (_, i) =>
+            `<circle data-index="${i}" tabindex="0" role="button" aria-roledescription="movable corner"/>`,
+        )
+        .join("");
+    const radius = 12 / svg.getScreenCTM().a;
+    corners.forEach(([x, y], i) => {
+      const dot = group.children[i];
+      for (const [key, value] of Object.entries({ cx: x, cy: y, r: radius }))
+        dot.setAttribute(key, value);
+      dot.setAttribute("aria-label", cornerText(i, corners[i], photo.size));
+    });
   }
+  svg.onkeydown = (e) => {
+    const move = arrowMove(e);
+    const i = e.target.dataset.index;
+    if (!move || i == null || !photo) return;
+    e.preventDefault();
+    const pixel = 1 / svg.getScreenCTM().a;
+    corners[i] = clampPoint(
+      corners[i].map((n, axis) => n + move[axis] * pixel),
+      photo.size,
+    );
+    draw();
+    $("cornerStatus").textContent = cornerText(i, corners[i], photo.size);
+  };
   svg.onpointerdown = (e) => {
     if (!e.target.hasAttribute("data-index")) return;
     drag = +e.target.dataset.index;
@@ -144,9 +173,7 @@ function photos(add) {
   svg.onpointermove = (e) => {
     if (drag == null) return;
     const p = local(svg, e);
-    corners[drag] = [p.x, p.y].map((n, i) =>
-      Math.max(0, Math.min(photo.size[i] - 1, n)),
-    );
+    corners[drag] = clampPoint([p.x, p.y], photo.size);
     draw();
   };
   svg.onlostpointercapture = () => (drag = null);
@@ -355,6 +382,46 @@ export function cutEditor(units, change) {
     );
     return input;
   });
+  // Commit positions when the field changes, not on every keystroke. A half
+  // typed number would push the other objects around.
+  function positionField(input, read, write) {
+    const sync = () => {
+      const value = read();
+      input.value = value == null ? "" : +value.toFixed(2);
+    };
+    fields.push(() => {
+      if (document.activeElement !== input) sync();
+    });
+    input.onchange = () => {
+      if (!layout || !input.value || !input.validity.valid) return;
+      write(input.valueAsNumber);
+      pinLayout();
+      refresh();
+    };
+    input.onblur = sync;
+  }
+  for (const [key, text] of [
+    ["x", "From left (mm)"],
+    ["y", "From top (mm)"],
+  ]) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    Object.assign(input, {
+      id: "cut-" + key,
+      type: "number",
+      min: 0,
+      max: 504,
+      step: "any",
+      title: "Position of the object’s center",
+    });
+    label.append(text, input);
+    $("cutPosition").append(label);
+    positionField(
+      input,
+      () => current()?.[key],
+      (value) => (current()[key] = value),
+    );
+  }
   field("fingerNumbers", "diameter", "Diameter (mm)", 4, 80);
   field("fingerNumbers", "fingerDepth", "Recess depth (mm)", 0.2, 160);
   field("fingerPosition", "fx", "Offset X (mm)", -500, 500);
@@ -368,6 +435,7 @@ export function cutEditor(units, change) {
     layout: () => layout,
     refresh,
     liveNumber,
+    positionField,
     edit,
     drawRing,
     focusLabel() {
@@ -544,6 +612,7 @@ export function cutEditor(units, change) {
           return `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${j ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`;
         })
         .join("");
+    board.setAttribute("aria-label", layoutText(layout, config));
     drawRing();
     labels.draw();
   }

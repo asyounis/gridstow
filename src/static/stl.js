@@ -1,3 +1,4 @@
+import { arrowTurn } from "./access.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
@@ -272,19 +273,27 @@ export function stlImporter(done, fail) {
   };
   for (const button of document.querySelectorAll("[data-stl-upload]"))
     button.onclick = () => file.click();
-  $("stlTurns").onclick = ({ target: { dataset } }) => {
-    if (!dataset.axis) return;
+  function rotate(name, degrees) {
     const axis = new T.Vector3();
-    axis[dataset.axis] = 1;
+    axis[name] = 1;
     view.pivot.quaternion
       .premultiply(
         new T.Quaternion().setFromAxisAngle(
           axis,
-          (dataset.degrees * Math.PI) / 180,
+          (degrees * Math.PI) / 180,
         ),
       )
       .normalize();
     update();
+  }
+  $("stlTurns").onclick = ({ target: { dataset } }) => {
+    if (dataset.axis) rotate(dataset.axis, dataset.degrees);
+  };
+  $("stlView").onkeydown = (e) => {
+    const turn = arrowTurn(e);
+    if (!turn || !part) return;
+    e.preventDefault();
+    rotate(...turn);
   };
   depth.oninput = () => {
     part.depthEdited = true;

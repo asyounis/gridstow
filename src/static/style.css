@@ -26,6 +26,8 @@
   --concrete: #f4f2ee;
   --line: #dedbd5;
   --border: #c9c6c0;
+  /* At least 3:1 against white and concrete. */
+  --control: #85827c;
   --headline: "Saira", sans-serif;
   --mono: "JetBrains Mono", monospace;
   font: 14px "Inter", sans-serif;
@@ -129,7 +131,7 @@ h1 {
   font: inherit;
   text-align: left;
   background: white;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 7px;
 }
 #design .title .nameInput {
@@ -191,7 +193,7 @@ p {
 }
 .step {
   margin-top: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 9px;
   padding: 3px;
 }
@@ -227,13 +229,13 @@ input::-webkit-outer-spin-button {
 #styles button {
   padding-inline: 2px;
   font-size: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   flex-direction: column;
   height: 94px;
 }
 #styles button[aria-pressed="true"] {
   border-color: var(--red);
-  box-shadow: inset 0 0 0 0.5px var(--red);
+  box-shadow: inset 0 0 0 1.5px var(--red);
 }
 #styles svg {
   width: 63px;
@@ -305,6 +307,10 @@ canvas,
   box-shadow: 0 2px 5px #1414140a;
   color: var(--muted);
 }
+.toolbar[aria-pressed="true"],
+.toolbar button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
 #views {
   left: 22px;
   top: 22px;
@@ -365,7 +371,7 @@ dialog {
   gap: 3px;
   height: auto;
   padding: 14px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   text-align: left;
 }
 #formatPicker button:hover,
@@ -456,7 +462,7 @@ canvas {
 .segments button[aria-pressed="true"] {
   background: white;
   color: var(--red);
-  box-shadow: 0 1px 4px #14141421;
+  box-shadow: inset 0 0 0 1.5px var(--red);
 }
 #mode {
   margin-bottom: 13px;
@@ -502,14 +508,14 @@ canvas {
   background: white;
   padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
 }
 #unitRow:not([hidden]) + #sizes input {
   font-size: 13px;
   padding: 0;
 }
 #unitRow:not([hidden]) + #sizes button {
-  width: 23px;
+  width: 24px;
 }
 #padding div {
   flex-wrap: wrap;
@@ -517,6 +523,15 @@ canvas {
 }
 [hidden] {
   display: none !important;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #steps {
   margin: 0 auto;
@@ -535,7 +550,7 @@ canvas {
   font-size: 14px;
   color: var(--ink);
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   background: white;
   border-radius: 8px;
   padding: 9px;
@@ -562,7 +577,7 @@ canvas {
   margin: 0;
   cursor: pointer;
   border-radius: 20px;
-  background: var(--border);
+  background: var(--control);
   padding: 3px;
 }
 :is(#boxControls, #boxColors, #setup) input[type="checkbox"]::after {
@@ -800,7 +815,7 @@ dialog p {
   width: 100%;
   min-width: 0;
   font-size: 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: white;
   color: inherit;
@@ -827,7 +842,7 @@ dialog p {
   padding: 0;
 }
 #boxControls #boxHeight button {
-  width: 22px;
+  width: 24px;
 }
 #boxError {
   color: var(--red);
@@ -898,7 +913,7 @@ dialog p {
   width: 100%;
   height: 35px;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: white;
   font-size: 14px;
@@ -925,7 +940,7 @@ dialog p {
   font-size: 14px;
   color: var(--ink);
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 8px;
   background: white;
   padding: 9px;
@@ -1013,7 +1028,7 @@ dialog p {
 }
 #emptyCut :is([data-shape], [data-stl-upload]) {
   background: white;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 8px;
   padding: 10px;
   margin: auto;
@@ -1078,6 +1093,10 @@ dialog p {
   vector-effect: non-scaling-stroke;
   cursor: move;
 }
+#calImage circle:focus-visible {
+  fill: var(--red);
+  stroke-width: 5;
+}
 @media (max-width: 950px) {
   #cutView {
     top: auto;
@@ -1123,7 +1142,7 @@ dialog p {
   min-width: 0;
 }
 #cutControls #cutHeight .step button {
-  width: 23px;
+  width: 24px;
   font-size: 18px;
   padding: 0;
   border: none;
@@ -1243,7 +1262,7 @@ dialog p {
   min-height: 40px;
   padding: 7px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   color: var(--ink);
   gap: 8px;
 }
@@ -1364,7 +1383,7 @@ input[type="number"], #setup input[type="number"],
   gap: 12px;
   padding: 8px 12px;
   background: white;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   box-shadow: 0 3px 18px #0002;
   white-space: nowrap;
 }
@@ -1400,7 +1419,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #dashboard .projectRow .bar button { padding:7px 10px; font-size:13px; }
 #library { width:min(420px,94vw); }
 #library label { display:block; margin:20px 0; font-size:14px; }
-#library input,#library select { margin-top:7px; width:100%; border:1px solid var(--border); padding:11px; border-radius:8px; text-align:left; background:white; color:var(--ink); font:inherit; }
+#library input,#library select { margin-top:7px; width:100%; border:1px solid var(--control); padding:11px; border-radius:8px; text-align:left; background:white; color:var(--ink); font:inherit; }
 #library button { width:auto; height:auto; margin:0; }
 #library .bar { justify-content:flex-end; margin-top:24px; }
 #library #cancelCreate { background:white; color:var(--ink); }
@@ -1549,7 +1568,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #rail #closePart {
   width:100%;
   background:white;
-  border:1px solid var(--border);
+  border:1px solid var(--control);
   font-size:13px;
   padding:6px;
 }
@@ -1582,14 +1601,14 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #arrangementName { overflow-wrap:anywhere; }
 #editArrangementName i { color:var(--muted); flex:none; }
 #arrange .bar { gap:6px; margin-top:12px; }
-#arrange .bar button { padding:7px 10px; font-size:13px; border:1px solid var(--border); }
+#arrange .bar button { padding:7px 10px; font-size:13px; border:1px solid var(--control); }
 #arrange section { padding:18px 0; }
 #arrange section:first-child { padding-top:16px; }
 #arrange section h2 { margin-bottom:10px; overflow-wrap:anywhere; }
 #arrangeBody { display:flex; flex-direction:column; flex:1; }
-#arrangePlate { width:100%; margin-top:6px; padding:9px; font:inherit; color:inherit; background:white; border:1px solid var(--border); border-radius:8px; }
+#arrangePlate { width:100%; margin-top:6px; padding:9px; font:inherit; color:inherit; background:white; border:1px solid var(--control); border-radius:8px; }
 #arrangeParts { display:grid; gap:6px; max-height:max(230px,36dvh); overflow:auto; }
-.arrangePart { justify-content:flex-start; text-align:left; gap:10px; padding:7px 10px; border:1px solid var(--border); user-select:none; }
+.arrangePart { justify-content:flex-start; text-align:left; gap:10px; padding:7px 10px; border:1px solid var(--control); user-select:none; }
 .arrangePart:hover { border-color:var(--red); }
 .arrangePart img { width:52px; height:46px; object-fit:contain; flex:none; }
 .arrangePart span { min-width:0; overflow-wrap:anywhere; }
@@ -1683,3 +1702,5 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #arrangeSelected { top:64px; left:10px; max-width:calc(100% - 94px); padding:8px 10px; }
   #arrangeSelected small { display:none; }
 }
+#placedPicker { display:block; margin-top:12px; }
+#placedParts { width:100%; margin-top:6px; padding:9px; font:inherit; color:var(--ink); background:white; border:1px solid var(--control); border-radius:8px; }

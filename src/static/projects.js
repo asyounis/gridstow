@@ -3,6 +3,7 @@ import {
   updateThumbnail,
   resetThumbnails,
 } from "./thumbnails.js";
+import { focusOn, recoverFocus } from "./access.js";
 import * as drive from "./drive.js";
 import { readCollection, readFile } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
@@ -135,18 +136,36 @@ export function projects(snapshot, restore) {
   async function run(fn) {
     if (busy) return;
     finishRename();
+    const from = document.activeElement;
+    const row = from.closest(".projectRow")?.dataset.id;
+    let notice;
     busy = true;
     status.textContent = $("createError").textContent = "";
     $("dashboard").inert = $("createProject").inert = true;
     try {
       await renaming;
-      await fn();
+      notice = await fn();
     } catch (error) {
+      // Messages inside an inert section are not read out.
+      $("dashboard").inert = $("createProject").inert = false;
       (dialog.open ? $("createError") : status).textContent = error.message;
     } finally {
       connection();
       busy = false;
       $("dashboard").inert = $("createProject").inert = false;
+      $("announcer").textContent = typeof notice === "string" ? notice : "";
+      // The list is rebuilt, so look for the same button in the same row.
+      if (from !== document.body)
+        recoverFocus(
+          from,
+          row &&
+            [...list.querySelectorAll("button")].find(
+              (button) =>
+                button.textContent === from.textContent &&
+                button.closest(".projectRow").dataset.id === row,
+            ),
+          $("dashboard").querySelector("h1"),
+        );
     }
   }
   dialog.oncancel = (e) => {
@@ -177,9 +196,13 @@ export function projects(snapshot, restore) {
       );
     }
     await refresh();
+    return (
+      "Moved “" + entry.name + "” to " + (remote ? "local." : "Google Drive.")
+    );
   }
   function row(entry) {
     const div = element("div", "", "projectRow");
+    div.dataset.id = entry.id;
     const title = action(entry.name, () =>
       run(async () => open(await load(entry))),
     );
@@ -228,6 +251,7 @@ export function projects(snapshot, restore) {
           if (entry.link) await cloud(project);
           else await storage("put", local(project));
           await refresh();
+          return "Duplicated as “" + project.name + "”.";
         }),
       ),
       action("Delete", () =>
@@ -245,6 +269,7 @@ export function projects(snapshot, restore) {
           if (entry.link) await drive.trash(entry.link);
           else await storage("delete", entry.id, entry);
           await refresh();
+          return "Deleted “" + entry.name + "”.";
         }),
       ),
     );
@@ -417,6 +442,16 @@ export function projects(snapshot, restore) {
         inline: "nearest",
       });
   }
+  // Opening or closing something rebuilds the sidebar and swaps the page.
+  function focusCurrent() {
+    focusOn(
+      arranging >= 0
+        ? $("arrangements").children[arranging]
+        : selected >= 0
+          ? $("parts").children[selected].querySelector(".partButton")
+          : $("emptyParts").querySelector("h1"),
+    );
+  }
   function select(index, newType) {
     finishRename();
     changed();
@@ -437,6 +472,7 @@ export function projects(snapshot, restore) {
     selected = index;
     if (index >= 0) last = JSON.stringify(snapshot(parts[index].name));
     render();
+    focusCurrent();
   }
   const drawer = arranger(
     save,
@@ -448,6 +484,7 @@ export function projects(snapshot, restore) {
     arranging = index;
     $("emptyParts").hidden = true;
     render();
+    focusCurrent();
     const { arrangements, parts } = active.project;
     drawer.open(arrangements[index], parts);
   }

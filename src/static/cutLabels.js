@@ -6,6 +6,7 @@ export function labelEditor({
   layout,
   refresh,
   liveNumber,
+  positionField,
   edit,
   focusLabel,
   drawRing,
@@ -118,6 +119,16 @@ export function labelEditor({
       },
     );
   }
+
+  for (const [id, key] of [
+    ["cutLabelX", "x"],
+    ["cutLabelY", "y"],
+  ])
+    positionField(
+      $(id),
+      () => current()?.[key],
+      (n) => (current()[key] = n),
+    );
 
   function draw() {
     board.querySelectorAll("[data-label]").forEach((g) => g.remove());
