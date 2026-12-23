@@ -92,13 +92,16 @@ test("library parts follow the settings and get their own height back", () => {
     const [part] = applySettings([{ type: item.type, design }], on);
     assert.deepEqual(part.design.magnets, magnets);
     if (item.type !== "Baseplate")
-      // Angled holders are as tall as their holes need.
+      // Angled holders are as tall as their holes need, and risers keep the lift
+      // in their name.
       assert.equal(
         part.design.bodyMM ?? part.design.baseMM,
-        design.tilt ? item.design.bodyMM : 63,
+        design.tilt || item.type === "Riser" ? item.design.bodyMM : 63,
         item.name,
       );
     const [back] = applySettings([part], off);
+    // A lift that equals the project's follows it from then on.
+    if (design.bodyMM === 42 && item.type === "Riser") design.ownHeight = false;
     assert.deepEqual(back.design, design, item.name);
   }
 });

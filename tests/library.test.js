@@ -4,7 +4,7 @@ import init from "manifold-3d";
 import { pla } from "../src/static/colors.js";
 import { parts } from "../src/static/engine/engine.js";
 import { cutPlan, layout } from "../src/static/engine/layout.js";
-import { boxPlan, platePlan } from "../src/static/engine/plan.js";
+import { boxPlan, platePlan, riserPlan } from "../src/static/engine/plan.js";
 import {
   categories,
   filters,
@@ -59,7 +59,8 @@ const checked = chosenItems.flatMap((item) =>
 for (const item of checked)
   test(`library: ${item.category.name} / ${item.name} ${Object.values(item.choice).join(" ")}`, () => {
     const { type, design, cells, units, stackable } = item;
-    if (type !== "Baseplate")
+    if (type === "Riser") assert(stackable && design.ownHeight);
+    else if (type !== "Baseplate")
       assert.equal(type === "Box" ? design.stackable : design.lip, stackable);
     assert(item.name.length <= 70 && item.detail, "name and detail");
     // It has to survive being saved and reopened unchanged.
@@ -104,7 +105,9 @@ for (const item of checked)
         ? cutPlan({ ...bed, cutout: design })
         : type === "Baseplate"
           ? platePlan({ ...plateBed, plate: plateLayout(design) })
-          : boxPlan({ ...bed, box: design });
+          : type === "Riser"
+            ? riserPlan({ ...bed, riser: design })
+            : boxPlan({ ...bed, box: design });
     for (const { v, f } of parts(pieces[0].spec)) {
       const body = new Manifold(
         new Mesh({ numProp: 3, vertProperties: v, triVerts: f }),
@@ -307,6 +310,7 @@ test("everyday things turn up in a search", () => {
     "stanley blade": "Utility blade tray",
     "flush cutter": "Flush cutter bin",
     "snap lid": "Box with snap-on lid",
+    riser: "Riser, 3 U",
     "impact socket": "Metric impact socket holder, 3/8 inch drive",
     unclogging: "Bambu unclogging tool bin",
   };
@@ -456,7 +460,7 @@ for (const pitch of [30, 36, 50, 60])
       if (part.type === "Baseplate") continue;
       assert(Math.max(...part.cells) <= 12, item.name);
       if (part.design.tilt) continue;
-      if (part.type === "Box") {
+      if (part.type === "Box" || part.type === "Riser") {
         // The contents and the label still need their room.
         item.cells.forEach((n, i) =>
           assert(part.cells[i] * pitch >= n * 42 - 0.1 * pitch, item.name),

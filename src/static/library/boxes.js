@@ -1,4 +1,4 @@
-import { box } from "./holders.js";
+import { box, riser } from "./holders.js";
 
 const range = [1, 2, 3, 4, 5, 6];
 const every = range.flatMap((width) => range.map((depth) => [width, depth]));
@@ -105,6 +105,23 @@ const lidded = [
   }),
 }));
 
+const risers = [1, 2, 3, 6].map((units) => ({
+  name: `Riser, ${units} U`,
+  detail: `Lifts a bin by ${7 * units} mm`,
+  keywords: ["raise", "lift", "spacer", "level", "extender", "stand"],
+  ...riser({
+    sizes: [
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+    ],
+    usual: [2, 2],
+    units,
+  }),
+}));
+
 export default {
   id: "boxes",
   name: "Boxes",
@@ -122,5 +139,6 @@ export default {
     { id: "divided", name: "Divided", items: divided },
     { id: "diagonal", name: "Diagonal dividers", items: diagonal },
     { id: "lids", name: "With a lid", items: lidded },
+    { id: "risers", name: "Risers", items: risers },
   ],
 };

@@ -8,7 +8,12 @@ import { defaultBox, defaultCutout, pocket } from "../src/static/defaults.js";
 import { parts } from "../src/static/engine/engine.js";
 import { cellsIn } from "../src/static/engine/grid.js";
 import { cutPlan, layout } from "../src/static/engine/layout.js";
-import { boxPlan, platePlan, sample } from "../src/static/engine/plan.js";
+import {
+  boxPlan,
+  riserPlan,
+  platePlan,
+  sample,
+} from "../src/static/engine/plan.js";
 import { fitPair } from "../src/static/engine/solids.js";
 import {
   items,
@@ -196,6 +201,8 @@ test("library parts work on every grid, new or already in a project", () => {
         if (item.type === "Cutout")
           assert.equal(layout(design).error, "", name);
         else if (item.type === "Baseplate") assert.ok(platesFit(design), name);
+        else if (item.type === "Riser")
+          assert.ok(riserPlan({ ...bed, riser: design }), name);
         else
           assert.doesNotThrow(
             () => boxPlan({ ...bed, box: design }),

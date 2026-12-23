@@ -1,5 +1,6 @@
 // Open the fit test, change it, and check the downloaded files.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -40,6 +41,7 @@ try {
   await page.click("#saveProject");
 
   // The test starts from the project's magnets.
+  await unfold(page, "#projectSettings");
   await page.check("#projectMagnets-on");
   await page.selectOption("#projectMagnets-size", "5x2");
   await page.click("#openFitTest");
