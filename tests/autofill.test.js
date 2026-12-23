@@ -155,6 +155,28 @@ test("stacks stay below the drawer height, lip included", () => {
   assert.equal(at(3 * 21 + 3.7), 2);
   assert.equal(at(Infinity), 9);
 });
+test("a part exactly as tall as the drawer fits", () => {
+  const bin = { bin: box(1, 1, 3) };
+  const at = (limit) => run(bin, { bin: 1 }, grid(1, 1), { limit });
+  assert.deepEqual(at(21).left, []);
+  assert.deepEqual(reasons(at(20.9)), [
+    ["bin", 1, "is too tall for the drawer"],
+  ]);
+});
+test("a layout never gets more parts than a file accepts", () => {
+  const limit = "goes over the limit of 500 parts in one layout";
+  const tiny = box(0.5, 0.5, 3, false, true);
+  const flat = run({ tiny }, { tiny: 625 }, grid(12.5, 12.5));
+  assert.equal(flat.items.length, 500);
+  assert.deepEqual(reasons(flat), [["tiny", 125, limit]]);
+  // Stacking wouldn't make room for them either.
+  assert.equal(flat.left[0].full, false);
+  const stacked = run({ bin: box(1, 1, 2, true) }, { bin: 510 }, grid(12, 12), {
+    stacking: true,
+  });
+  assert.equal(stacked.items.length, 500);
+  assert.deepEqual(reasons(stacked), [["bin", 10, limit]]);
+});
 test("nothing stacks on raised labels", () => {
   const { items } = run(
     { tray: { ...box(2, 2, 3, true), raised: true } },

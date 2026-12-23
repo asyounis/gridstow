@@ -41,11 +41,12 @@ try {
   }
   const states = [];
   const step = async () => states.push(await project());
-  // An empty cutout has no preview, and objects get their places a bit later.
+  // Objects get their places a bit later. The tray size is cleared as soon as
+  // something changes, and an empty cutout has none.
   const tray = () =>
     page.waitForFunction(() => {
       const empty = !document.getElementById("objects").options.length;
-      return empty || !document.getElementById("cutView").hidden;
+      return empty || document.getElementById("cutSize").textContent;
     });
 
   await click("#newProject");

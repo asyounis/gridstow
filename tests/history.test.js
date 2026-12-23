@@ -56,6 +56,15 @@ test("sharing follows entries that moved in a list", () => {
   const more = share(less, structuredClone(before));
   assert.deepEqual(more, before);
   assert.equal(more.arrangements[2], less.arrangements[1]);
+  // An entry that also changed must not turn into the one it came from.
+  const edited = change(before, (p) => {
+    p.arrangements.shift();
+    p.arrangements[0].name = "New";
+  });
+  assert.deepEqual(
+    edited.arrangements.map(({ name }) => name),
+    ["New", "Three"],
+  );
 });
 test("sharing notices removed keys, null and changed types", () => {
   for (const [old, next] of [
@@ -283,6 +292,17 @@ test("the changed part or layout is shown", () => {
   assert.deepEqual(view(width, { layout: 0 }), { part: "b", layout: -1 });
   const items = (p) => p.arrangements[1].items.push({ part: "a" });
   assert.deepEqual(view(items, { part: "a" }), { part: undefined, layout: 1 });
+  const first = (p) => p.arrangements[0].items.push({ part: "a" });
+  assert.deepEqual(view(first), { part: undefined, layout: 0 });
+  // An open layout that changed stays, even if a part changed too.
+  const both = (p) => {
+    first(p);
+    width(p);
+  };
+  assert.deepEqual(view(both, { layout: 0 }), { part: undefined, layout: 0 });
+  // Several changed parts can't all be shown.
+  const several = (p) => p.parts.forEach(({ design }) => design.width++);
+  assert.deepEqual(view(several, { part: "c" }), { part: "c", layout: -1 });
   // Names show in the sidebar, whatever is open.
   const names = (p) => {
     p.name = p.parts[1].name = "New";

@@ -1,6 +1,6 @@
 // The drawer view: drag printed parts around a baseplate and stack them.
 import { element, plural } from "./elements.js";
-import { lipHeight } from "./engine/grid.js";
+import { lipHeight, maxItems } from "./engine/grid.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { openAutofill } from "./autofillDialog.js";
@@ -28,7 +28,6 @@ import { hotkey, needsSelection } from "./hotkeys.js";
 import { block, measure, partGeometry, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
-const maxItems = 500;
 
 function thumbnail(part) {
   const img = new Image();

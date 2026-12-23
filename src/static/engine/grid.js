@@ -21,3 +21,6 @@ export const cellsIn = (mm, pitch, halfCells = false) =>
 export const longest = (pitch) => +(13 * pitch - 0.001).toFixed(3);
 export const fitPlate = (mm, pitch) =>
   mm > longest(pitch) ? 12 * pitch : Math.max(pitch, mm);
+
+// The most parts in one layout.
+export const maxItems = 500;

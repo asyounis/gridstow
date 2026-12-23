@@ -91,6 +91,21 @@ test("half of a lip leaves one side loose until a neighbor fills it", () => {
   assert.deepEqual(one[1].slides, ["front"]);
   const two = run(at("square", 0, 0), at("wide", 0, 0), at("wide", 0, 1));
   assert.deepEqual([two[1].slides, two[2].slides], [[], []]);
+  // One that only meets it at a corner doesn't hold it.
+  const across = run(
+    at("square", 0, 0),
+    at("square", 2, 0),
+    at("wide", 0, 0),
+    at("wide", 2, 1),
+  );
+  assert.deepEqual([across[2].slides, across[3].slides], [["front"], ["back"]]);
+  const down = run(
+    at("square", 0, 0),
+    at("square", 0, 2),
+    at("wide", 0, 0, 1),
+    at("wide", 1, 2, 1),
+  );
+  assert.deepEqual([down[2].slides, down[3].slides], [["right"], ["left"]]);
 });
 test("two loose bins next to each other don't hold each other", () => {
   const middle = run(at("big", 0, 0), at("trio", 0, 1), at("trio", 0, 0));

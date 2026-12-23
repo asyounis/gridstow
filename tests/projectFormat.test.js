@@ -303,6 +303,23 @@ test("designs at the size limits can be reopened", () => {
   assert.deepEqual(readProject(large, colors), large);
   large.design.dimensions = [42, 546];
   assert.throws(() => readProject(large, colors), invalid);
+  const open = box();
+  open.design.notchSides = ["front", "back", "left", "right"];
+  const { notchSides } = readProject(open, colors).design;
+  assert.deepEqual([...notchSides].sort(), ["back", "front", "left", "right"]);
+  for (const [height, pitch] of [
+    [14, 30],
+    [168, 60],
+  ]) {
+    const part = { ...box(), id: "a" };
+    Object.assign(part.design, { bodyMM: height, pitch });
+    const settings = { magnets: null, height, pitch };
+    const project = { version: 2, name: "Limits", settings, parts: [part] };
+    const copy = readCollection(project, colors);
+    assert.deepEqual(copy.settings, settings);
+    assert.equal(copy.parts[0].design.pitch, pitch);
+    assert.equal(copy.parts[0].design.bodyMM, height);
+  }
   const item = { part: "a", x: 11, y: 11, turn: 3 };
   const file = {
     version: 2,

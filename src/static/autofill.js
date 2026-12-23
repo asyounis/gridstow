@@ -1,10 +1,9 @@
 // Suggest a layout for a drawer, free of any DOM or rendering. Parts go side by
 // side first. If asked, the ones left over are stacked on parts with a lip.
-import { lipHeight } from "./engine/grid.js";
+import { lipHeight, maxItems } from "./engine/grid.js";
 import { footprint, half, land, quarters, stack } from "./arrangement.js";
 import { magnetHole, ledge, plateBase } from "./engine/magnets.js";
 
-const maxItems = 500;
 // Enough to settle nearly every drawer while the window stays responsive.
 const searchLimit = 60000;
 const area = ({ width, depth }) => width * depth;
@@ -254,7 +253,7 @@ function flat(copies, specs, grid) {
     { width: grid.width / unit, depth: grid.depth / unit },
     1 / unit,
   ).sort((a, b) => a.y - b.y || a.x - b.x);
-  return spots.map(({ shape, x, y, w, d }) => {
+  return spots.slice(0, maxItems).map(({ shape, x, y, w, d }) => {
     // Keep parts the way they were designed where possible, so labels face
     // the front. The same size can also be drawn turned.
     const straight = shape.copies.findIndex((id) => {
@@ -426,12 +425,17 @@ export function autofill(
   }
   const placed = new Map();
   for (const { part } of items) placed.set(part, (placed.get(part) ?? 0) + 1);
+  const most = items.length >= maxItems;
   const left = wanted
     .map(({ part, count }) => ({
       part,
       count: count - (placed.get(part) ?? 0),
-      full: !reasons.has(part),
-      reason: reasons.get(part) ?? "has no room left",
+      full: !most && !reasons.has(part),
+      reason:
+        reasons.get(part) ??
+        (most
+          ? `goes over the limit of ${maxItems} parts in one layout`
+          : "has no room left"),
     }))
     .filter(({ count }) => count > 0);
   return { items, left };

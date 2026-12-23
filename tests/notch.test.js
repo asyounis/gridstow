@@ -190,4 +190,8 @@ test("a wide notch leaves nothing to rest on, whichever way it is turned", () =>
     const [, fine] = place(whole, [item("below", 0, 0, turn), middle]);
     assert.equal(fine.error, undefined);
   }
+  // Beside the notch the rim still holds a box.
+  const [, beside] = place(options, [item("below", 0, 0), item("cell", 0, 0)]);
+  assert.equal(beside.error, undefined);
+  assert.deepEqual(beside.slides, ["right"]);
 });

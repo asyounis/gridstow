@@ -7,7 +7,7 @@
 // and new ones need a default for older files.
 import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
-import { largest, longest, smallest } from "./engine/grid.js";
+import { largest, longest, maxItems, smallest } from "./engine/grid.js";
 import { lowest, pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
 import { notch } from "./engine/notch.js";
@@ -359,7 +359,7 @@ function readArrangement(data, ids) {
     !named(name) ||
     (plate !== null && !ids.has(plate)) ||
     !Array.isArray(items) ||
-    items.length > 500
+    items.length > maxItems
   )
     invalid();
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;

@@ -26,6 +26,10 @@ test("a new part takes the project's magnets and height", () => {
   assert.deepEqual(fresh("Baseplate", {}, on).magnets, magnets);
   assert.equal(fresh("Cutout", { magnets: null }, on).baseMM, 63);
   assert.equal(fresh("Box", box, off).bodyMM, 42);
+  // Also one saved to the library with a height of its own, unlike risers.
+  const own = { ...box, bodyMM: 21, ownHeight: true };
+  assert.equal(fresh("Box", own, on).bodyMM, 63);
+  assert.equal(fresh("Riser", own, on).bodyMM, 21);
 });
 test("following parts change with the project and go back again", () => {
   const start = [

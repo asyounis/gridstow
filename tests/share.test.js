@@ -31,17 +31,13 @@ const part = (item, id) => ({
   design: structuredClone(item.design),
   print,
 });
-const box = (name, id) =>
-  part(
+const box = (name, id) => ({
+  ...part(
     library.find((i) => i.type === "Box"),
     id,
-  ) && {
-    ...part(
-      library.find((i) => i.type === "Box"),
-      id,
-    ),
-    name,
-  };
+  ),
+  name,
+});
 const plate = (id) => ({
   version: 1,
   id,
@@ -344,4 +340,27 @@ test("untrusted links are checked and stripped like files", async () => {
   const shared = await readHash(pack(extra), colors);
   assert.doesNotMatch(JSON.stringify(shared), /script/);
   assert.deepEqual(shared.parts[0].print, { tabs: true });
+});
+
+// People keep links, so one made by an earlier release must open the same. If
+// this fails, raise the version in share.js and keep reading the old one.
+const oldLink =
+  "#share=1.xVPBbuMgEP2V1dvrNLKdOGm5pVntLaoq7WGlKAdijx0kDBbgJlHkf1-Bm2xV9d45wPBg3rwZ4Io3dl5ZA1EQjOwYAi-6_hGcvIDgOQRlWg9xRSdbw8FDmEFrwpFVewwQi2Ik9NLFnd31P19OCJc-8m2GYIeAr_gHowIEug6E3ikTYqID138hUJRLjISavWpNxFXgbkrSW2VCEuVVzRHLV7M5xWFPqOwQiZ6W4z3lH2s1CI0yLTsI2KYB4QyxyAiXaaq5D0eIPCO0sofIZiVBmlYzRNxWsuMQo4vsxvRrCnkkNOd0qLmkyR9lqrxSrtKMkb6UXNAinz19EPz47YK9tuGz3EpGwjzL4rnAfdT-EJcZPZR5UVKR_Oi9w_lqvir331aMY624idorqz3EnODsaXIq1jq9zSliCrg95ZJQyyAhsG7Xm_XrIVsO87f1ZJv1abvBOO4JWh44Eu_2hIOtLxurbazrZ5Y9588rEAKfwwc0GggHaeo7-jvZO7rdJiHKeHYBopHaM0Gr_u6fZBI-K2L1IfZnTmi0jWQFwfeyUqZN_qeP2rh0C7du5Ldu5GMqRjonTcsdp_ve7cd_";
+test("a link from an earlier release still opens the same", async () => {
+  const { name, settings, parts } = await readHash(oldLink, colors);
+  assert.equal(name, "Old tray");
+  assert.deepEqual(settings, { magnets: null, height: 42 });
+  const [round, slot, traced] = parts[0].design.items;
+  assert.deepEqual(round.points, circle(17.3));
+  assert.deepEqual(slot.points, shapes.slot.outline(12, 41.9));
+  assert.deepEqual(traced.points, [
+    [-10, -5.125],
+    [10, -5],
+    [0, 12.375],
+  ]);
+  const heights = new Uint8Array(Buffer.from(traced.relief.data, "base64"));
+  assert.deepEqual(
+    [...new Uint16Array(heights.buffer)],
+    [0, 0, 131, 65535, 262, 49911, 65500, 0, 393],
+  );
 });
