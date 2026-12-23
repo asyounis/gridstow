@@ -360,7 +360,7 @@ const lipRings = (z) => [
   [0.6, z + 3.8],
 ];
 // A box given by two opposite corners.
-const block = ([x, y, z], [u, v, w]) =>
+const brick = ([x, y, z], [u, v, w]) =>
   move(keep(M.cube([u - x, v - y, w - z])), x, y, z);
 // A shape drawn from the side as [y, z], and a rod, both running along x.
 const along = (profile, from, to) =>
@@ -441,8 +441,8 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
     slots.push(
       ...pair(() =>
         union([
-          block([1, from - 0.8, -1], [inside + 0.1, to + 0.8, 3.4]),
-          block([face - 0.6, from - 0.8, -1], [inside + 0.1, to + 0.8, roof]),
+          brick([1, from - 0.8, -1], [inside + 0.1, to + 0.8, 3.4]),
+          brick([face - 0.6, from - 0.8, -1], [inside + 0.1, to + 0.8, roof]),
         ]),
       ),
     );
@@ -451,7 +451,7 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
     fingers.push(
       ...pair(() =>
         union([
-          block([face, from, -2.2], [face + 1, to, roof + 0.4]),
+          brick([face, from, -2.2], [face + 1, to, roof + 0.4]),
           // The catch follows the slope under the lip.
           across([
             [face + 0.1, gap - 0.4],
@@ -594,24 +594,24 @@ function hingedLid({ w, h, lid: { type, gap, rise }, box: host }, stackUp) {
     [0, rise],
   ]);
   const front = subtract(outside, [
-    block([-1, axis, -1], [w + 1, h + 1, rise + 1]),
-    block([side, side, -1], [w - side, axis - radius, roof]),
+    brick([-1, axis, -1], [w + 1, h + 1, rise + 1]),
+    brick([side, side, -1], [w - side, axis - radius, roof]),
   ]);
   // Behind the pin the lid is round, so it turns without touching the rim. A
   // narrow flat on top gives the first layers something to hold on to.
   const back = keep(
     union([
       rod(axis, z, radius, 0, w),
-      block([0, axis - 0.1, z], [w, axis + 1.2, rise]),
+      brick([0, axis - 0.1, z], [w, axis + 1.2, rise]),
     ]).intersect(outside),
   );
   const tools = knuckles(w).map(([a, b]) =>
-    block([a - play, axis - radius - play, -1], [b + play, h + 1, rise + 1]),
+    brick([a - play, axis - radius - play, -1], [b + play, h + 1, rise + 1]),
   );
   tools.push(rod(axis, z, pin / 2, -1, w + 1));
   // Room for a fingernail.
   if (type === "hinged")
-    tools.push(block([w / 2 - 8, -1, -1], [w / 2 + 8, 0.8, 1]));
+    tools.push(brick([w / 2 - 8, -1, -1], [w / 2 + 8, 0.8, 1]));
   const body = subtract(union([front, back]), tools);
   if (type === "hinged") return body;
   const { front: y, back: inner, hook, bite, end } = latch,
@@ -620,7 +620,7 @@ function hingedLid({ w, h, lid: { type, gap, rise }, box: host }, stackUp) {
     out = gap + bite;
   return union([
     body,
-    block([from, y, -end], [to, inner, rise - 1]),
+    brick([from, y, -end], [to, inner, rise - 1]),
     along(
       [
         [inner - 0.1, out + 0.1 - hook],
@@ -676,7 +676,7 @@ function fitLid(body, spec, outer) {
     const from = w / 2 - half,
       to = w / 2 + half;
     tools.push(
-      block([from, -1, rim(pocket)], [to, inner, height + 1]),
+      brick([from, -1, rim(pocket)], [to, inner, height + 1]),
       along(
         [
           [inner - 0.1, rim(hook - bite - 0.3)],
@@ -843,10 +843,7 @@ const testGap = 4,
   testEdge = 2,
   testText = 4;
 const block = (w, h, z) =>
-  extrude(
-    section([ring(w, h, 2, 0, w / 2, h / 2).map(([x, y]) => [x, y])]),
-    z,
-  );
+  extrude(section([ring(w, h, 2, 0, w / 2, h / 2).map(([x, y]) => [x, y])]), z);
 const engraved = (text, x, y, z) =>
   move(extrude(lettering(text, { size: testText }), 1), x, y, z - 0.6);
 // Holes open upward like a baseplate's in the back row, and downward like a

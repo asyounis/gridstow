@@ -150,7 +150,11 @@ export function setupPrint(scene, model, design, view) {
     if (!volumes) return;
     const selected = inspect.selectedIndex - 1;
     $("filamentName").textContent =
-      selected < 0 ? "Filament" : "Filament for plate " + (selected + 1);
+      selected < 0
+        ? "Filament"
+        : "Filament for " +
+          (result.pieces[selected].name?.toLowerCase() ??
+            "plate " + (selected + 1));
     $("filamentAmount").textContent = amount(
       selected < 0 ? volumes.reduce((a, b) => a + b, 0) : volumes[selected],
     );

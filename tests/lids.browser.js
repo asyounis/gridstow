@@ -67,6 +67,7 @@ try {
   await shot("print");
   await page.selectOption("#inspect", { index: 2 });
   await page.waitForSelector('#status:text("Lid")');
+  await page.waitForSelector('#filamentName:text("Filament for lid")');
   await shot("print-lid");
   await page.click("#export");
   const [file] = await Promise.all([
