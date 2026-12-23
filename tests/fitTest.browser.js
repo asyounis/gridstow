@@ -40,13 +40,8 @@ try {
   await page.click("#saveProject");
 
   // The test starts from the project's magnets.
-  await page.click("#openSettings");
   await page.check("#projectMagnets-on");
   await page.selectOption("#projectMagnets-size", "5x2");
-  await page.click('#projectSettings [value="save"]');
-  await page.waitForFunction(
-    () => document.activeElement.id === "openSettings",
-  );
   await page.click("#openFitTest");
   assert.equal(
     await page.$eval("#testMagnetSize", (s) => s.selectedOptions[0].text),

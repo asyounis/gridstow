@@ -25,13 +25,32 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 ## Parts library
 
-Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Bins too short for a long screw are left out. Untick **Stacking lip** on a card for a version without one. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project and see it in 3D. For a cutout, **Edit tray** shows the flat layout.
+Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Untick **Stackable** on a card for a version without a stacking lip. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
-Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
+Each one is an ordinary box, cutout or baseplate, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
+
+### Drawer baseplates
+
+**Drawer baseplates** in the library are ready-made for common furniture. Drawers vary by a few millimeters and between versions, so measure yours at the bottom before you print, then correct the size under **Dimensions**. Each plate is 1 mm smaller than the inside size listed here. Drawers wider than 12 cells come as a left and a right half. Add both and place them side by side.
+
+| Drawer | Inside, mm | Where the size comes from |
+| --- | --- | --- |
+| IKEA ALEX 36 × 70 cm, 5 drawers | 295 × 522 | [Measured by a maker](https://makerworld.com/en/models/667417-gridfinity-baseplate-for-ikea-alex). [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-white-40473549) lists 52 cm of depth |
+| IKEA ALEX 36 × 116 cm, 9 drawers | 295 × 422 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-alex). [IKEA](https://www.ikea.com/gb/en/p/alex-drawer-unit-with-9-drawers-white-90486139/) lists 42 cm of depth |
+| IKEA ALEX 67 × 66 cm on castors | 600 × 422 | [Measured by a maker](https://www.printables.com/model/1178259-gridfinity-base-for-ikea-alex-wide-drawer-a1-minip), who also found 605 mm wide ones. [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-on-castors-white-30485425/) lists 42 cm of depth |
+| IKEA MAXIMERA 40 × 60, 60 × 60 and 80 × 60 cm | 280, 480 or 680 × 504 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
+| IKEA MAXIMERA 60 × 37 and 80 × 37 cm | 480 or 680 × 309 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
+| IKEA HELMER 28 × 69 cm | 231 × 388 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth |
+| IKEA HELMER 28 × 65 cm | 220 × 370 | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm |
+| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Size of a maker’s plate](https://makerworld.com/en/models/1261196-gridfinity-baseplate-for-ikea-kallax-insert) |
+| IKEA MALM 80 × 100 cm, 4 drawers | 718 × 428 | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm |
+| Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5 | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/) |
+
+The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates have 11 rows to leave room. If yours measures a little more than 504 mm, enter 504 mm for a twelfth row.
 
 ## Baseplates
 
-Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side (1–12 cells of the project’s [grid size](#project-settings)). Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
+Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values from 42 mm to just under 546 mm per side. That is 1–12 cells of the project’s [grid size](#project-settings) plus leftover space of less than one cell. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
 
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
@@ -49,9 +68,27 @@ Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. I
 - **Scooped front** curves the floor up to the front of every row, so you can slide small parts out with a finger. With a stacking lip, it also thickens the front wall so parts don’t catch under the lip.
 - **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Pick a **Picture** to print a small outline to the left of the text, such as a bolt from the side and the top. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
 
+### Lids
+
+Turn on **Lid** to print a lid with the box. It is a second piece with its own file, already turned the way it should print. The preview shows it raised above the box, and layouts show it closed. The box height stays the same and the lid adds to it.
+
+| Lid type | On a box without a stacking lip | On a box with a stacking lip |
+| --- | --- | --- |
+| **Flat** | Reaches 4 mm into the box. Adds 2 mm. | Drops into the lip. Adds 5.2 mm. |
+| **Stackable** | Not available | Has its own lip, so another box can sit on top. Adds 7 mm (1 U). |
+| **Snap-on** | Ridges click into grooves in the left and right walls. Adds 2 mm. | Springy fingers hook under the lip. Needs walls up to 2 mm. Adds 7 mm (1 U). |
+| **Hinged** | Opens at the back. Adds 5.5 mm. | Not available |
+| **Hinged with a latch** | Also clicks shut at the front. Needs a box at least 21 mm (3 U) high. Adds 5.5 mm. | Not available |
+
+If a type isn't available, you get a flat lid until you change the stacking lip. **Gap on each side** is the play between lid and box. It starts at 0.2 mm. Raise it if the lid is tight, or lower it if it rattles.
+
+Hinges turn on a piece of 1.75 mm filament. Line up the lid, push the filament in from the side and trim it to the width of the box. The open lid stays within the box's own cells up to 90°. To open a latch, pull the bottom of the tab toward you.
+
+The lids have not been test printed yet. Print a small box with its lid first, such as 1 × 1 cells and 3 U high, using the filament you plan to use. Snaps and latches bend a little each time, so PETG lasts longer than PLA.
+
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
 
-Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
+Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part, plus a lid if it has one. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
 
 ### Box colors
 
@@ -101,14 +138,14 @@ Boxes with half-cell sizes hold one magnet in each small foot. The holes line up
 
 ## Project settings
 
-Choose **Project settings** in the project sidebar to set magnets, height and grid size once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
+Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
 
 - **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
-- **Same height for all parts** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+- **One height for all** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
 
 - **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
 
-When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer, up to 12 cells per side. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
+When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer if it fits in 12 cells per side plus less than one cell of leftover space. Longer sides are cut to 12 cells. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
 
 Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
 

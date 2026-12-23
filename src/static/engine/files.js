@@ -97,12 +97,12 @@ export function serialize(input, format, rotate, kind) {
 export function bundle(files, fmt) {
   return zipSync(Object.fromEntries(files), { level: fmt === "stl" ? 3 : 0 });
 }
-export function archive(files, fmt) {
+export function archive(files, fmt, names) {
   if (files.length === 1) return files[0];
   return zipSync(
     Object.fromEntries(
       files.map((bytes, i) => [
-        `plate-${String(i + 1).padStart(2, "0")}.${fmt}`,
+        `${names?.[i] ?? "plate-" + String(i + 1).padStart(2, "0")}.${fmt}`,
         bytes,
       ]),
     ),

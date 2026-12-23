@@ -28,7 +28,7 @@ test("alignment decides which side gets the leftover space", () => {
   }
 });
 test("cells and padding always add up to the requested size", () => {
-  for (let mm = 42; mm <= 504; mm += 0.7)
+  for (let mm = 42; mm < 546; mm += 0.7)
     for (const align of [0, 1, 2]) {
       const { width, left, right } = layout(mm, 42, align, 1);
       assert.ok(left >= 0 && right >= 0 && left + right < 42.001);

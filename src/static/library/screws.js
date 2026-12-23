@@ -8,8 +8,12 @@ import { box } from "./holders.js";
 // - hex: Böllhoff data sheet "DIN 933 Stahl 8.8"
 // - set screws: fasten.it/norms/norm/din_en_iso_4026
 // - cheese head: mcmaster.com, thread sizes M1 and M1.2
+// - Phillips: fasten.it/norms/norm/din_en_iso_7045 and .../din_en_iso_7046
+// - metric wood screws: fasten.it/norms/norm/din_7997
+// - inch wood screws: boltdepot.com, Phillips flat head, zinc plated, up to 3 in
 // `head` is how far the head reaches past the length, in thread diameters.
 // Sizes below `from` are sold but aren't in the standard.
+const phillips = ["bolt", "cross", "crosshead", "plus", "PH1", "PH2"];
 const screws = [
   {
     id: "socket-head",
@@ -97,6 +101,38 @@ const screws = [
     },
   },
   {
+    id: "phillips-pan",
+    name: "Phillips pan head screws",
+    picture: "pan",
+    standard: "ISO 7045",
+    keywords: [...phillips, "machine screw", "DIN 7985"],
+    head: 0.8,
+    lengths: {
+      2: [3, 4, 5, 6, 8, 10, 12, 16, 20],
+      2.5: [3, 4, 5, 6, 8, 10, 12, 16, 20, 25],
+      3: [4, 5, 6, 8, 10, 12, 16, 20, 25, 30],
+      4: [5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40],
+      5: [6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45],
+      6: [8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60],
+    },
+  },
+  {
+    id: "phillips-flat",
+    name: "Phillips flat head screws",
+    picture: "countersunkCross",
+    standard: "ISO 7046",
+    keywords: [...phillips, "machine screw", "countersunk", "DIN 965"],
+    head: 0,
+    lengths: {
+      2: [3, 4, 5, 6, 8, 10, 12, 16, 20],
+      2.5: [3, 4, 5, 6, 8, 10, 12, 16, 20, 25],
+      3: [4, 5, 6, 8, 10, 12, 16, 20, 25, 30],
+      4: [5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40],
+      5: [6, 8, 10, 12, 16, 20, 25, 30, 35],
+      6: [8, 10, 12, 16, 20, 25, 30],
+    },
+  },
+  {
     id: "cheese-head",
     name: "Cheese head screws",
     picture: "slotted",
@@ -109,12 +145,19 @@ const screws = [
     },
   },
 ];
-// Low enough to reach the bottom past the label shelf.
-// Every bin comes in three sizes, except that a 1 × 1 is 39 mm across inside.
+// Low enough to reach the bottom past the label shelf, with a scooped front.
+// The size buttons leave out bins that a screw can't lie flat in: a 1 × 1 is
+// 39 mm across inside, and the scoop takes some of the 81 mm in a 1 × 2.
 const bin = (cells, label, picture, long = 0) =>
   box({
     cells,
-    sizes: [...(long > 39 ? [] : [[1, 1]]), [1, 2], [2, 1]],
+    sizes: [
+      [1, 1],
+      [1, 2],
+      [2, 1],
+    ].filter(
+      ([width, depth]) => long <= (width > 1 ? 81 : depth > 1 ? 60 : 39),
+    ),
     units: 4,
     label,
     picture,
@@ -122,7 +165,11 @@ const bin = (cells, label, picture, long = 0) =>
   });
 // The usual size gives thick screws more room for a handful.
 const cellsFor = (size, overall) =>
-  overall > 35 || size * overall > 170 ? [1, 2] : [1, 1];
+  overall > 60
+    ? [2, 1]
+    : overall > 35 || size * overall > 170
+      ? [1, 2]
+      : [1, 1];
 const screwGroup = ({
   id,
   name,
@@ -142,7 +189,7 @@ const screwGroup = ({
         const label = `M${size}x${length}`;
         const overall = length + head * size;
         return {
-          name: `${label} ${name.toLowerCase()}`,
+          name: `${label} ${name.replace(/^(?!Phillips)./, (c) => c.toLowerCase())}`,
           detail: `M${size} × ${length} mm${size < from ? "" : ", " + standard}`,
           keywords: [`M${size}`, `${length}mm`, ...keywords],
           ...bin(cellsFor(+size, overall), label, picture, overall),
@@ -150,6 +197,71 @@ const screwGroup = ({
       }),
     ),
 });
+
+const woodWords = [...phillips, "chipboard", "pozidriv", "countersunk"];
+const metricWood = {
+  3: [10, 12, 16, 20, 25, 30, 35, 40],
+  3.5: [10, 12, 16, 20, 25, 30, 35, 40, 45],
+  4: [12, 16, 20, 25, 30, 35, 40, 45, 50, 60],
+  4.5: [16, 20, 25, 30, 35, 40, 45, 50, 60],
+  5: [16, 20, 25, 30, 35, 40, 45, 50, 60, 70],
+  6: [20, 25, 30, 35, 40, 45, 50, 60, 70],
+};
+// Lengths in quarter inches. 2.5 is 5/8 in.
+const short = [2, 2.5, 3, 4];
+const inchWood = {
+  4: short,
+  6: [...short, 5, 6, 7, 8],
+  8: [...short, 5, 6, 7, 8, 10, 12],
+  10: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
+  12: [3, 4, 5, 6, 7, 8, 9, 10, 12],
+};
+// The body of a numbered screw is 0.060 in plus 0.013 in per number.
+const inchBody = (number) => (0.06 + 0.013 * number) * 25.4;
+const inchLength = (quarters) => {
+  const whole = Math.floor(quarters / 4);
+  const part = { 0: "", 1: "1/4", 2: "1/2", 2.5: "5/8", 3: "3/4" }[
+    quarters % 4
+  ];
+  return [whole || "", part].filter(Boolean).join("-");
+};
+const woodScrews = [
+  {
+    id: "wood-metric",
+    name: "Wood screws, metric",
+    items: Object.entries(metricWood)
+      .sort(([a], [b]) => a - b)
+      .flatMap(([size, list]) =>
+        list.map((length) => ({
+          name: `${size}x${length} wood screws`,
+          detail: `${size} × ${length} mm, DIN 7997`,
+          keywords: [`${length}mm`, ...woodWords],
+          ...bin(
+            cellsFor(+size, length),
+            `${size}x${length}`,
+            "woodScrew",
+            length,
+          ),
+        })),
+      ),
+  },
+  {
+    id: "wood-inch",
+    name: "Wood screws, inch",
+    items: Object.entries(inchWood).flatMap(([number, list]) =>
+      list.map((quarters) => {
+        const size = `${number}x${inchLength(quarters)}`;
+        const length = quarters * 6.35;
+        return {
+          name: `#${size} in wood screws`,
+          detail: `No. ${number} × ${inchLength(quarters)} in`,
+          keywords: [`${inchLength(quarters)}`, "US", ...woodWords],
+          ...bin(cellsFor(inchBody(number), length), size, "woodScrew", length),
+        };
+      }),
+    ),
+  },
+];
 
 // Thread and width across the flats, from the Nut_Hex_M and Nut-HexNy-M pages
 // at westfieldfasteners.co.uk and mcmaster.com for M1.2 and lock nuts.
@@ -197,6 +309,7 @@ export default {
   name: "Screws and small parts",
   groups: [
     ...screws.map(screwGroup),
+    ...woodScrews,
     {
       id: "nuts",
       name: "Nuts",
