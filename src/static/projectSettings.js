@@ -5,6 +5,7 @@ import { tiltPlan } from "./engine/tilt.js";
 // Settings shared by every part of a project. Parts store the values they end
 // up with, plus whether each value is their own or follows the project.
 const lip = 3.8;
+export const tallest = 168;
 
 // Null means no magnets, and that every part picks its own height.
 export const defaults = { magnets: null, height: null, pitch: standard };
@@ -25,8 +26,11 @@ export const sharedHeight = (type, { binMM }, height) =>
   height == null
     ? null
     : type === "Riser"
-      ? Math.min(168, Math.max(lowest, +(height - binMM).toFixed(3)))
+      ? Math.min(tallest, Math.max(lowest, +(height - binMM).toFixed(3)))
       : height;
+// The height a tray keeps when it stops being automatic. Deep pockets can ask
+// for more than the tallest part, which no save file accepts.
+export const keptHeight = (mm) => Math.min(tallest, mm);
 // The rim around each socket rises above the bin's feet, like a stacking lip.
 export const lifted = ({ bodyMM }) => +(bodyMM + lip).toFixed(3);
 const both = (mm) => +mm.toFixed(2) + " mm (" + +(mm / 7).toFixed(2) + " U)";

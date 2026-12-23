@@ -9,6 +9,10 @@ import { handleSides, limits as wallLimits } from "./engine/walls.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
+// Trays with deep pockets used to be saved up to one unit too tall, along with
+// their band. Those open at the tallest size allowed.
+const tooTall = 175;
+
 function readMagnets(m, check) {
   let values;
   try {
@@ -166,7 +170,10 @@ export function readProject(data, colors) {
     bodyColor: choice(d.bodyColor, colors),
     textColor: choice(d.textColor, colors),
     bandColor: choice(d.bandColor, colors),
-    bandMM: number(d.bandMM, 0, 172),
+    bandMM:
+      type === "Box"
+        ? number(d.bandMM, 0, 172)
+        : Math.min(172, number(d.bandMM, 0, tooTall + 4)),
     wall: number(d.wall, 0, 10),
     floor: number(d.floor, 0, 168),
     ...magnets(d.magnets),
@@ -228,7 +235,8 @@ export function readProject(data, colors) {
     fit: number(d.fit),
     spacing: number(d.spacing),
   });
-  if (d.bodyMM != null) design.bodyMM = number(d.bodyMM, 1, 168);
+  if (d.bodyMM != null)
+    design.bodyMM = Math.min(168, number(d.bodyMM, 1, tooTall));
   if (d.wasPitch != null)
     design.wasPitch = number(d.wasPitch, smallest, largest);
   if (d.baseMM != null) design.baseMM = number(d.baseMM, 14, 168);
@@ -246,10 +254,11 @@ export function readProject(data, colors) {
     return {
       cols: r.cols,
       rows: r.rows,
-      cell: number(r.cell, 0.001, 100),
+      // Resizing a tiny object scales its map far beyond the size sampled.
+      cell: number(r.cell, 0.001, 1000),
       x: number(r.x),
       y: number(r.y),
-      height: number(r.height, 0, 10000),
+      height: number(r.height, 0, 1e6),
       data: r.data,
     };
   }

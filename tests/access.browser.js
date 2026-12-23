@@ -98,6 +98,24 @@ try {
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.inputValue("#cut-x"), "14");
 
+  // A label can move to a new row of its own, in front of the tray.
+  const rows = () =>
+    page.getAttribute("#layout", "viewBox").then((box) => +box.split(" ")[3]);
+  const oneFewer = await rows();
+  await press("#addLabelRow");
+  await page.waitForFunction(
+    (y) => +document.getElementById("cutLabelY").value > y,
+    labelY,
+  );
+  await page.waitForSelector("#next:enabled");
+  assert((await rows()) > oneFewer);
+  await press("#undo");
+  await page.waitForFunction(
+    (y) => +document.getElementById("cutLabelY").value < y,
+    labelY,
+  );
+  await page.waitForSelector("#next:enabled");
+
   // Photo corners move with the arrow keys and keep the focus.
   await page.setInputFiles("#photo", "tests/fixtures/paper.png");
   await page.waitForSelector("#calibrate[open]", { timeout: 30000 });
@@ -173,10 +191,7 @@ try {
     "Duplicate",
   );
   await press("#help");
-  assert.equal(
-    await page.getByRole("dialog", { name: "Tutorial" }).count(),
-    1,
-  );
+  assert.equal(await page.getByRole("dialog", { name: "Tutorial" }).count(), 1);
   await focused("#helpGuide .guideNext");
   await page.keyboard.press("Escape");
   await focused("#help");

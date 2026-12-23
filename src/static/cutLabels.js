@@ -1,5 +1,13 @@
+import { pitchOf } from "./engine/plan.js";
+
 const $ = (id) => document.getElementById(id);
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+// The middle of a new row of cells in front of the tray.
+export const rowCenter = ({ widthMM, depthMM }, design) => ({
+  x: widthMM / 2,
+  y: depthMM + pitchOf(design) / 2,
+});
 
 export function labelEditor({
   config,
@@ -79,12 +87,9 @@ export function labelEditor({
     refresh();
   };
   $("addLabelRow").onclick = () => {
-    const { cols, rows, widthMM, depthMM } = layout();
+    const { cols, rows } = layout();
     config().frame = { cols, rows: rows + 1 };
-    Object.assign(current(), {
-      x: widthMM / 2,
-      y: depthMM + pitchOf(config()) / 2,
-    });
+    Object.assign(current(), rowCenter(layout(), config()));
     select(index);
     refresh();
   };

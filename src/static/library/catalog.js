@@ -176,10 +176,14 @@ export function summary({ holds, cells, units, detail }) {
   ].join(" · ");
 }
 
-// "AA battery holder", then "AA battery holder 2".
+// "AA battery holder", then "AA battery holder 2". Files with names over 80
+// characters are rejected, so a long name is cut to make room for the number.
 export function freeName(name, parts) {
   const taken = new Set(parts.map((part) => part.name));
   let next = name;
-  for (let i = 2; taken.has(next); i++) next = name + " " + i;
+  for (let i = 2; taken.has(next); i++) {
+    const number = " " + i;
+    next = name.slice(0, 80 - number.length) + number;
+  }
   return next;
 }

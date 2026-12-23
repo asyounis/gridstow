@@ -5,9 +5,13 @@ import {
   differs,
   follow,
   fresh,
+  keptHeight,
   overrides,
 } from "../src/static/projectSettings.js";
-import { readCollection } from "../src/static/projectFormat.js";
+import { readCollection, readProject } from "../src/static/projectFormat.js";
+import { defaultCutout, pocket } from "../src/static/defaults.js";
+import { pla } from "../src/static/colors.js";
+import { rectangle } from "../src/static/shapes.js";
 import { items } from "../src/static/library/catalog.js";
 import { layout } from "../src/static/engine/layout.js";
 
@@ -180,4 +184,35 @@ test("a cutout uses the project height until a pocket needs more", () => {
   assert.equal(height(23.25, 30), 30);
   assert.equal(height(24, 30), 35);
   assert.equal(height(5, 30, true), 7);
+});
+
+test("a tray too deep for its height can still be saved and opened", () => {
+  const item = {
+    ...pocket(rectangle(20, 40), "Rod"),
+    depth: 160,
+    x: 30,
+    y: 30,
+  };
+  const design = { ...defaultCutout(), items: [item], floor: 9 };
+  const { height } = layout(design, true);
+  assert.equal(height, 175);
+  const open = (bodyMM, bandMM = 0) =>
+    readProject(
+      {
+        version: 1,
+        type: "Cutout",
+        name: "Tray",
+        unit: "mm",
+        print: {},
+        design: { ...design, bodyMM, bandMM },
+      },
+      Object.values(pla),
+    ).design;
+  assert.equal(keptHeight(height), 168);
+  assert.equal(keptHeight(63), 63);
+  assert.equal(open(keptHeight(height)).bodyMM, 168);
+  // Files saved with the taller height open too.
+  const old = open(height, 178.6);
+  assert.deepEqual([old.bodyMM, old.bandMM], [168, 172]);
+  assert.throws(() => open(176), /Invalid/);
 });

@@ -12,6 +12,7 @@ import {
   current as project,
   differs,
   fresh as freshDesign,
+  keptHeight,
   ownsMagnets,
 } from "./projectSettings.js";
 import { stlImporter } from "./stl.js";
@@ -564,10 +565,11 @@ export function cutEditor(units, change) {
     height.relief = config.labels.some((label) => label.style === "extruded")
       ? 0.6
       : 0;
-    height.bodyMM =
+    height.bodyMM = keptHeight(
       config.bodyMM ??
-      layout?.height ??
-      (config.insert ? Math.max(1, config.floor) : 14);
+        layout?.height ??
+        (config.insert ? Math.max(1, config.floor) : 14),
+    );
     $("cutBandHeight").max = +(
       height.bodyMM +
       (height.stackable ? 3.8 : 0) -

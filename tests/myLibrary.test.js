@@ -114,6 +114,7 @@ test("other, newer and damaged files are refused with a reason", () => {
   for (const bad of [
     { ...entry, id: "" },
     { ...entry, modified: "today" },
+    { ...entry, modified: 1e300 },
     { ...entry, size: { cells: [1] } },
     { ...entry, size: { cells: [1, 1], units: "<b>" } },
     { ...entry, part: { ...entry.part, type: "Lamp" } },

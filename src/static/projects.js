@@ -11,6 +11,7 @@ import {
   viewAfter,
   watchActions,
 } from "./history.js";
+import { database } from "./database.js";
 import * as drive from "./drive.js";
 import { readCollection, readFile } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
@@ -38,16 +39,9 @@ import { offerShared, shareDesign } from "./shareDialog.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
-let database;
+const openDatabase = database("gridstow", "projects");
 async function storage(method, value, expected) {
-  database ??= new Promise((resolve, reject) => {
-    const open = indexedDB.open("gridstow", 1);
-    open.onupgradeneeded = () =>
-      open.result.createObjectStore("projects", { keyPath: "id" });
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error);
-  });
-  const db = await database;
+  const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(
       "projects",

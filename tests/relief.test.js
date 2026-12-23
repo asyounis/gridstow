@@ -317,3 +317,29 @@ test("laying a face down turns it to the pocket floor", () => {
   assert.equal(defaultDepth(0.1), 0.2);
   assert.equal(defaultDepth(450), 160);
 });
+
+test("a file with impossibly fine detail is refused at once", () => {
+  const data = Buffer.from(new Uint8Array(8)).toString("base64");
+  const relief = { cols: 2, rows: 2, cell: 0.001, x: 0, y: 0, height: 5, data };
+  assert.throws(() => pocketFloor(relief, 10), /too detailed/);
+  // The post filter alone can be the slow part, even without clearance.
+  const wide = { ...relief, cols: 400, rows: 500 };
+  assert.throws(() => pocketFloor(wide, 0), /too detailed/);
+});
+test("an object resized far from its real size can still be opened", () => {
+  const part = trace(soup(new T.BoxGeometry(1.2, 1.2, 40).translate(0, 0, 20)));
+  const traced = item(part, { name: "Pin", fx: 0, fy: 0 });
+  resize(traced, 500, 500);
+  assert.ok(traced.relief.cell > 100 && traced.relief.height > 10000);
+  const project = {
+    version: 1,
+    name: "Tray",
+    type: "Cutout",
+    unit: "mm",
+    print: {},
+    design: { ...base, labels: [], items: [traced] },
+  };
+  const colors = [base.bodyColor, base.textColor, base.bandColor];
+  const { items } = readProject(project, colors).design;
+  assert.equal(items[0].relief.cell, traced.relief.cell);
+});

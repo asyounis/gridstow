@@ -23,7 +23,10 @@ function readSize(size) {
   if (units !== undefined && !(Number.isFinite(units) && units >= 0)) damaged();
   return { size: { cells: [...cells], ...(units == null ? {} : { units }) } };
 }
-const clock = (n) => Number.isFinite(n) && n >= 0;
+// The latest time a Date can hold. Anything later could never be replaced by a
+// newer change.
+const latest = 8.64e15;
+const clock = (n) => Number.isFinite(n) && n >= 0 && n < latest;
 
 function readEntry(data, colors) {
   const { id, modified, deleted } = data ?? {};

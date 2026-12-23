@@ -544,3 +544,14 @@ test("cards of baseplates leave out the height", () => {
     "7 × 12 cells · IKEA",
   );
 });
+
+test("a numbered name still fits in a save file", () => {
+  const long = "x".repeat(80);
+  assert.equal(freeName(long, [{ name: long }]), "x".repeat(78) + " 2");
+  const taken = [long, ...Array.from({ length: 9 }, (_, i) => i + 2)].map(
+    (n) => ({
+      name: n === long ? long : "x".repeat(80 - ` ${n}`.length) + " " + n,
+    }),
+  );
+  assert.equal(freeName(long, taken), "x".repeat(77) + " 11");
+});

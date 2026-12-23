@@ -1,6 +1,7 @@
 // Keeps the user's own parts in this browser, and in one Google Drive file once
 // they ask for it. It has its own database, so a tab still running an older
 // version of the app can't block it from opening.
+import { database } from "../database.js";
 import * as drive from "../drive.js";
 import { pla } from "../colors.js";
 import {
@@ -15,19 +16,9 @@ import {
 } from "./saved.js";
 
 const colors = Object.values(pla);
-let database;
+const openDatabase = database("gridstow-library", "parts");
 async function transaction(mode, work) {
-  database ??= new Promise((resolve, reject) => {
-    const open = indexedDB.open("gridstow-library", 1);
-    open.onupgradeneeded = () =>
-      open.result.createObjectStore("parts", { keyPath: "id" });
-    open.onsuccess = () => resolve(open.result);
-    open.onerror = () => reject(open.error);
-  }).catch(() => {
-    database = undefined;
-    throw Error("Local storage unavailable. Check browser permissions.");
-  });
-  const db = await database;
+  const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction("parts", mode);
     const result = work(tx.objectStore("parts"));

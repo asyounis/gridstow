@@ -131,24 +131,29 @@ function fill(values, cols, rows) {
 
 // Thinnest upright feature left standing on the pocket floor.
 const thinnest = 2;
+// Work for one map, as nodes times the disc around each. Real objects stay far
+// below this. A crafted file with tiny cells would run until the page gives up.
+const maxWork = 5e10;
 export function pocketFloor(relief, gap) {
   const { cell } = relief,
     pad = Math.ceil(gap / cell) + 2;
-  const source = unpack(relief);
   const cols = relief.cols + 2 * pad,
     rows = relief.rows + 2 * pad;
+  // Samples miss an object's edge by up to one cell, and interpolation reaches
+  // another 1.42. Never let the floor rise into the object, even without clearance.
+  const radius = Math.max(gap / cell + 1, 2.42),
+    post = thinnest / 2 / cell;
+  if (cols * rows * Math.max(radius, post) ** 2 > maxWork)
+    throw Error("This object's contour is too detailed. Import it again.");
+  const source = unpack(relief);
   let floor = new Float32Array(cols * rows).fill(Infinity);
   for (let j = 0; j < relief.rows; j++)
     floor.set(
       source.subarray(j * relief.cols, (j + 1) * relief.cols),
       (j + pad) * cols + pad,
     );
-  // Samples miss an object's edge by up to one cell, and interpolation reaches
-  // another 1.42. Never let the floor rise into the object, even without clearance.
-  const radius = Math.max(gap / cell + 1, 2.42);
   floor = filter(floor, cols, rows, radius, 1);
   fill(floor, cols, rows);
-  const post = thinnest / 2 / cell;
   if (post >= 1) {
     floor = filter(floor, cols, rows, post, 1);
     floor = filter(floor, cols, rows, post, -1);
