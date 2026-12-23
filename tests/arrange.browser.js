@@ -313,6 +313,44 @@ try {
   await click("#arrangeTop");
   await page.mouse.click(195, 700);
   await shot("phone");
+
+  // Half sizes, from the box editor to half-cell steps in a layout.
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await click(`.partButton:has-text("Plain")`);
+  await box("Narrow", 2, 1, 3, false);
+  assert.equal(await page.getAttribute("#box-width", "step"), "1");
+  await page.check("#halfCells");
+  assert(await page.isVisible("#halfNote"));
+  await click('[aria-label="Decrease Width (X)"]');
+  assert.equal(await page.inputValue("#box-width"), "1.5");
+  await page.waitForSelector('#footprint:has-text("62.5")');
+  await shot("half-box");
+  await page.uncheck("#halfCells");
+  assert.equal(await page.inputValue("#box-width"), "2");
+  await page.check("#halfCells");
+  await page.fill("#box-width", "1.5");
+  // A new part starts with whole cells again.
+  await box("Whole", 1, 1, 3, false);
+  assert(!(await page.isChecked("#halfCells")));
+  await click("#newArrangement");
+  await click('#plateCards button:has-text("Baseplate 1")');
+  await add("Narrow");
+  await status("Placed on the baseplate");
+  await page.keyboard.press("ArrowRight");
+  await status("Column 1.5, row 1");
+  await click("#arrangeTop");
+  const last = async () => (await saveFile()).project.arrangements.at(-1).items;
+  await dragTo([1.2, 0.5], [2.7, 1.5], "half-drag");
+  assert.deepEqual(
+    (await last()).map((i) => [i.x, i.y]),
+    [[2, 1]],
+  );
+  // Whole feet keep to whole cells.
+  await add("Whole");
+  await dragTo([0.5, 0.5], [1.1, 2.6]);
+  const { x, y } = (await last()).at(-1);
+  assert.deepEqual([x, y], [1, 2]);
+  await shot("half-layout");
   assert.deepEqual(errors, []);
   console.log("Arranging, stacking checks, layers and saving passed.");
 } finally {
