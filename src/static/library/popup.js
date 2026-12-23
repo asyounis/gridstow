@@ -21,6 +21,8 @@ const open = new Set();
 let choose,
   own = [],
   readyMade,
+  finish,
+  added = 0,
   list,
   boxes = [],
   sections = [],
@@ -37,22 +39,20 @@ function element(tag, className, text = "") {
 
 // Cards are made once per list. Searching only hides and shows them.
 const cards = new Map();
-const toggles = { stackable: "Stacking lip", scoop: "Scooped front" };
+const toggles = { stackable: "Stackable", scoop: "Scooped front" };
 function makeCard(item) {
   const li = document.createElement("li");
   const button = element("button", "add");
   const img = new Image();
   const name = element("span", "", item.name);
   const info = element("small", "");
-  const card = { li, img, name, info, part: null, picks: [] };
+  const badge = element("strong", "added");
+  const card = { li, img, name, info, badge, part: null, picks: [], added: 0 };
   img.alt = "";
   name.append(info);
   button.type = "button";
-  button.append(img, name);
-  button.onclick = () => {
-    dialog.close();
-    choose(card.part);
-  };
+  button.append(img, name, badge);
+  button.onclick = () => add(card);
   li.append(button);
   const { cells, ...others } = item.options ?? {};
   const change = (id, value) =>
@@ -96,6 +96,25 @@ function makeCard(item) {
   if (item.category === mine) li.append(cardTools(item));
   cards.set(item, card);
   return li;
+}
+// The library stays open, so that several parts can be added in a row.
+function add(card) {
+  choose(card.part);
+  card.added++;
+  added++;
+  card.badge.textContent = "Added" + (card.added > 1 ? " × " + card.added : "");
+  // Clear it first, so that adding the same part twice is announced twice.
+  $("libraryAdded").textContent = "";
+  requestAnimationFrame(() => {
+    $("libraryAdded").textContent =
+      "Added " +
+      card.part.name +
+      ". " +
+      (added === 1 ? "1 part" : added + " parts") +
+      " so far.";
+  });
+  // Drawing the project's part list stopped the pictures still to come.
+  for (const other of cards.values()) watchThumbnail(other.img, other.part);
 }
 // Put one version of a part on its card. That is also the one it adds.
 function showPart(card, part) {
@@ -321,17 +340,26 @@ $("librarySearch").oninput = () => {
   place = {};
   refresh();
 };
-$("closePartLibrary").onclick = () => dialog.close();
+$("closePartLibrary").onclick = $("libraryDone").onclick = () => dialog.close();
+dialog.onclose = () => added && finish();
 
-// Let the user pick a part, then hand its design to `add`.
-export function openLibrary(add) {
-  choose = add;
+// Hand each part that the user picks to `choice`. Call `done` after the library
+// closes, if there were any.
+export function openLibrary(choice, done) {
+  choose = choice;
+  finish = done;
+  added = 0;
+  $("libraryAdded").textContent = "";
   show(itemsFor(current.pitch));
   place = {};
   $("librarySearch").value = "";
   clearFilters();
   // The project list resets the shared thumbnail queue, so watch again.
-  for (const [item, card] of cards) showPart(card, item);
+  for (const [item, card] of cards) {
+    card.added = 0;
+    card.badge.textContent = "";
+    showPart(card, item);
+  }
   refresh();
   dialog.showModal();
   $("librarySearch").focus();

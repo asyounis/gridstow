@@ -107,6 +107,7 @@ try {
   await page.click("#addFromLibrary");
   await page.fill("#librarySearch", "m3 bolt");
   await page.locator(".libraryCards li:visible button").first().click();
+  await page.click("#libraryDone");
   assert.equal(await page.inputValue("#box-height"), "5");
   assert(await page.isChecked("#boxMagnets-on"));
   await part("Box 1");
@@ -173,6 +174,7 @@ try {
   await page.click("#addFromLibrary");
   await page.fill("#librarySearch", "AA battery");
   await page.locator(".libraryCards li:visible button").first().click();
+  await page.click("#libraryDone");
   await page.waitForSelector("#next:enabled");
   assert.match(await page.textContent("#footprint"), /(49|99|149)\.5 mm/);
   assert.equal(await page.textContent("#cutView"), "Edit tray");

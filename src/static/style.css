@@ -1627,7 +1627,15 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 .libraryCards .picks input { appearance:auto; flex:none; width:15px; height:15px; margin:0; accent-color:var(--red); }
 .libraryCards img { width:100%; height:104px; object-fit:contain; }
 .libraryCards small { display:block; margin-top:3px; font:400 12px/1.45 Inter,sans-serif; color:var(--muted); }
-#partLibrary #libraryNote { margin-top:12px; font-size:13px; color:var(--muted); }
+#libraryFoot { display:flex; align-items:center; gap:16px; margin-top:12px; }
+#libraryFoot p { flex:1; margin:0; font-size:13px; color:var(--muted); }
+#partLibrary #libraryAdded { font-weight:600; color:var(--ink); }
+#libraryAdded:empty, #libraryNote:has(+ #libraryAdded:not(:empty)) { display:none; }
+#libraryDone { flex:none; width:auto; padding:10px 22px; border-radius:9px; color:white; background:var(--red); }
+#libraryDone:hover { background:var(--ink); }
+.libraryCards .add { position:relative; }
+.libraryCards .added { position:absolute; top:8px; right:8px; padding:3px 8px; border-radius:20px; color:white; background:var(--red); font-size:12px; }
+.libraryCards .added:empty { display:none; }
 @media(max-width:700px) {
   #partLibrary { padding:18px; }
   #libraryBody { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px; }

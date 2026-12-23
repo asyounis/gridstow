@@ -725,12 +725,14 @@ export function projects(snapshot, restore) {
     $(id).onclick = () => select(active.project.parts.length, { type });
   $("addFromLibrary").onclick = () =>
     // Library parts are ready to print, so show them in 3D first.
-    openLibrary(({ type, name, design, unit, print }) =>
-      select(
-        active.project.parts.length,
-        { type, name, design, unit, print },
-        true,
-      ),
+    openLibrary(
+      ({ type, name, design, unit, print }) =>
+        select(
+          active.project.parts.length,
+          { type, name, design, unit, print },
+          true,
+        ),
+      focusCurrent,
     );
   $("openFitTest").onclick = openFitTest;
   $("closePart").onclick = () => select(-1);

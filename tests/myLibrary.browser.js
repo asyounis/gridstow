@@ -149,6 +149,7 @@ try {
   if (process.env.SHOTS)
     await page.screenshot({ path: process.env.SHOTS + "/library.png" });
   await cards.locator(".add").click();
+  await page.click("#libraryDone");
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.textContent("#partName"), "Box 1");
   assert.equal(await page.inputValue("#box-width"), "5");
@@ -238,6 +239,7 @@ try {
   const add = async (name) => {
     await one.library();
     await page.click(`#libraryResults .add:visible:has-text("${name}")`);
+    await page.click("#libraryDone");
     await page.waitForSelector("#next:enabled");
     assert.equal(await page.textContent("#partName"), name);
   };
@@ -249,6 +251,7 @@ try {
   await page.click("#addFromLibrary");
   await page.fill("#librarySearch", "CR2032");
   await page.locator("#libraryResults .add:visible").first().click();
+  await page.click("#libraryDone");
   await page.waitForSelector("#next:enabled");
   const coins = await page.textContent("#partName");
   await page.click("#savePart");
