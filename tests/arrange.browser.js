@@ -29,7 +29,8 @@ try {
     page.screenshot({ path: "output/browser/arrange-" + name + ".png" });
   await mkdir("output/browser", { recursive: true });
   async function box(name, width, depth, height, lip) {
-    await click("#chooseBox");
+    await click("#closePart");
+    await click("#cardBox");
     await page.fill("#box-width", String(width));
     await page.fill("#box-depth", String(depth));
     await page.fill("#box-height", String(height));
@@ -60,7 +61,8 @@ try {
   await box("Lipped", 2, 2, 3, true);
   await box("Half", 2, 1, 3, false);
   await box("Plain", 1, 1, 6, false);
-  await click("#chooseCutout");
+  await click("#closePart");
+  await click("#cardCutout");
 
   await click('#arrangements button:text("Drawer 1")');
   await click('#plateCards button:has-text("Baseplate 1")');

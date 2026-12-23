@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 import { readFileSync } from "node:fs";
@@ -109,7 +110,8 @@ try {
   assert.equal(await page.textContent("#partName"), "Top drawer");
   await click("#next");
   await page.fill("#bedX", "222");
-  await click("#choosePlate");
+  await click("#closePart");
+  await click("#cardPlate");
   assert.equal(await page.inputValue("#size0"), "5");
   await page.fill("#size0", "7");
   await click("#closePart");
@@ -178,6 +180,29 @@ try {
   await page.waitForFunction(
     () => document.querySelectorAll(".projectRow").length === 1,
   );
+  // The list saves the same file as the sidebar, under a name still being typed.
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Bench");
+  const [listed] = await Promise.all([
+    page.waitForEvent("download"),
+    click('.projectRow button:text("Save to file")'),
+  ]);
+  assert.equal(listed.suggestedFilename(), "Bench.gridstow");
+  const contents = async (d) => JSON.parse(await readFile(await d.path()));
+  assert.deepEqual(await contents(listed), {
+    ...(await contents(backup)),
+    name: "Bench",
+  });
+  await rename('.projectRow button:text("Rename")', "Drawer");
+  await page.setInputFiles("#projectFile", {
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("hello"),
+  });
+  await page.waitForSelector(
+    '#projectStatus:text("That isn\'t a Grid Stow save file")',
+  );
+  assert.equal(await page.locator(".projectRow").count(), 1);
   await click(".openProject");
   await page.waitForSelector("#workspace");
   assert.equal(await page.textContent("#projectTitle"), "Drawer");
@@ -226,7 +251,7 @@ try {
   await page.waitForSelector('.badge:text("Local")');
   assert(!file);
   await create("Drive only", "drive");
-  await click("#chooseBox");
+  await click("#cardBox");
   await saved();
   assert.equal(project.parts[0].type, "Box");
   file.version = "99";
@@ -302,9 +327,10 @@ try {
   await page.selectOption("#objects", "1");
   assert.equal(await page.inputValue("#cutWidth"), "24");
   // Download several parts at once, choosing them in the popup.
-  await click("#chooseBox");
-  await click("#choosePlate");
-  await click("#chooseCutout");
+  for (const card of ["#cardBox", "#cardPlate", "#cardCutout"]) {
+    await click("#closePart");
+    await click(card);
+  }
   await click("#downloadModels");
   assert.equal(await page.locator("#modelList input:checked").count(), 3);
   assert(await page.isDisabled("#modelList label:last-child input"));

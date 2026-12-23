@@ -7,7 +7,7 @@
 The **Projects** page lists designs stored in this browser and, when connected, in **My Drive / Gridstow**. Choose **Connect Google Drive** if available. Reconnect after reloading or on another device. **Refresh** updates the list. Disconnecting leaves your files in Drive.
 
 1. Choose **New project**, enter a name and pick **Local** or **Google Drive**. Connect Drive first to enable that destination. Select an existing project by its name, or choose **Rename** beside it to edit the name in the list.
-2. Choose **Baseplate**, **Box** or **Cutout** from the large cards or the sidebar to add a new part. Select a saved part by name or 3D thumbnail to edit it. Empty cutouts display the cutout icon until you import an outline. On smaller screens the list sits above the editor.
+2. Choose **Baseplate**, **Box** or **Cutout** from the large cards to add a new part. If a part is open, choose **Close part** first to bring the cards back. Select a saved part by name or 3D thumbnail to edit it. Empty cutouts display the cutout icon until you import an outline. On smaller screens the list sits above the editor.
 3. Click the part name at the top of the Design panel to edit it in place. Press Enter or click elsewhere to save, or Escape to cancel. The project name in the sidebar works the same way. The controls below the selected part also let you rename, duplicate or delete it. **Close part** returns to the three large cards without leaving the project. **Reset** restores the current part’s defaults. Each part has independent design and printer settings.
 4. Changes autosave to the selected location. Wait for **Saved** before closing the tab. Use **← Projects** to return to the list. If an upload fails, retry or choose **Save local copy** to keep your edits before reconnecting. If another device edited the file, the local copy preserves your version separately.
 
@@ -15,7 +15,7 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 
 **Download models** in the sidebar exports several parts for your slicer at once. Tick the parts you want, choose **3MF** or **STL**, then download. Each part uses its own print setup, including the bed size and any baseplate split. Files are named after their parts and arrive in one ZIP, or as a single file when there is only one. A part that cannot be generated is marked with the reason, and the rest still download.
 
-**Download** in the sidebar saves the entire editable project as a `.gridstow` file. **Import file** opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
+**Save to file**, in the sidebar and beside each project in the list, saves the entire editable project as a `.gridstow` file. **Open file** on the Projects page opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
 
 ## Baseplates
 

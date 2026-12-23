@@ -88,17 +88,14 @@ try {
         await page.reload();
         await page.click(".openProject");
         await page.waitForSelector(".choices");
-        await page
+        const part = page
           .locator(".partButton")
           .filter({ hasText: type })
-          .last()
-          .locator('img[src^="data:image/png"]')
-          .waitFor();
-        await page
-          .locator(".partButton")
-          .filter({ hasText: type })
-          .last()
-          .click();
+          .last();
+        // Thumbnails are only drawn for rows that are in view.
+        await part.scrollIntoViewIfNeeded();
+        await part.locator('img[src^="data:image/png"]').waitFor();
+        await part.click();
       }
       await reopen("Baseplate");
       assert.equal(await page.inputValue("#size1"), "5");

@@ -32,7 +32,7 @@
         <p id="startupError" role="alert" hidden>Grid Stow couldn't start. <span></span> <a href="./">Reload Grid Stow</a></p>
         <div class="bar">
           <h1>Projects</h1>
-          <button id="importProject">Import file</button>
+          <button id="importProject">Open file</button>
           <input id="projectFile" type="file" accept=".gridstow" hidden />
           <button id="newProject" class="primary">+ New project</button>
         </div>
@@ -54,7 +54,7 @@
           <p>Keep baseplates, boxes and cutouts together in one place.</p>
           <button class="primary" id="firstProject">+ New project</button>
         </div>
-        <p class="storageNote">Local projects live in this browser. Download a backup before clearing site data.</p>
+        <p class="storageNote">Local projects live in this browser. Use Save to file to keep a backup before clearing site data.</p>
       </div>
       <div class="home-credits">
         <span>Designed by <a href="https://asyounis.github.io/" target="_blank" rel="noopener">Ali Younis</a></span>
@@ -68,13 +68,7 @@
         <small id="locationName"></small>
         <div class="bar">
           <button id="renameProject">Rename</button>
-          <button id="downloadProject">Download</button>
-        </div>
-        <h2>Add a part</h2>
-        <div id="addParts">
-          <button id="choosePlate"><img src="brand/part_baseplate.png" alt="" />Baseplate</button>
-          <button id="chooseBox"><img src="brand/part_box.png" alt="" />Box</button>
-          <button id="chooseCutout"><img src="brand/part_cutout.png" alt="" />Cutout</button>
+          <button id="downloadProject">Save to file</button>
         </div>
         <h2>Drawer arrangements</h2>
         <div id="arrangements"></div>
@@ -135,7 +129,7 @@
             <section>
               <h2>Printed parts <small>Click or drag</small></h2>
               <div id="arrangeParts"></div>
-              <p id="noParts">Add a box or cutout to this project to place it here.</p>
+              <p id="noParts">Close this arrangement and add a box or cutout to place it here.</p>
             </section>
             <section>
               <h2>Fit check <small id="checksSummary" role="status"></small></h2>
@@ -768,7 +762,7 @@
     <dialog>
       <h2>How to use</h2>
       <p>
-        Create or open a project. Choose a part type to add a design, or select a saved part to edit it. Use <b>Close part</b> to return to the three large cards. Edits autosave to the project’s chosen location.
+        Create or open a project. Choose one of the three large cards to add a part, or select a saved part to edit it. Use <b>Close part</b> to return to the cards and add another. Edits autosave to the project’s chosen location.
       </p>
       <p>
         <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter

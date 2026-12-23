@@ -5,6 +5,7 @@ import { job } from "./api.js";
 import { baseplate, pitch } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
+import { partIcon } from "./partCards.js";
 import { watchThumbnail } from "./thumbnails.js";
 import {
   boxSpec,
@@ -24,11 +25,6 @@ const maxItems = 500;
 // Feet rest on the ledge inside the plate, slightly above its underside.
 const seat = 0.35;
 const lipHeight = 3.8;
-const fallbacks = {
-  Baseplate: "choosePlate",
-  Box: "chooseBox",
-  Cutout: "chooseCutout",
-};
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
 function element(tag, text, className) {
@@ -41,7 +37,7 @@ function thumbnail(part) {
   const img = new Image();
   img.alt = "";
   img.draggable = false;
-  img.dataset.fallback = $(fallbacks[part.type]).querySelector("img").src;
+  img.dataset.fallback = partIcon(part.type);
   watchThumbnail(img, part);
   return img;
 }
