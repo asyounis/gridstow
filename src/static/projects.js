@@ -10,6 +10,7 @@ import { pickModels } from "./modelPicker.js";
 import { pla } from "./filaments.js";
 import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
+import { partCards, partIcon } from "./partCards.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -376,9 +377,7 @@ export function projects(snapshot, restore) {
         button.className = "partButton";
         const img = new Image();
         img.alt = "";
-        img.dataset.fallback = $(
-          part.type === "Baseplate" ? "choosePlate" : "choose" + part.type,
-        ).querySelector("img").src;
+        img.dataset.fallback = partIcon(part.type);
         watchThumbnail(img, part);
         const label = element("span", part.name);
         label.append(element("small", part.type));
@@ -566,13 +565,8 @@ export function projects(snapshot, restore) {
       $("workspace").inert = false;
     }
   };
-  for (const [id, type] of Object.entries({
-    choosePlate: "Baseplate",
-    chooseBox: "Box",
-    chooseCutout: "Cutout",
-  }))
-    $(id).onclick = $(id.replace("choose", "card")).onclick = () =>
-      select(active.project.parts.length, type);
+  for (const [type, id] of Object.entries(partCards))
+    $(id).onclick = () => select(active.project.parts.length, type);
   $("closePart").onclick = () => select(-1);
   $("projectTitle").onclick = $("renameProject").onclick = () => {
     const { project } = active;

@@ -1342,10 +1342,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #rail .bar { gap:4px; margin-top:8px; }
 #rail .bar button { background:transparent; padding:4px; font-size:12px; }
 #rail button:hover { color:var(--red); }
-#addParts, #parts { display:grid; gap:6px; }
-#addParts button, #parts .partButton { justify-content:flex-start; padding:8px 12px; gap:10px; }
-#addParts img { width:38px; height:29px; object-fit:contain; }
-#addParts button::after { content:"+"; margin-left:auto; color:var(--red); font-size:18px; }
+#parts { display:grid; gap:6px; }
+#parts .partButton { justify-content:flex-start; padding:8px 12px; gap:10px; }
 #parts .partButton { display:block; text-align:left; overflow-wrap:anywhere; min-width:0; border:1px solid transparent; }
 #parts .partButton[aria-pressed=true] { background:white; border-color:var(--red); }
 #saveError { margin-top:16px; }
@@ -1382,8 +1380,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #projectTitle, #rail .bar { display:inline-flex; margin:0 6px 0 0; max-width:100%; }
   #projectTitle { width:auto; margin-left:-6px; }
   #rail > .nameInput { display:inline-block; min-width:140px; margin:0 6px 0 -6px; vertical-align:middle; }
-  #addParts,#parts { display:flex; overflow:auto; }
-  #addParts button,#parts .partButton { flex:none; max-width:220px; }
+  #parts { display:flex; overflow:auto; }
+  #parts .partButton { flex:none; max-width:220px; }
   #parts { max-height:170px; }
 }
 @media(max-width:840px) {
@@ -1396,8 +1394,6 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   .projectRow { gap:8px; padding:12px; }
   #dashboard .openProject, .projectRow .nameInput { flex-basis:140px; }
   #driveInfo { width:100%; }
-  #addParts button { padding:8px; gap:4px; font-size:13px; }
-  #addParts img { display:none; }
   #rail { padding:10px; }
   #saveState { font-size:11px; }
   header:has(#projects:not([hidden])) .logo { display:none; }
