@@ -520,13 +520,16 @@ test("drawer baseplates fit inside their drawers on every grid", () => {
       const [left, right] = list;
       assert.equal(list.length, 2);
       assert(Math.abs(left.right) < 0.01 && Math.abs(right.left) < 0.01);
-      const cells = Math.floor((drawer.inside[0] - 1) / pitch);
+      const cells = Math.floor(
+        (drawer.inside[0] - (drawer.rounded ? 6 : 1)) / pitch,
+      );
       assert.equal(left.width + right.width, cells);
     }
   }
-  const [alex] = plates(drawers[0], 42);
-  assert.deepEqual([alex.width, alex.depth], [7, 12]);
-  assert.deepEqual([alex.widthMM, alex.depthMM], [294, 521]);
+  // Sizes in whole centimeters may be 5 mm too large.
+  const helmer = drawers.find(({ name }) => name.includes("HELMER"));
+  const [plate] = plates(helmer, 42);
+  assert.deepEqual([plate.widthMM, plate.depthMM], [214, 364]);
   const half = items.filter((item) => item.design.halfCells);
   assert.deepEqual(
     half.map((item) => [item.name, ...item.cells]),

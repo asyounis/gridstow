@@ -2,32 +2,12 @@
 import { pla } from "../colors.js";
 import { cellsIn, fitPlate, standard } from "../engine/grid.js";
 
-// Baseplates for drawers whose inside size is published. `inside` is the clear
-// width and depth at the bottom of the drawer in millimeters, using the
-// smallest figure where sources differ. GUIDE.md links every source, under
-// Drawer baseplates. Leave out drawers without one.
+// Baseplates for drawers whose inside size the manufacturer or a retailer
+// publishes. `inside` is the clear width and depth at the bottom of the drawer
+// in millimeters. `rounded` marks sizes given in whole centimeters. GUIDE.md
+// links every source, under Drawer baseplates. Leave out drawers without one,
+// such as IKEA ALEX and KALLAX, where IKEA doesn't give the inside width.
 export const drawers = [
-  {
-    name: "IKEA ALEX 36 × 70 cm drawer",
-    group: "alex",
-    inside: [295, 522],
-    fits: "5-drawer unit, 58 cm deep",
-    // IKEA lists 52 cm of depth. Makers measured 295 × 522 to 297 × 525.
-  },
-  {
-    name: "IKEA ALEX 36 × 116 cm drawer",
-    group: "alex",
-    inside: [295, 422],
-    fits: "9-drawer unit, 48 cm deep",
-    // IKEA lists 42 cm of depth.
-  },
-  {
-    name: "IKEA ALEX 67 × 66 cm drawer",
-    group: "alex",
-    inside: [600, 422],
-    fits: "wide unit on castors, 48 cm deep",
-    // IKEA lists 42 cm of depth. Some of these drawers are 605 mm wide.
-  },
   ...[
     ["40 × 60", 280, 504],
     ["60 × 60", 480, 504],
@@ -41,30 +21,18 @@ export const drawers = [
     fits: "kitchen drawer",
   })),
   {
-    name: "IKEA HELMER 28 × 69 cm drawer",
-    group: "ikea",
-    inside: [231, 388],
-    fits: "69 cm tall unit",
-    // IKEA lists 39 cm of depth.
-  },
-  {
     name: "IKEA HELMER 28 × 65 cm drawer",
     group: "ikea",
     inside: [220, 370],
+    rounded: true,
     fits: "65 cm tall unit",
-  },
-  {
-    name: "IKEA KALLAX insert drawer",
-    group: "ikea",
-    inside: [273, 304],
-    fits: "33 × 33 cm insert with 2 drawers",
   },
   {
     name: "IKEA MALM 80 × 100 cm drawer",
     group: "ikea",
-    inside: [718, 428],
+    inside: [720, 430],
+    rounded: true,
     fits: "chest of 4 drawers",
-    // IKEA rounds this to 72 × 43 cm.
   },
   {
     name: "Milwaukee Packout 3-drawer tool box",
@@ -75,12 +43,14 @@ export const drawers = [
   },
 ];
 
-// A plate is this much smaller than the drawer, so that it drops in.
-const play = 1;
+// A plate is this much smaller than the drawer, so that it drops in. A size in
+// whole centimeters can be up to 5 mm too large.
+const play = ({ rounded }) => (rounded ? 6 : 1);
 
-function plate({ inside, fits }, side) {
+function plate(drawer, side) {
+  const { inside, fits } = drawer;
   return ({ pitch = standard } = {}) => {
-    let [width, depth] = inside.map((mm) => mm - play);
+    let [width, depth] = inside.map((mm) => mm - play(drawer));
     let alignX = 1;
     if (side) {
       // Split between two cells, so that the grid runs on across the seam.
@@ -138,7 +108,6 @@ export default {
   id: "furniture",
   name: "Drawer baseplates",
   groups: [
-    group("alex", "IKEA ALEX"),
     group("maximera", "IKEA MAXIMERA"),
     group("ikea", "Other IKEA"),
     group("milwaukee", "Milwaukee"),
