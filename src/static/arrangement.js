@@ -2,6 +2,8 @@
 // Items are stored bottom to top as { part, x, y, turn }. Each one lands on the
 // highest thing already beneath it, so layers and heights never go out of sync.
 import { lidOf } from "./engine/lid.js";
+import { notch, notchesOf } from "./engine/notch.js";
+import { pitchOf } from "./engine/plan.js";
 import { plateLayout } from "./baseplate.js";
 
 const tolerance = 0.1;
@@ -16,6 +18,44 @@ export const plateGrid = ({ design }) => ({
   ...plateLayout(design),
   magnets: !!design.magnets,
 });
+// Gaps that finger cutouts leave in the stacking lip, as [from, to] in cells.
+// Each wall runs clockwise seen from above, so turning a box only moves them.
+const clockwise = ["back", "right", "front", "left"];
+function lipGaps(box) {
+  let notches;
+  try {
+    notches = notchesOf(box);
+  } catch {
+    // The editor shows the problem.
+    return {};
+  }
+  const cell = pitchOf(box),
+    gaps = {};
+  for (const { side, at, width } of notches) {
+    const middle = {
+      back: at,
+      right: box.depth * cell - 0.5 - at,
+      front: box.width * cell - 0.5 - at,
+      left: at,
+    }[side];
+    const half = width / 2 + notch.flare;
+    (gaps[side] ??= []).push(
+      [middle - half, middle + half].map((mm) => (mm + 0.25) / cell),
+    );
+  }
+  return gaps;
+}
+// The gap in the lip of a placed part at a point on one of its sides, if any.
+function lipGap(p, side, x, y) {
+  const along = {
+    back: x - p.x,
+    right: y - p.y,
+    front: p.x + p.w - x,
+    left: p.y + p.d - y,
+  }[side];
+  const own = clockwise[(clockwise.indexOf(side) - p.item.turn + 4) % 4];
+  return p.spec.gaps?.[own]?.find(([a, b]) => along > a && along < b);
+}
 export function boxSpec(box) {
   const { width, depth, bodyMM, stackable, halfCells, magnets } = box;
   const lid = lidOf(box);
@@ -26,6 +66,9 @@ export function boxSpec(box) {
     lip: lid ? lid.type === "stack" : stackable,
     // A flat lid has nothing to hold the feet of a box.
     ...(lid && lid.type !== "stack" ? { covered: true } : {}),
+    ...(stackable && !lid && box.notchSides?.length
+      ? { gaps: lipGaps(box) }
+      : {}),
     foot: halfCells ? 0.5 : 1,
     magnets: !!magnets,
     // An open box holds feet only along its rim. A solid block has a flat top.
@@ -142,10 +185,16 @@ function land(item, specs, grid, surface) {
       points.push([x, y], [x + half, y], [x, y + half], [x + half, y + half]);
     for (const [name, [dx, dy]] of Object.entries(directions)) {
       if (covers(under, x + dx * half, y + dy * half)) continue;
-      p.held.add(name);
       const a = x + (dx > 0) * half,
         b = y + (dy > 0) * half;
-      points.push([a, b], [a + Math.abs(dy) * half, b + Math.abs(dx) * half]);
+      const ends = [
+        [a, b],
+        [a + Math.abs(dy) * half, b + Math.abs(dx) * half],
+      ];
+      // A finger cutout leaves nothing to rest on or lean against.
+      const [first, last] = ends.map((end) => lipGap(under, name, ...end));
+      if (!first || first !== last) p.held.add(name);
+      points.push(...ends.filter((_, i) => ![first, last][i]));
     }
   }
   p.below = [...below];

@@ -103,6 +103,35 @@ const boxes = {
     labelMode: "raised",
   },
   "a wide hinged lid": { lid: typed("hinged"), width: 6, bodyMM: 21 },
+  "finger cutouts all round": {
+    notchSides: ["front", "back", "left", "right"],
+    columns: 2,
+    scoop: true,
+  },
+  "finger cutouts and a stackable lid": {
+    notchSides: ["front", "back", "left", "right"],
+    stackable: true,
+    lid: stack,
+  },
+  "finger cutouts and a snap-on lid": {
+    notchSides: ["front", "back"],
+    notchWidth: 60,
+    lid: typed("snap"),
+  },
+  "finger cutouts and a snap-on lid in the lip": {
+    notchSides: ["front", "back"],
+    stackable: true,
+    lid: typed("snap"),
+  },
+  "finger cutouts and a hinged lid": {
+    notchSides: ["front", "left", "right"],
+    notchWidth: 60,
+    lid: typed("hinged"),
+  },
+  "finger cutouts and a latch": {
+    notchSides: ["left", "right"],
+    lid: typed("latch"),
+  },
   "diagonal dividers": { diagonal: true, slots: 4, angle: 30 },
   "a snap-on lid over diagonal dividers": {
     diagonal: true,

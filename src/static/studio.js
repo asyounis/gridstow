@@ -6,6 +6,7 @@ import { cutEditor, cutGeometry } from "./cutout.js";
 import {
   boxInputs,
   compartmentSize,
+  notchSize,
   editorGeometry,
   overall,
   previewHeight,
@@ -279,6 +280,9 @@ function updateBox() {
 
   $("cellSize").textContent = pitch + " mm per cell";
   $("compartmentSize").textContent = compartmentSize(box);
+  const notches = notchSize(box);
+  $("notchSize").textContent = notches.size;
+  $("notchNote").textContent = notches.note;
   $("boxError").textContent = "";
   $("next").disabled = $("steps").children[1].disabled = true;
   pending = setTimeout(async () => {
@@ -321,7 +325,8 @@ function update(editing) {
   syncMagnets();
   select("mode", +custom);
   $("plateHalves").checked = halfCells;
-  const room = custom && [left + right, back + front].some((mm) => mm >= pitch / 2);
+  const room =
+    custom && [left + right, back + front].some((mm) => mm >= pitch / 2);
   $("plateHalvesNote").hidden = !halfCells && !room;
   $("plateHalvesNote").textContent = halfCells
     ? "Half cells sit along the right and front. Only boxes with Half-cell sizes fit in them."
@@ -336,7 +341,9 @@ function update(editing) {
     input.labels[0].textContent =
       (i ? "Depth (Y)" : "Width (X)") + (custom ? " · " + unit() : "");
     if (editing !== input)
-      input.value = custom ? display(size[i]) : cellsIn(size[i], pitch, halfCells);
+      input.value = custom
+        ? display(size[i])
+        : cellsIn(size[i], pitch, halfCells);
     input.previousElementSibling.disabled = size[i] <= pitch;
     input.nextElementSibling.disabled =
       size[i] >= (custom ? longest(pitch) : +input.max * pitch);
@@ -366,14 +373,14 @@ $("plateHalves").onchange = () => {
   function setMM(mm, editing) {
     const { pitch } = project;
     const max = custom ? longest(pitch) : (halfCells ? 12.5 : 12) * pitch;
-    dimensions[i] =
-      Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
+    dimensions[i] = Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
     update(editing);
   }
   function commit(editing) {
     const n = input.valueAsNumber;
     if (!Number.isFinite(n)) return update();
-    setMM(custom ? n * units[unit()].scale : Math.round(n / unitCells()) * unitCells() * project.pitch, editing);
+    const cells = Math.round(n / unitCells()) * unitCells();
+    setMM(custom ? n * units[unit()].scale : cells * project.pitch, editing);
   }
   function step(direction) {
     const { step, scale } = units[unit()];
@@ -609,7 +616,11 @@ function restore(part, in3d) {
     );
     syncBox(unit);
   } else {
-    dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]));
+    dimensions.splice(
+      0,
+      2,
+      ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]),
+    );
     custom = design?.custom ?? false;
     halfCells = design?.halfCells ?? false;
     alignX = design?.alignX ?? 1;

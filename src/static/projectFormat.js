@@ -3,6 +3,7 @@ import { pictures } from "./engine/labelPictures.js";
 import { largest, longest, smallest } from "./engine/grid.js";
 import { pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
+import { notch } from "./engine/notch.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -64,6 +65,12 @@ export function readProject(data, colors) {
     if (m === null) return { magnets: null };
     return { magnets: readMagnets(m, check) };
   }
+  const notchSides = (list) => {
+    check(Array.isArray(list) && list.length <= 4);
+    return notch.sides.filter((side) =>
+      list.map((name) => choice(name, notch.sides)).includes(side),
+    );
+  };
   const lid = ({ type, gap }) => ({
     type: choice(type, Object.keys(lidTypes)),
     gap: number(gap, gaps.min, gaps.max),
@@ -151,6 +158,10 @@ export function readProject(data, colors) {
       slots: number(cell(d.slots ?? 3), 2),
       angle: number(d.angle ?? 45, 15, 75),
       lean: choice(d.lean ?? "right", ["left", "right"]),
+      // Boxes saved before finger cutouts existed have whole walls.
+      notchSides: notchSides(d.notchSides ?? []),
+      notchWidth: number(d.notchWidth ?? 25, notch.width.min, notch.width.max),
+      notchDepth: number(d.notchDepth ?? 20, notch.depth.min, notch.depth.max),
     });
     return project;
   }

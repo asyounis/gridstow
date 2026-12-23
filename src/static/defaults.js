@@ -25,6 +25,10 @@ export const defaultBox = {
   angle: 45,
   lean: "right",
   scoop: false,
+  // Walls with a finger cutout, one per compartment, and its size in mm.
+  notchSides: [],
+  notchWidth: 25,
+  notchDepth: 20,
   magnets: null,
   // Null, or { type, gap } for a box with a lid.
   lid: null,

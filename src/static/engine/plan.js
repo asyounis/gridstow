@@ -2,6 +2,7 @@ import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
 import { fitsHalf, magnetHole } from "./magnets.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
+import { notchesOf } from "./notch.js";
 
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
@@ -326,6 +327,7 @@ export function boxPlan(data) {
     rows,
     diagonal,
     scoop: !!c.scoop,
+    notches: notchesOf(c),
     magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
@@ -345,7 +347,7 @@ function withLid(plan, lid) {
     box:
       lid.seated && lid.type !== "snap"
         ? null
-        : { ...box, lid: undefined, magnets: null, colors: null },
+        : { ...box, lid: undefined, magnets: null, notches: [], colors: null },
     colors: box.colors && { ...box.colors, bandMM: 0 },
   };
   return {
