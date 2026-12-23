@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://asyounis.github.io/gridstow/">Open Grid Stow</a></strong> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="GUIDE.md">Printing guide</a> ·
   <a href="DEPLOYMENT.md">Self-hosting</a> ·
