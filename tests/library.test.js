@@ -251,7 +251,7 @@ test("long bins come with or without a finger cutout", () => {
   const { stackable, cells } = forks;
   assert.deepEqual(forks.design.notchSides, ["front"]);
   const plain = versionWith(forks, forks, "cutouts", false);
-  assert.equal(plain.design.notchSides, undefined);
+  assert.deepEqual(plain.design.notchSides, []);
   assert.deepEqual(
     [plain.stackable, plain.design.label, plain.cells],
     [stackable, "Forks", cells],
