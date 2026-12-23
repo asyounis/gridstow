@@ -1,3 +1,4 @@
+import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
 // Rebuild from known fields. Imported JSON must never supply markup to the SVG editor.
@@ -21,6 +22,10 @@ export function readProject(data, colors) {
   const point = (p) => {
     check(Array.isArray(p) && p.length === 2);
     return p.map((v) => number(v));
+  };
+  const holes = (n) => {
+    check(Number.isInteger(n));
+    return number(n, 1, 20);
   };
   const cell = (n) => {
     check(Number.isInteger(n));
@@ -117,7 +122,16 @@ export function readProject(data, colors) {
       ...(o.relief ? { relief: relief(o.relief) } : {}),
       ...(o.shape == null
         ? {}
-        : { shape: choice(o.shape, ["rectangle", "circle"]) }),
+        : { shape: choice(o.shape, Object.keys(shapes)) }),
+      ...(o.grid == null
+        ? {}
+        : {
+            grid: {
+              columns: holes(o.grid.columns),
+              rows: holes(o.grid.rows),
+              wall: number(o.grid.wall, 0.8, 50),
+            },
+          }),
       finger: choice(o.finger, ["off", "manual", "auto"]),
       ...Object.fromEntries(
         [

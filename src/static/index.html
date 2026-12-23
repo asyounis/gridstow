@@ -192,6 +192,7 @@
           <button id="reset"><i data-icon="reset"></i>Reset</button>
         </div>
         <section id="cutControls" hidden>
+          <button id="openGuide"><i data-icon="help"></i>How to make a cutout</button>
           <details id="cutObjects" open>
             <summary>Objects <small id="cutCount"></small></summary>
             <input
@@ -205,7 +206,10 @@
               <button id="upload">Upload image</button
               ><button data-stl-upload>Upload STL</button
               ><button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button>
+              ><button data-shape="circle">Add circle</button
+              ><button data-shape="hexagon">Add hexagon</button
+              ><button data-shape="slot">Add slot</button
+              ><button data-hole-grid>Add hole grid</button>
             </div>
             <fieldset id="cutArrange" hidden>
               <legend>Arrange</legend>
@@ -232,6 +236,9 @@
               </div>
               <button id="reorientCut" hidden>Change orientation</button>
               <label>Name<input id="cutName" maxlength="60" /></label>
+              <div class="pair" id="holeFields" hidden>
+                <label>Hole shape<select id="holeShape"></select></label>
+              </div>
               <div class="pair" id="cutNumbers"></div>
               <div class="pair" id="cutPosition"></div>
               <fieldset id="cutAlign">
@@ -741,7 +748,10 @@
             <p>Hard to photograph? Measure it and add a pocket by hand.</p>
             <div class="pair">
               <button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button>
+              ><button data-shape="circle">Add circle</button
+              ><button data-shape="hexagon">Add hexagon</button
+              ><button data-shape="slot">Add slot</button
+              ><button data-hole-grid>Add hole grid</button>
             </div>
             <p class="photoPrivacy">
               Photos and STL files stay on your device. Grid Stow detects outlines in your browser.
@@ -808,7 +818,8 @@
         <b>Cutout</b> · Photograph your tools spaced apart on blank paper.
         Set the paper size and check all four corners. Choose Auto arrange
         to fit the tools together. For parts that are hard to photograph, add
-        a rectangle or circle and enter its size. Upload an STL file for a pocket
+        a rectangle, circle, hexagon or slot and enter its size. Use a hole
+        grid for bits, sockets or batteries. Upload an STL file for a pocket
         whose floor follows the part. Select a tool to adjust depth, clearance
         and rotation. Finger offsets start at the tool’s center and follow
         it as it rotates. Use a straight-sided box without a shelf for an insert.
@@ -830,6 +841,90 @@
         are experimental. Check each piece and any keep-out areas in your slicer.
       </p>
       <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="cutGuide" aria-labelledby="guideTitle">
+      <div class="title">
+        <h1 id="guideTitle">How to make a cutout</h1>
+        <button id="closeGuide" aria-label="Close guide">×</button>
+      </div>
+      <ol id="guideList"></ol>
+      <div id="guideSteps" aria-live="polite">
+        <figure>
+          <img src="guide/1-photo.jpg" width="1200" height="900" loading="lazy" alt="A screwdriver, wrench, hex key, socket and pocket knife spaced apart on a sheet of white paper" />
+          <figcaption>
+            <h2>Take a photo</h2>
+            <p>Lay your tools apart on blank white paper over a darker surface. Shoot from directly above in soft light, with all four corners of the paper showing. Then choose <b>Upload image</b>.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/2-corners.jpg" width="1200" height="900" loading="lazy" alt="Calibrate photo window with a dot on each corner of the paper" />
+          <figcaption>
+            <h2>Match the paper</h2>
+            <p>Pick your paper size and drag any dot that missed its corner. This sets the scale. Choose <b>Import objects</b> and each tool becomes its own pocket.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/3-stl.jpg" width="1200" height="900" loading="lazy" alt="Orient the part window with a bolt lying on its side, partly sunk into the tray" />
+          <figcaption>
+            <h2>Or add an STL model</h2>
+            <p>Have a 3D model? Choose <b>Upload STL</b>. Click the face that should point down, or drag the rings. Set how deep the part sinks in, then choose <b>Add cutaway</b>.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/4-shape.jpg" width="1200" height="900" loading="lazy" alt="Side panel with the rectangle, circle, hexagon and slot buttons and the size of a new pocket outlined" />
+          <figcaption>
+            <h2>Or add a shape</h2>
+            <p>For simple parts, add a rectangle, circle, hexagon or slot and type the size you measured. Clearance is added for you. You can mix photos, models and shapes in one tray.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/5-grid.jpg" width="1200" height="900" loading="lazy" alt="Add hole grid and the hole shape, wall, columns and rows outlined, with a grid of round holes in the tray" />
+          <figcaption>
+            <h2>Or add a hole grid</h2>
+            <p>For a set of bits, sockets or batteries, choose <b>Add hole grid</b>. Pick the hole shape and size, then set the columns, rows and the wall between holes.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/6-pocket.jpg" width="1200" height="900" loading="lazy" alt="Depth, clearance and finger recess settings outlined for a selected wrench" />
+          <figcaption>
+            <h2>Set up each pocket</h2>
+            <p>Click a pocket to select it. Set its <b>Depth</b>, and raise <b>Clearance</b> for a looser fit. <b>Finger recesses</b> make room to grip the tool.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/7-arrange.jpg" width="1200" height="900" loading="lazy" alt="Tool outlines packed into a tray, with the Auto arrange button outlined" />
+          <figcaption>
+            <h2>Arrange the tray</h2>
+            <p>Drag pockets into place and turn them with the round handle, or let <b>Auto arrange</b> pack them into the smallest tray. Red outlines are too close together.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/8-labels.jpg" width="1200" height="900" loading="lazy" alt="A label on the tray with its text and style settings outlined" />
+          <figcaption>
+            <h2>Add labels</h2>
+            <p>Choose <b>Add label</b> and type the text. Drag it on the tray to move it, or drag its corner to resize it. Pick flush, engraved or extruded lettering.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/9-tray.jpg" width="1200" height="900" loading="lazy" alt="Output, height and stacking lip settings outlined" />
+          <figcaption>
+            <h2>Choose the tray</h2>
+            <p>A <b>Solid block</b> sits on a baseplate. A <b>Removable insert</b> drops into a box. Height follows the deepest pocket unless you turn <b>Automatic height</b> off.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="guide/10-preview.jpg" width="1200" height="900" loading="lazy" alt="3D preview of a turquoise tray with tool-shaped pockets and a label" />
+          <figcaption>
+            <h2>Preview and print</h2>
+            <p>Choose <b>Preview in 3D</b> to check the tray, then <b>Print setup</b> to download it. Print the flat test sheet first to check the fit with little filament.</p>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="bar">
+        <span id="guideCount"></span>
+        <button id="guideBack">Back</button>
+        <button id="guideNext" class="primary" autofocus>Next</button>
+      </div>
     </dialog>
     <dialog id="formatPicker" aria-labelledby="formatTitle">
       <h2 id="formatTitle">Choose a file format</h2>

@@ -11,6 +11,7 @@ import {
   defaultBox,
 } from "./box.js";
 import { setupPrint } from "./print.js";
+import { pictureGuide } from "./guide.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { baseplate, layout, pitch } from "./baseplate.js";
@@ -34,6 +35,7 @@ document
       (i.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i.dataset.icon]}"/></svg>`),
   );
 $("help").onclick = () => document.querySelector("dialog").showModal();
+pictureGuide();
 
 const viewer = $("viewer"),
   scene = new T.Scene();
