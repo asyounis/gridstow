@@ -2,16 +2,13 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cellText, drawerText, focusOn } from "./access.js";
-import { job } from "./api.js";
 import { baseplate, pitch } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 import { partIcon } from "./partCards.js";
 import { watchThumbnail } from "./thumbnails.js";
 import {
-  boxSpec,
   carried,
-  cutSpec,
   findSpot,
   footprint,
   moveTo,
@@ -20,11 +17,10 @@ import {
   rotate,
   settle,
 } from "./arrangement.js";
+import { block, measure, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
 const maxItems = 500;
-// Feet rest on the ledge inside the plate, slightly above its underside.
-const seat = 0.35;
 const lipHeight = 3.8;
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
@@ -117,13 +113,13 @@ export function arranger(changed, addPlate, openPart) {
     specs,
     placed = [],
     active = 1,
+    hideAbove = false,
     selected,
     drag,
     history = [],
     token = 0;
   // Meshes are shared by every copy of a part and rebuilt once it is edited.
   const models = new Map();
-  const cutSpecs = new WeakMap();
   const group = new T.Group();
   const plateMesh = new T.Mesh(
     undefined,
@@ -142,25 +138,7 @@ export function arranger(changed, addPlate, openPart) {
     const result = new Map();
     for (const part of parts) {
       if (part.type === "Baseplate") continue;
-      let spec;
-      if (part.type === "Box") spec = boxSpec(part.design);
-      else {
-        spec = cutSpecs.get(part);
-        if (!spec) {
-          const { design } = part;
-          try {
-            spec = cutSpec(
-              design,
-              design.items.length &&
-                (await job("layout", { cutout: design, pack: false })),
-            );
-            cutSpecs.set(part, spec);
-          } catch {
-            // Try again next time, since the user may have cancelled the job.
-            spec = { ...cutSpec(design), error: "could not be measured" };
-          }
-        }
-      }
+      const spec = await measure(part);
       result.set(part.id, { ...spec, name: part.name });
     }
     return result;
@@ -207,15 +185,13 @@ export function arranger(changed, addPlate, openPart) {
   function draw(list = placed, moving = new Set()) {
     clear();
     const limit = Math.max(active, ...[...moving].map((p) => p.layer));
-    const [left, back] = corner();
     for (const p of list) {
-      if (p.layer > limit && !moving.has(p)) continue;
+      const above = p.layer > limit && !moving.has(p);
+      if (above && hideAbove) continue;
       const { spec, item } = p;
       const geo = models.get(item.part)?.geo;
-      const [w, d] = [spec.width, spec.depth].map((n) => n * pitch - 0.5);
       const mesh = new T.Mesh(
-        geo ??
-          new T.BoxGeometry(w, spec.height, d).translate(0, spec.height / 2, 0),
+        geo ?? block(spec),
         new T.MeshStandardMaterial({
           color: geo ? 0xffffff : partOf(item.part).design.bodyColor,
           vertexColors: !!geo,
@@ -224,11 +200,7 @@ export function arranger(changed, addPlate, openPart) {
         }),
       );
       mesh.userData = { item, shared: !!geo };
-      mesh.position.set(
-        left + (p.x + p.w / 2) * pitch,
-        p.z + seat,
-        back + (p.y + p.d / 2) * pitch,
-      );
+      mesh.position.set(...place(grid, p));
       mesh.rotation.y = (-item.turn * Math.PI) / 2;
       const held = moving.has(p);
       // Solid red and green read clearly whatever filament color a part has.
@@ -238,6 +210,17 @@ export function arranger(changed, addPlate, openPart) {
       } else if (item === selected) mesh.material.emissive.set(0x292929);
       if (held)
         Object.assign(mesh.material, { transparent: true, opacity: 0.8 });
+      if (above) {
+        // Show what sits higher as grey glass that clicks pass through.
+        mesh.material.vertexColors = false;
+        mesh.material.color.set(0x77736d);
+        Object.assign(mesh.material, {
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+        });
+      }
+      mesh.userData.above = above;
       group.add(mesh);
       // Outline every part so neighbors of the same color stay distinct.
       const marked = held || item === selected;
@@ -433,7 +416,7 @@ export function arranger(changed, addPlate, openPart) {
   }
   function full() {
     if (arrangement.items.length < maxItems) return false;
-    say("Use up to " + maxItems + " parts in one arrangement.", true);
+    say("Use up to " + maxItems + " parts in one layout.", true);
     return true;
   }
   function add(id, turn) {
@@ -566,7 +549,9 @@ export function arranger(changed, addPlate, openPart) {
       stage.focus({ preventScroll: true });
       const [hit] = view
         .aim(e)
-        .intersectObjects(group.children.filter((c) => c.isMesh));
+        .intersectObjects(
+          group.children.filter((c) => c.isMesh && !c.userData.above),
+        );
       selected = hit?.object.userData.item ?? null;
       panel();
       draw();
@@ -653,15 +638,15 @@ export function arranger(changed, addPlate, openPart) {
         }
         const [left, back] = corner();
         const [w, d] = footprint({ turn: 0 }, spec);
-        const place = (n, start, size, limit) =>
+        const cell = (n, start, size, limit) =>
           Math.max(
             0,
             Math.min(limit - size, Math.round((n - start) / pitch - size / 2)),
           );
         const item = {
           part: part.id,
-          x: place(p.x, left, w, grid.width),
-          y: place(p.z, back, d, grid.depth),
+          x: cell(p.x, left, w, grid.width),
+          y: cell(p.z, back, d, grid.depth),
           turn: 0,
         };
         const key = item.x + "," + item.y;
@@ -771,6 +756,13 @@ export function arranger(changed, addPlate, openPart) {
       showLayer(active + (id === "layerUp" ? 1 : -1));
       layerChanged();
     };
+  $("hideAbove").onclick = () => {
+    hideAbove = !hideAbove;
+    $("hideAbove").textContent = hideAbove
+      ? "Show layers above"
+      : "Hide layers above";
+    draw();
+  };
   slider.oninput = () => {
     showLayer(slider.valueAsNumber);
     layerChanged();

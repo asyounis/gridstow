@@ -588,7 +588,7 @@ export function cutEditor(units, change) {
     const show = active && !$("design").hidden;
     $("cutBoard").hidden = !show || preview;
     $("cutView").hidden = !show || !valid;
-    $("cutView").textContent = preview ? "Edit layout" : "Preview in 3D";
+    $("cutView").textContent = preview ? "Edit tray" : "Preview in 3D";
     $("emptyCut").hidden = !!current();
     board.toggleAttribute("hidden", !layout);
     $("dragHint").hidden = !layout;

@@ -12,6 +12,7 @@ import { pla } from "./filaments.js";
 import { confirmAction } from "./confirm.js";
 import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
+import { layoutSubject } from "./arrangement.js";
 import { partCards, partIcon } from "./partCards.js";
 
 const $ = (id) => document.getElementById(id);
@@ -105,6 +106,10 @@ function locationName(entry) {
 }
 function count(n) {
   return n + " part" + (n === 1 ? "" : "s");
+}
+
+function layoutInfo({ plate, items }) {
+  return plate ? count(items.length) : "No baseplate yet";
 }
 
 export function projects(snapshot, restore) {
@@ -350,6 +355,15 @@ export function projects(snapshot, restore) {
     if (active.link) timer = setTimeout(flush, 650);
     else flush();
   }
+  function refreshLayout(index) {
+    const { arrangements, parts } = active.project;
+    const row = $("arrangements").children[index];
+    row.querySelector("small").textContent = layoutInfo(arrangements[index]);
+    updateThumbnail(
+      row.querySelector("img"),
+      layoutSubject(arrangements[index], parts),
+    );
+  }
   function changed() {
     if (!active || selected < 0) return;
     const parts = active.project.parts;
@@ -362,6 +376,11 @@ export function projects(snapshot, restore) {
       $("parts").children[selected].querySelector("img"),
       parts[selected],
     );
+    const { id } = parts[selected];
+    active.project.arrangements.forEach((layout, index) => {
+      if (layout.plate === id || layout.items.some((item) => item.part === id))
+        refreshLayout(index);
+    });
     save();
   }
   // Update names without rebuilding the list, so a click on another part
@@ -381,10 +400,11 @@ export function projects(snapshot, restore) {
     $("arrangementName").textContent = current;
     $("editArrangementName").setAttribute(
       "aria-label",
-      "Rename arrangement " + current,
+      "Rename layout " + current,
     );
-    [...$("arrangements").children].forEach((button, index) => {
-      button.textContent = arrangements[index].name;
+    [...$("arrangements").children].forEach((row, index) => {
+      row.querySelector(".layoutButton span").firstChild.data =
+        arrangements[index].name;
     });
     [...$("parts").children].forEach((row, index) => {
       const { name } = parts[index];
@@ -428,16 +448,30 @@ export function projects(snapshot, restore) {
         return row;
       }),
     );
+    const layoutTools = $("layoutTools");
+    layoutTools.hidden = arranging < 0;
+    $("rail").append(layoutTools);
     $("arrangements").replaceChildren(
-      ...active.project.arrangements.map(({ name }, index) => {
-        const button = action(name, () => arrange(index));
+      ...active.project.arrangements.map((layout, index) => {
+        const row = element("div", "", "layoutRow");
+        const button = action("", () => arrange(index));
+        button.className = "layoutButton";
+        const img = new Image();
+        img.alt = "";
+        img.dataset.fallback = partIcon("Baseplate");
+        watchThumbnail(img, layoutSubject(layout, parts));
+        const label = element("span", layout.name);
+        label.append(element("small", layoutInfo(layout)));
+        button.append(img, label);
         button.setAttribute("aria-pressed", index === arranging);
-        return button;
+        row.append(button);
+        if (index === arranging) row.append(layoutTools);
+        return row;
       }),
     );
     showNames();
-    if (selected >= 0)
-      tools.parentElement.scrollIntoView({
+    if (selected >= 0 || arranging >= 0)
+      (selected >= 0 ? tools : layoutTools).parentElement.scrollIntoView({
         block: "nearest",
         inline: "nearest",
       });
@@ -446,7 +480,7 @@ export function projects(snapshot, restore) {
   function focusCurrent() {
     focusOn(
       arranging >= 0
-        ? $("arrangements").children[arranging]
+        ? $("arrangements").children[arranging].querySelector(".layoutButton")
         : selected >= 0
           ? $("parts").children[selected].querySelector(".partButton")
           : $("emptyParts").querySelector("h1"),
@@ -475,7 +509,10 @@ export function projects(snapshot, restore) {
     focusCurrent();
   }
   const drawer = arranger(
-    save,
+    () => {
+      refreshLayout(arranging);
+      save();
+    },
     () => select(active.project.parts.length, "Baseplate"),
     (id) => select(active.project.parts.findIndex((part) => part.id === id)),
   );
@@ -497,8 +534,8 @@ export function projects(snapshot, restore) {
   $("newArrangement").onclick = () => {
     const { arrangements } = active.project;
     let i = 1;
-    while (arrangements.some((a) => a.name === "Drawer " + i)) i++;
-    addArrangement({ name: "Drawer " + i, plate: null, items: [] });
+    while (arrangements.some((a) => a.name === "Layout " + i)) i++;
+    addArrangement({ name: "Layout " + i, plate: null, items: [] });
   };
   $("copyArrangement").onclick = () => {
     const copy = structuredClone(active.project.arrangements[arranging]);
@@ -511,7 +548,7 @@ export function projects(snapshot, restore) {
       !(await confirmAction({
         title: 'Delete "' + arrangements[arranging].name + '"?',
         message: "Its parts stay in the project.",
-        action: "Delete arrangement",
+        action: "Delete layout",
       }))
     )
       return;
@@ -520,19 +557,20 @@ export function projects(snapshot, restore) {
     save();
   };
   $("closeArrangement").onclick = () => select(-1);
-  $("editArrangementName").onclick = () => {
-    const arrangement = active.project.arrangements[arranging];
-    rename(
-      $("editArrangementName"),
-      "Arrangement name",
-      arrangement.name,
-      (name) => {
-        arrangement.name = name;
-        showNames();
-        save();
-      },
+  function renameLayout(target) {
+    const layout = active.project.arrangements[arranging];
+    rename(target, "Layout name", layout.name, (name) => {
+      layout.name = name;
+      showNames();
+      save();
+    });
+  }
+  $("editArrangementName").onclick = () =>
+    renameLayout($("editArrangementName"));
+  $("renameArrangement").onclick = () =>
+    renameLayout(
+      $("arrangements").children[arranging].querySelector(".layoutButton span"),
     );
-  };
   function open(record, push = true) {
     active = record;
     if (push)

@@ -288,3 +288,23 @@ export function findSpot(items, part, layer, specs, grid, turn = 0) {
       }
   return loose ? { item: loose } : { reason };
 }
+
+// A stable object per state of a layout, so its picture is drawn only once.
+// Edits replace the item list and the parts instead of changing them.
+const subjects = new WeakMap();
+export function layoutSubject(layout, parts) {
+  const { plate, items } = layout;
+  const ids = new Set([plate, ...items.map((item) => item.part)]);
+  const used = parts.filter((part) => ids.has(part.id));
+  const last = subjects.get(layout);
+  if (
+    last?.items === items &&
+    last.plate === plate &&
+    last.parts.length === used.length &&
+    last.parts.every((part, i) => part === used[i])
+  )
+    return last;
+  const subject = { type: "Layout", design: {}, plate, items, parts: used };
+  subjects.set(layout, subject);
+  return subject;
+}

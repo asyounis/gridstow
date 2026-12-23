@@ -2,8 +2,11 @@ import * as T from "three";
 import { baseplate, plateLayout } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
+import { layoutGeometry } from "./layoutModel.js";
 
-function geometry({ type, design }) {
+function geometry(part) {
+  const { type, design } = part;
+  if (type === "Layout") return layoutGeometry(part, "thumbnail");
   if (type === "Box") return boxGeometry(design, "thumbnail");
   if (type === "Cutout") return cutGeometry(design, "thumbnail");
   return baseplate(plateLayout(design), design.style, design.magnets);
@@ -93,7 +96,10 @@ const observer = new IntersectionObserver((entries) => {
 function enqueue(img) {
   const part = parts.get(img);
   if (!part) return;
-  if (part.type === "Cutout" && !part.design.items.length) {
+  if (
+    (part.type === "Cutout" && !part.design.items.length) ||
+    (part.type === "Layout" && !part.plate)
+  ) {
     img.src = img.dataset.fallback;
     return;
   }
@@ -105,15 +111,23 @@ export function watchThumbnail(img, part) {
   img.src = cache.get(part) ?? img.dataset.fallback;
   observer.observe(img);
 }
-let timer;
+// Editing a part refreshes its own picture and every layout that uses it.
+const timers = new Map();
 export function updateThumbnail(img, part) {
   parts.set(img, part);
   queue.delete(img);
-  clearTimeout(timer);
-  timer = setTimeout(() => enqueue(img), 300);
+  clearTimeout(timers.get(img));
+  timers.set(
+    img,
+    setTimeout(() => {
+      timers.delete(img);
+      enqueue(img);
+    }, 300),
+  );
 }
 export function resetThumbnails() {
-  clearTimeout(timer);
+  timers.forEach(clearTimeout);
+  timers.clear();
   observer.disconnect();
   queue.clear();
 }

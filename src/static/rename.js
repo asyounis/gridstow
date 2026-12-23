@@ -32,7 +32,7 @@ export function rename(target, label, name, commit) {
   if (target.id === "projectTitle")
     input.style.width = target.offsetWidth + "px";
   target.hidden = true;
-  (target.closest(".partButton") ?? target).after(input);
+  (target.closest(".partButton, .layoutButton") ?? target).after(input);
   input.focus();
   input.select();
 }
