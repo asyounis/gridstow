@@ -1,93 +1,20 @@
 import { board, box, grid } from "./holders.js";
 
-// Bambu Lab hotends whose three sizes are published. To add a family, add a row.
-// Bambu Lab publishes only the length of the others, see `bins`.
-const hotends = [
-  {
-    id: "a1",
-    group: "A1 series",
-    name: "A1 hotend",
-    // Not from Bambu Lab: 49.5 × 20.6 × 17.3 mm is in the manual of a
-    // third-party A1, A1 mini and A2L hotend. Needs a fit check.
-    // https://ae-pic-a1.aliexpress-media.com/kf/S9b54f9d7938147cf96012df8d3a60b4bY.pdf
-    width: 20.6,
-    depth: 17.3,
-    length: 49.5,
-    gap: 0.5,
-    keywords: ["Bambu Lab", "A1 mini", "A2L", "quick swap", "0.2", "0.4"],
-    // HS is hardened steel, the others are stainless.
-    // https://makerparts3d.com/blogs/resources/bambu-lab-nozzle-guide
-    versions: ["0.2", "0.4", "0.4 HS", "0.6 HS", "0.8 HS"],
-  },
-];
 const diameters = ["0.2", "0.4", "0.6", "0.8"];
 
 const pockets = (labels, name, size) =>
   labels.map((label) => ({ name: `${name} ${label}`, label, ...size }));
 
-const hotendGroup = ({ id, group, name, width, depth, length, ...h }) => {
-  const { gap, keywords, versions } = h;
-  const common = {
-    detail: `${width} × ${depth} × ${length} mm each`,
-    keywords: [...keywords, "nozzle"],
-  };
-  const standing = { shape: "rectangle", width, length: depth };
-  const lying = { shape: "rectangle", width, length, recess: "side" };
-  return {
-    id,
-    name: group,
-    items: [
-      {
-        name: `${name} tray, upright, by diameter`,
-        ...common,
-        ...board({
-          pockets: pockets(diameters, name, standing),
-          columns: 3,
-          units: 5,
-          gap,
-        }),
-      },
-      {
-        name: `${name} tray, upright, by diameter and steel`,
-        ...common,
-        keywords: [...common.keywords, "hardened", "stainless", "HS"],
-        ...board({
-          pockets: pockets(versions, name, standing),
-          columns: 3,
-          units: 5,
-          gap,
-        }),
-      },
-      {
-        name: `${name} tray, upright, no labels`,
-        ...common,
-        ...grid({
-          name,
-          ...standing,
-          gap,
-          wall: 3,
-          cells: [2, 2],
-          units: 5,
-        }),
-      },
-      {
-        name: `${name} tray, lying flat`,
-        ...common,
-        ...board({
-          pockets: pockets(diameters, name, lying),
-          columns: 4,
-          units: 3,
-          gap,
-        }),
-      },
-    ],
-  };
-};
-
-// Only the length of these hotends is published, so they lie flat in a roomy
-// 39 × 81 mm bin, one per diameter, instead of in a fitted pocket.
+// Bambu Lab publishes at most the length of its hotends, so they lie flat in a
+// roomy 39 × 81 mm bin, one per diameter, instead of in a fitted pocket.
 // us.store.bambulab.com/products/bambu-hotend-x1c and .../bambu-hotend-h2-p2s
 const bins = [
+  {
+    id: "a1",
+    group: "A1 series",
+    short: "A1",
+    keywords: ["A1 mini", "quick swap"],
+  },
   {
     id: "x1",
     group: "X1 and P1 series",
@@ -108,13 +35,12 @@ const binGroup = ({ id, group, short, length, keywords }) => ({
   name: group,
   items: diameters.map((diameter) => ({
     name: `${short} hotend bin, ${diameter} mm`,
-    detail: `Lying flat, ${length} mm long`,
+    detail: length ? `Lying flat, ${length} mm long` : "Lying flat, roomy",
     keywords: ["Bambu Lab", "nozzle", ...keywords],
     ...box({
       cells: [1, 2],
       units: 4,
       label: `${short} ${diameter}`,
-      stackable: true,
     }),
   })),
 });
@@ -167,6 +93,8 @@ const standard = {
         columns: 2,
         units: 2,
         wall: 5,
+        // 9.24 mm over the corners of the hex.
+        stackDepth: 10,
       }),
     },
   ],
@@ -175,5 +103,5 @@ const standard = {
 export default {
   id: "nozzles",
   name: "3D printer nozzles",
-  groups: [...hotends.map(hotendGroup), ...bins.map(binGroup), standard],
+  groups: [...bins.map(binGroup), standard],
 };
