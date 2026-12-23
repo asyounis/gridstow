@@ -1,3 +1,4 @@
+import { standard } from "./grid.js";
 import { range, compare } from "./plan.js";
 
 export function bounds(points) {
@@ -49,7 +50,7 @@ function remaining(free, x, y, X, Y) {
       ),
   );
 }
-export function arrange(shapes, gap, edge, align) {
+export function arrange(shapes, gap, edge, align, pitch = standard) {
   let best;
   for (const straighten of align ? [false, true] : [false]) {
     const sizes = shapes.map((parts, i) => {
@@ -61,7 +62,9 @@ export function arrange(shapes, gap, edge, align) {
     for (const key of [(s) => Math.max(s.w, s.h), (s) => s.w * s.h]) {
       const ordered = sizes.slice().sort((a, b) => key(b) - key(a));
       columns: for (let cols = 1; cols <= 12; cols++) {
-        let free = [[0, 0, 42 * cols - 2 * edge + gap, 504 - 2 * edge + gap]];
+        let free = [
+          [0, 0, pitch * cols - 2 * edge + gap, 12 * pitch - 2 * edge + gap],
+        ];
         const placed = [];
         for (const { w, h, i, angle } of ordered) {
           const variants = [[w, h, angle]];
@@ -80,7 +83,7 @@ export function arrange(shapes, gap, edge, align) {
           free = remaining(free, x, y, x + u + gap, bottom + gap);
         }
         const rows = Math.ceil(
-          (Math.max(...placed.map((p) => p.bottom)) + 2 * edge - 1e-7) / 42,
+          (Math.max(...placed.map((p) => p.bottom)) + 2 * edge - 1e-7) / pitch,
         );
         const score = [
           cols * rows,

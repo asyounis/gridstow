@@ -3,7 +3,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { job } from "./api.js";
 import { boxSpec, cutSpec, settle } from "./arrangement.js";
-import { baseplate, pitch, plateLayout } from "./baseplate.js";
+import { baseplate, plateLayout } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 
@@ -28,16 +28,16 @@ export async function measure(part, channel) {
     return { ...cutSpec(design), error: "could not be measured" };
   }
 }
-export function block({ width, depth, height }) {
+export function block({ width, depth, height }, pitch) {
   const [w, d] = [width, depth].map((n) => n * pitch - 0.5);
   return new T.BoxGeometry(w, height, d).translate(0, height / 2, 0);
 }
 // Position on the grid to millimeters from the center of the plate.
 export function place(grid, p) {
   return [
-    grid.left - grid.widthMM / 2 + (p.x + p.w / 2) * pitch,
+    grid.left - grid.widthMM / 2 + (p.x + p.w / 2) * grid.pitch,
     p.z + seat,
-    grid.back - grid.depthMM / 2 + (p.y + p.d / 2) * pitch,
+    grid.back - grid.depthMM / 2 + (p.y + p.d / 2) * grid.pitch,
   ];
 }
 
@@ -74,7 +74,7 @@ export async function layoutGeometry({ plate, items, parts }, channel) {
       try {
         source = await build(part.design, channel);
       } catch {
-        source = block(spec);
+        source = block(spec, grid.pitch);
         hex = part.design.bodyColor;
       }
       models.set(part.id, paint(source, hex));

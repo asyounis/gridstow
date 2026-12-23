@@ -1,3 +1,4 @@
+import { standard } from "../engine/grid.js";
 import batteries from "./batteries.js";
 import bits from "./bits.js";
 import cards from "./cards.js";
@@ -18,6 +19,26 @@ export const items = categories.flatMap((category) =>
     })),
   ),
 );
+
+// The same part, in the same size option, made for another grid size.
+export function forGrid(part, pitch) {
+  const cells = part.sizes ? { cells: part.cells } : {};
+  const built = part.build({ pitch, ...cells });
+  return { ...part, ...built, design: { ...built.design, pitch } };
+}
+// The project's grid size. Parts are made for it once, so pictures are too.
+let grid = standard,
+  made = new Map();
+export function setGrid(pitch) {
+  if (pitch === grid) return;
+  grid = pitch;
+  made = new Map();
+}
+export function onGrid(part) {
+  if (grid === standard) return part;
+  if (!made.has(part)) made.set(part, forGrid(part, grid));
+  return made.get(part);
+}
 
 // People type 1/4", 1/4 in or 1/4-inch for the same thing.
 const plain = (text) =>
@@ -72,7 +93,7 @@ export const filters = [
 // choice, and different filters narrow it.
 const passes = (part, chosen) =>
   filters.every(
-    ({ id, value }) => !chosen[id]?.size || chosen[id].has(value(part)),
+    ({ id, value }) => !chosen[id]?.size || chosen[id].has(value(onGrid(part))),
   );
 
 // Every typed word has to start a word of the part, in any order. Returns each

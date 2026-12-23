@@ -1,13 +1,21 @@
 import * as T from "three";
-import { arm, ledge, magnetHole, offset, plateBase } from "./engine/magnets.js";
+import { cellsIn, standard } from "./engine/grid.js";
+import {
+  arm,
+  holeOffset,
+  ledge,
+  magnetHole,
+  plateBase,
+} from "./engine/magnets.js";
 
-export const pitch = 42;
+// The standard grid. Designs for another one carry their own `pitch`.
+export const pitch = standard;
 
 // Split the remainder in thousandths of a millimeter to avoid floating point noise.
 // Alignment 0 anchors the grid at the start, 1 centers it, 2 anchors at the end.
-function axis(mm, alignment) {
-  const cells = Math.floor(mm / pitch);
-  const extra = Math.round((mm - cells * pitch) * 1000);
+function axis(mm, alignment, pitch) {
+  const cells = cellsIn(mm, pitch);
+  const extra = Math.max(0, Math.round((mm - cells * pitch) * 1000));
   return {
     cells,
     start: (extra * alignment) / 2000,
@@ -15,10 +23,11 @@ function axis(mm, alignment) {
   };
 }
 
-export function layout(widthMM, depthMM, alignX, alignY) {
-  const x = axis(widthMM, alignX);
-  const y = axis(depthMM, alignY);
+export function layout(widthMM, depthMM, alignX, alignY, pitch = standard) {
+  const x = axis(widthMM, alignX, pitch);
+  const y = axis(depthMM, alignY, pitch);
   return {
+    pitch,
     widthMM,
     depthMM,
     width: x.cells,
@@ -31,16 +40,20 @@ export function layout(widthMM, depthMM, alignX, alignY) {
 }
 
 // Whole-cell sizes ignore the leftover millimeters kept from Dimensions mode.
-export function plateLayout({ dimensions, custom, alignX, alignY }) {
+export function plateLayout(design) {
+  const { dimensions, custom, alignX, alignY, pitch = standard } = design;
   const size = custom
     ? dimensions
-    : dimensions.map((mm) => Math.floor(mm / pitch) * pitch);
-  return layout(...size, alignX, alignY);
+    : dimensions.map((mm) => cellsIn(mm, pitch) * pitch);
+  return layout(...size, alignX, alignY, pitch);
 }
 
 // The part of a cell that holds the magnets, as triangles around its center:
 // the ledge with its holes, the opening of a frame and the bottom below it.
-function magnetCell(hole, floor, solid) {
+function magnetCell(hole, floor, solid, pitch) {
+  const offset = holeOffset(pitch),
+    seat = pitch / 2 - 2.85,
+    open = pitch / 2 - 5;
   const triangles = [];
   const ring = (w, h, r) =>
     [0, 1, 2, 3].flatMap((corner) =>
@@ -71,7 +84,7 @@ function magnetCell(hole, floor, solid) {
       triangles.push([[a, c, b], shade], [[a, d, c], shade]);
     });
   }
-  const outline = ring(18.15, 18.15, 1.15);
+  const outline = ring(seat, seat, 1.15);
   const circles = [-offset, offset].flatMap((x) =>
     [-offset, offset].map((z) =>
       Array.from({ length: 32 }, (_, i) => {
@@ -86,10 +99,10 @@ function magnetCell(hole, floor, solid) {
   const openings = [];
   if (!solid) {
     // Trace the cross clockwise from the outer corners of each arm.
-    const n = arm(hole),
-      r = 2;
-    const long = ring(16, n, r),
-      tall = ring(n, 16, r);
+    const n = arm(hole, pitch),
+      r = Math.min(2, n);
+    const long = ring(open, n, r),
+      tall = ring(n, open, r);
     const corner = (x, z) => new T.Vector2(x * n, z * n);
     openings.push([
       ...long.slice(27),
@@ -115,13 +128,14 @@ function magnetCell(hole, floor, solid) {
 
 // Visual cross section only. Join successive rounded squares with quads.
 export function baseplate(plate, style, magnets) {
+  const { width, depth, left, right, back, front, pitch = standard } = plate;
+  const half = pitch / 2;
   const solid = style === "solid";
   const shallow = style === "ultralight";
   const rim = shallow ? 2.2 : 5;
   const hole = magnetHole(magnets),
     floor = -plateBase(style, hole),
-    cell = hole && magnetCell(hole, floor, solid);
-  const { width, depth, left, right, back, front } = plate;
+    cell = hole && magnetCell(hole, floor, solid, pitch);
   const positions = [],
     shades = [];
   function face(a, b, c, d, shade) {
@@ -139,7 +153,7 @@ export function baseplate(plate, style, magnets) {
             sz = [1, 1, -1, -1][corner];
           const edgeX = x === (sx > 0 ? width - 1 : 0),
             edgeZ = z === (sz > 0 ? depth - 1 : 0);
-          // Extend only the perimeter. The socket profiles keep their 42 mm pitch.
+          // Extend only the perimeter. The socket profiles keep their pitch.
           const padX = radius == null && edgeX ? (sx > 0 ? right : left) : 0;
           const padZ = radius == null && edgeZ ? (sz > 0 ? front : back) : 0;
           const r = radius ?? (edgeX && edgeZ ? 4 : 0);
@@ -154,8 +168,8 @@ export function baseplate(plate, style, magnets) {
         }
         return points;
       }
-      const outer = ring(21, rim),
-        bottom = ring(21, floor);
+      const outer = ring(half, rim),
+        bottom = ring(half, floor);
       let last = outer;
       function band(next, shade) {
         last.forEach((p, i) => {
@@ -165,13 +179,13 @@ export function baseplate(plate, style, magnets) {
         last = next;
       }
       if (shallow) {
-        band(ring(18.85, rim, 1.85), 1);
+        band(ring(half - 2.15, rim, 1.85), 1);
       } else {
-        band(ring(20.9, rim, 3.9), 1);
-        band(ring(18.85, 2.85, 1.85), 0.88);
+        band(ring(half - 0.1, rim, 3.9), 1);
+        band(ring(half - 2.15, 2.85, 1.85), 0.88);
       }
-      band(ring(18.85, 1.05, 1.85), 0.65);
-      band(ring(18.15, 0.35, 1.15), 0.86);
+      band(ring(half - 2.15, 1.05, 1.85), 0.65);
+      band(ring(half - 2.85, 0.35, 1.15), 0.86);
       if (cell) {
         for (const [points, shade] of cell) {
           for (const [px, y, pz] of points) {
@@ -179,10 +193,10 @@ export function baseplate(plate, style, magnets) {
             shades.push(shade, shade, shade);
           }
         }
-        last = ring(18.15, floor, 1.15);
+        last = ring(half - 2.85, floor, 1.15);
       } else if (!solid) {
-        band(ring(16, 0.35, 2), 0.84);
-        band(ring(16, 0, 2), 0.64);
+        band(ring(half - 5, 0.35, 2), 0.84);
+        band(ring(half - 5, 0, 2), 0.64);
       } else {
         band(ring(0, 0.35, 0), 0.77);
         last = ring(0, floor, 0);

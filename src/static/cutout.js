@@ -5,6 +5,7 @@ import { defaultCutout, pocket } from "./defaults.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
+import { pitchOf } from "./engine/plan.js";
 import { magnetInputs } from "./magnets.js";
 import {
   current as project,
@@ -23,8 +24,8 @@ export async function cutGeometry(cutout, channel = "cutout") {
     {
       type: "cutout",
       cutout,
-      bedX: 504,
-      bedY: 504,
+      bedX: 12 * pitchOf(cutout),
+      bedY: 12 * pitchOf(cutout),
       margin: 0,
       rotate: false,
     },
@@ -694,7 +695,10 @@ export function cutEditor(units, change) {
     editTimer = null;
     const token = ++revision;
     pending = pack = pack || pending;
-    if ((pack && !pack.keep) || !current()) delete config.frame;
+    if ((pack && !pack.keep) || !current()) {
+      delete config.frame;
+      delete config.wasPitch;
+    }
     valid = false;
     change(null);
     controls();
@@ -742,7 +746,9 @@ export function cutEditor(units, change) {
       layout.labels?.forEach(({ x, y }, i) =>
         Object.assign(config.labels[i], { x, y }),
       );
-      if (config.frame || pack?.keep) keepFrame();
+      if (config.frame || pack?.keep || config.wasPitch) keepFrame();
+      // The positions below are made for the current grid.
+      delete config.wasPitch;
       if (fresh && config.items.length > 1)
         fresh.frame ??= { cols: layout.cols, rows: layout.rows };
       layout.positions.forEach((pos, i) => Object.assign(config.items[i], pos));
