@@ -518,3 +518,80 @@ test("compartments that are too small are refused", () => {
   // Older projects have no compartment fields.
   assert.deepEqual([divided({}).columns, divided({}).rows], [1, 1]);
 });
+test("a part exactly as large as the bed still prints", () => {
+  const { width, depth } = box.box;
+  const [w, h] = [width * 42 - 0.5, depth * 42 - 0.5];
+  const plan = (bedX, bedY, margin = 0) =>
+    boxPlan({ ...box, bedX, bedY, margin, rotate: false });
+  assert.deepEqual(plan(w, h).pieces[0].size, [w, h]);
+  assert.deepEqual(plan(w + 10, h + 10, 5).pieces[0].size, [w, h]);
+  assert.throws(() => plan(w - 0.01, h), /larger bed/);
+  assert.throws(() => plan(w, h - 0.01), /larger bed/);
+});
+test("a baseplate must fit the bed in both directions", () => {
+  for (const bed of [
+    { bedX: 256, bedY: 30 },
+    { bedX: 30, bedY: 256 },
+  ])
+    assert.throws(
+      () => platePlan({ ...plate, ...bed, rotate: false }),
+      /No whole-cell split fits/,
+    );
+});
+test("labels are checked before anything is cut", () => {
+  const label = { text: "A", size: 5, angle: 0, x: 20, y: 12 };
+  const place = (labels) =>
+    layout(
+      design([item({ x: 60, y: 25 })], { labels, frame: { cols: 3, rows: 1 } }),
+    );
+  assert.equal(place([label]).labels.length, 1);
+  assert.equal(place([{ ...label, text: ".".repeat(40) }]).labels.length, 1);
+  for (const [change, message] of [
+    [{ text: "  " }, /1–40 printable/],
+    [{ text: "A".repeat(41) }, /1–40 printable/],
+    [{ text: "A\u0007" }, /1–40 printable/],
+    [{ text: "😀" }, /Unsupported label character/],
+    [{ style: "neon" }, /Flush, Engraved or Extruded/],
+    [{ size: 1 }, /between 2 and 40/],
+  ])
+    assert.throws(() => place([{ ...label, ...change }]), message);
+  assert.throws(() => place(Array(33).fill(label)), /up to 32 labels/);
+});
+test("engraved labels keep the minimum floor under them", () => {
+  const shallow = (style) =>
+    layout(
+      design([item({ depth: 0.2, x: 60, y: 25 })], {
+        insert: true,
+        floor: 2,
+        frame: { cols: 3, rows: 1 },
+        labels: [{ text: "A", size: 5, angle: 0, x: 20, y: 12, style }],
+      }),
+    ).height;
+  close(shallow("flush"), 2.2);
+  close(shallow("engraved"), 2.6);
+});
+test("self-crossing outlines are repaired, empty ones are refused", () => {
+  // A photo outline that crosses itself in the corner of a 20 mm square.
+  const outline = [
+    [0, 0],
+    [20, 0],
+    [20, 20],
+    [1, 20],
+    [1, 21],
+    [2, 19],
+    [0, 20],
+  ];
+  const result = layout(design([item({ points: outline, gap: 0 })]));
+  assert.equal(result.error, "");
+  const xs = result.paths[0][0].map((p) => p[0]);
+  close(Math.max(...xs) - Math.min(...xs), 20, 0.01);
+  const line = [
+    [0, 0],
+    [10, 0],
+    [20, 0],
+  ];
+  assert.throws(
+    () => layout(design([item({ points: line })])),
+    /Invalid object outline/,
+  );
+});

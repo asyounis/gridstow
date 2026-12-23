@@ -469,6 +469,50 @@ try {
   assert.match(await page.textContent("#modelList .error"), /larger bed/);
   assert.equal(await page.locator("#modelList input:checked").count(), 1);
   await click("#cancelModels");
+  // A second tab can't overwrite newer edits, and its work can be kept as a copy.
+  await page.goto(url);
+  await create("Shared", "local");
+  await click("#cardPlate");
+  await saved();
+  const [other] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.evaluate((url) => void window.open(url), url),
+  ]);
+  await other.click('.openProject:has-text("Shared")');
+  await other.click(".partButton");
+  await page.fill("#size0", "8");
+  await saved();
+  await other.fill("#size0", "3");
+  await other.waitForSelector("#saveError:not([hidden])");
+  assert.match(
+    await other.textContent("#saveError p"),
+    /changed in another tab/,
+  );
+  await other.click("#recover");
+  await other.waitForSelector('#saveState:text("Saved")');
+  await other.close();
+  await page.goto(url);
+  const widths = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open("gridstow", 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const store = open.result.transaction("projects");
+          const all = store.objectStore("projects").getAll();
+          all.onsuccess = () => {
+            open.result.close();
+            resolve(
+              all.result
+                .filter(({ project }) => project.name === "Shared")
+                .map(({ project }) => project.parts[0].design.dimensions[0])
+                .sort((a, b) => a - b),
+            );
+          };
+        };
+      }),
+  );
+  assert.deepEqual(widths, [3 * 42, 8 * 42]);
   // The privacy page opens beside the app, so a Drive connection survives.
   await page.goto(url);
   const [privacy] = await Promise.all([

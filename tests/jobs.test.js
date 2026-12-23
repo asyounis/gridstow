@@ -58,7 +58,6 @@ test("slow jobs show progress, then time out and recover", async (t) => {
     onBusy(() => {});
     delete globalThis.Worker;
   });
-  // The worker left by the previous test is reused until something resets it.
   const stuck = job("download", {});
   t.mock.timers.tick(599);
   assert.deepEqual(messages, []);
@@ -71,7 +70,7 @@ test("slow jobs show progress, then time out and recover", async (t) => {
   messages.length = 0;
   t.mock.timers.tick(1000);
   assert.deepEqual(messages, []);
-  const [worker] = workers;
+  const worker = workers.at(-1);
   worker.onmessage({ data: { id: worker.message.id, error: "Bad design." } });
   await assert.rejects(thumbnail, /Bad design/);
   const next = job("plan", {});
