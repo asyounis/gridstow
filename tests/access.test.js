@@ -9,6 +9,7 @@ import {
   drawerText,
   fieldName,
   fieldProblem,
+  keepFocus,
   layoutText,
   previewText,
   recoverFocus,
@@ -169,4 +170,49 @@ test("focus returns to the first control that can still take it", () => {
   recoverFocus(heading);
   assert.equal(document.activeElement, heading);
   assert.equal(heading.tabIndex, -1);
+});
+
+test("focus moves on only if the click itself switched the button off", () => {
+  const { window: before, setTimeout: timer } = globalThis;
+  let captured, bubbled;
+  const timers = [];
+  const input = {
+    isConnected: true,
+    checkVisibility: () => true,
+    closest: () => null,
+    matches: () => true,
+    focus: () => (globalThis.document.activeElement = input),
+  };
+  const step = { matches: () => true, querySelectorAll: () => [input] };
+  const button = { disabled: false, parentElement: step };
+  button.closest = () => button;
+  globalThis.document = {
+    body: {},
+    addEventListener: (_, listener) => (captured = listener),
+  };
+  globalThis.window = {
+    addEventListener: (_, listener) => (bubbled = listener),
+  };
+  globalThis.setTimeout = (run) => timers.push(run);
+  const press = (handler, later) => {
+    document.activeElement = document.body;
+    button.disabled = false;
+    captured({ detail: 0, target: button });
+    handler();
+    bubbled();
+    later?.();
+    for (const run of timers.splice(0)) run();
+    return document.activeElement === input;
+  };
+  const off = () => (button.disabled = true);
+  try {
+    keepFocus();
+    assert(press(off));
+    assert(!press(() => {}));
+    // Making a file switches the button off later, and back on by itself.
+    assert(!press(() => {}, off));
+  } finally {
+    globalThis.setTimeout = timer;
+    globalThis.window = before;
+  }
 });

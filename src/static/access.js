@@ -138,7 +138,7 @@ export function keepFocus() {
       const around = [];
       for (let el = button.parentElement; el; el = el.parentElement)
         around.push(el);
-      setTimeout(() => {
+      const recover = () => {
         if (!button.disabled) return;
         for (const el of around)
           recoverFocus(
@@ -146,7 +146,16 @@ export function keepFocus() {
               el.matches(".step") ? "input" : "button, input, select, summary",
             ),
           );
-      });
+      };
+      // Judge right after the button's own handler. A timer alone can run so
+      // late that it finds a button that is only off while it makes a file.
+      window.addEventListener(
+        "click",
+        () => {
+          if (button.disabled) setTimeout(recover);
+        },
+        { once: true },
+      );
     },
     true,
   );
