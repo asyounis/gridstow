@@ -45,7 +45,7 @@ Grid Stow writes standard 3MF files directly. Boxes and cutouts include named pa
 
 ## Cutouts
 
-For a quick version with pictures, see [Turn a photo into a tool tray](README.md#turn-a-photo-into-a-tool-tray).
+For a quick version with pictures, see [Turn a photo into a tool tray](README.md#turn-a-photo-into-a-tool-tray). In the app, **How to make a cutout** at the top of the cutout panel opens a picture guide to each step.
 
 1. Place separated, contrasting objects on white paper over a darker background. Leave all corners visible and keep objects at least 3 mm from the edges. Use diffuse lighting and photograph from above. A greater camera distance reduces scale errors from object height.
 2. Choose **Cutout → Upload image**. HEIC and HEIF photos up to 40 MB and 64 megapixels are decoded in memory in your browser. Other formats such as JPEG and PNG use the browser decoder. Select US Letter (default), US Legal, A4, A3 or custom dimensions in mm. Check width and height against the orientation in the photo. Drag the four dots to the paper corners before importing. From the keyboard, press Tab to reach a dot, move it with the arrow keys and hold Shift for bigger steps.
