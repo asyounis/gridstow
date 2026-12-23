@@ -7,6 +7,7 @@ import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { geometry } from "./print.js";
+import { notch, notchesOf } from "./engine/notch.js";
 import { boxSlot, compartment, pitchOf } from "./engine/plan.js";
 
 // How far the editor lifts the lid, so the inside of the box stays visible.
@@ -72,6 +73,27 @@ export const compartmentSize = (box) =>
   (box.diagonal ? [boxSlot(box)] : compartment(box))
     .map((mm) => +Math.max(0, mm).toFixed(1))
     .join(" × ") + (box.diagonal ? " mm wide" : " mm each");
+
+// The size finger cutouts come out at, and why it differs from the one asked.
+export function notchSize(box) {
+  let notches = [];
+  try {
+    notches = notchesOf(box);
+  } catch {
+    // The editor shows the problem.
+  }
+  if (!notches.length) return { size: "", note: "" };
+  const width = Math.min(...notches.map((n) => n.width)),
+    { depth } = notches[0];
+  const limits = [
+    width < box.notchWidth && "Narrowed to fit the compartments.",
+    depth < box.notchDepth && "Kept 3 mm above the floor.",
+  ];
+  return {
+    size: +width.toFixed(1) + " × " + +depth.toFixed(1) + " mm",
+    note: limits.filter(Boolean).join(" "),
+  };
+}
 
 export function heightInputs(
   box,
@@ -153,6 +175,7 @@ export function heightInputs(
   return syncHeight;
 }
 
+const limits = ({ min, max }) => [min, max];
 export function boxInputs(box, update, units) {
   const controls = [];
   for (const [id, key, label, low, max, fine] of [
@@ -164,6 +187,8 @@ export function boxInputs(box, update, units) {
     ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
     ["boxSlots", "slots", "Compartments", 2, 12, 1],
     ["boxSlots", "angle", "Angle (°)", 15, 75, 5],
+    ["notchOptions", "notchWidth", "Width (mm)", ...limits(notch.width), 1],
+    ["notchOptions", "notchDepth", "Depth (mm)", ...limits(notch.depth), 1],
   ]) {
     const div = document.createElement("div");
     div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" max="${max}"><button aria-label="Increase ${label}">+</button></div>`;
@@ -289,6 +314,25 @@ export function boxInputs(box, update, units) {
       button.setAttribute("aria-pressed", button.dataset.lean === box.lean);
   }
   controls.push(syncDividers);
+  function syncNotches() {
+    $("notchOptions").hidden = !box.notchSides.length;
+    for (const button of $("notchSides").children)
+      button.setAttribute(
+        "aria-pressed",
+        box.notchSides.includes(button.dataset.side),
+      );
+  }
+  controls.push(syncNotches);
+  for (const button of $("notchSides").children)
+    button.onclick = () => {
+      const { side } = button.dataset,
+        on = box.notchSides.includes(side);
+      box.notchSides = notch.sides.filter((name) =>
+        name === side ? !on : box.notchSides.includes(name),
+      );
+      syncNotches();
+      update();
+    };
   for (const button of $("dividerStyle").children)
     button.onclick = () => {
       box.diagonal = button.dataset.style === "diagonal";

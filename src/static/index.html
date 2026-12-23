@@ -123,6 +123,8 @@
           <button id="copyPart">Duplicate</button>
           <button id="sharePart" aria-haspopup="dialog">Share</button>
           <button id="deletePart">Delete</button>
+          <button id="savePart">Save to my library</button>
+          <p id="partNote" role="status"></p>
           <button id="closePart">Close part <span aria-hidden="true">×</span></button>
         </div>
         <div id="saveError" role="alert" hidden>
@@ -150,7 +152,7 @@
           </div>
           <button id="addFromLibrary" aria-haspopup="dialog">
             <span>Add from library</span>
-            <small>Ready-made boxes, screw bins, and holders for batteries, bits, SD cards and more.</small>
+            <small>Your saved parts, and ready-made boxes, screw bins, and holders for batteries, bits, SD cards and more.</small>
           </button>
         </div>
       </div>
@@ -503,6 +505,15 @@
           <label class="line"
             >Scooped front<input id="scoop" type="checkbox"
           /></label>
+          <h2>Finger cutouts <small id="notchSize"></small></h2>
+          <div class="segments" id="notchSides" role="group" aria-label="Walls with finger cutouts">
+            <button data-side="front">Front</button>
+            <button data-side="back">Back</button>
+            <button data-side="left">Left</button>
+            <button data-side="right">Right</button>
+          </div>
+          <div class="pair" id="notchOptions" hidden></div>
+          <p id="notchNote"></p>
           <label class="line"
             >Stacking lip<input id="stackable" type="checkbox"
           /></label>
@@ -923,7 +934,7 @@
           <img src="help/4-box.jpg" width="1200" height="900" loading="lazy" alt="Box compartments, scooped front, stacking lip and label shelf outlined, with a two-compartment box" />
           <figcaption>
             <h2>Make a box</h2>
-            <p>Set the width and length in cells, or turn on <b>Half-cell sizes</b> for sizes like 1.5 × 1. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top. Turn on <b>Lid</b> for a flat, stackable, snap-on or hinged cover.</p>
+            <p>Set the width and length in cells, or turn on <b>Half-cell sizes</b> for sizes like 1.5 × 1. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, open the walls with <b>Finger cutouts</b>, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top. Turn on <b>Lid</b> for a flat, stackable, snap-on or hinged cover.</p>
           </figcaption>
         </figure>
         <figure>
@@ -1177,6 +1188,15 @@
           </div>
         </div>
         <div id="libraryMain">
+          <div id="myLibrary" hidden>
+            <div class="bar">
+              <button id="importLibrary">Import</button>
+              <input id="libraryFile" type="file" accept=".gridstowlib" hidden />
+              <button id="exportLibrary">Export</button>
+              <button id="syncLibrary">Sync with Google Drive</button>
+            </div>
+            <p id="myLibraryStatus" role="status"></p>
+          </div>
           <p id="libraryCount" role="status"></p>
           <div id="libraryResults" role="region" aria-label="Parts" tabindex="0"></div>
         </div>

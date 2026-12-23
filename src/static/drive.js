@@ -110,16 +110,15 @@ async function list(q) {
   } while (pageToken);
   return files;
 }
-export async function driveFiles() {
-  return (await list(`'${folder}' in parents`)).filter((f) =>
-    f.name.endsWith(".gridstow"),
-  );
+const files = () => list(`'${folder}' in parents`);
+export async function driveFiles(extension = ".gridstow") {
+  return (await files()).filter((f) => f.name.endsWith(extension));
 }
 export function download(file) {
   return request("/" + encodeURIComponent(file.id) + "?alt=media");
 }
 async function checkVersion(link) {
-  const current = (await driveFiles()).find((f) => f.id === link.id);
+  const current = (await files()).find((f) => f.id === link.id);
   if (!link.version || current?.version !== link.version)
     throw Error(
       "Drive file changed or moved. Refresh before opening it again.",
@@ -135,11 +134,11 @@ export async function trash(link) {
   });
 }
 
-export async function upload(project, link) {
+export async function upload(project, link, extension = ".gridstow") {
   const update = !!link;
   if (update) await checkVersion(link);
   const boundary = crypto.randomUUID();
-  const metadata = { name: project.name + ".gridstow" };
+  const metadata = { name: project.name + extension };
   if (!update) metadata.parents = [folder];
   const body =
     [metadata, project]

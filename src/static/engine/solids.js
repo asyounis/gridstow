@@ -3,6 +3,7 @@ import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { typ
 import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
 import { hinge, plug } from "./lid.js";
+import { notch, scoopRadius } from "./notch.js";
 import { slotWidth, range } from "./plan.js";
 import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
@@ -217,6 +218,23 @@ function shelfLabel(text, picture, w) {
   );
 }
 
+// "M3x8 | M3x12" puts one text above each column. Narrow columns have no room
+// for the picture.
+function shelfLabels(text, picture, w, columns) {
+  if (columns < 2 || !text.includes("|")) return shelfLabel(text, picture, w);
+  const wide = w / columns;
+  const placed = text.split("|").flatMap((part, i) => {
+    const words = part.trim(),
+      drawn = wide >= 36 ? picture : null;
+    if (!words && !drawn) return [];
+    // The dividers need less room than the outer walls.
+    const label = shelfLabel(words, drawn, drawn ? wide : wide + 5);
+    return [move(label, wide * (i + 0.5) - w / 2, 0)];
+  });
+  if (!placed.length) throw Error("Use visible label characters.");
+  return placed.reduce((all, label) => keep(all.add(label)));
+}
+
 // Dividers and scooped fronts, added inside the walls of an open box.
 function compartments(spec, outer) {
   const { w, h, height, stack, wall, floor, label, mode } = spec;
@@ -277,7 +295,7 @@ function compartments(spec, outer) {
       // Thicken the front wall to the lip, so parts don't catch underneath it.
       const lip = !j && stack,
         front = lip ? Math.max(wall, 2.6) : start + wall;
-      const r = Math.min(20, deep / 2, top - bottom);
+      const r = scoopRadius(deep, top - bottom);
       const curve = range(25).map((i) => {
         const a = (i / 24) * (Math.PI / 2);
         return [front + r - r * Math.sin(a), bottom + r - r * Math.cos(a)];
@@ -347,7 +365,7 @@ function box(spec, solid = false, colored = false) {
     const clip = move(keep(M.cube([w, h, z - 4.75])), 0, 0, 4.75);
     shell = union([shell, keep(keep(shelf.intersect(clip)).intersect(outer))]);
     if (label || spec.picture) {
-      const glyphs = shelfLabel(label, spec.picture, w);
+      const glyphs = shelfLabels(label, spec.picture, w, spec.columns);
       const text = move(
         extrude(glyphs, 1),
         w / 2,
@@ -399,9 +417,49 @@ function box(spec, solid = false, colored = false) {
     ];
   let body = union([shell, ...feet]);
   if (spec.lid) body = fitLid(body, spec, outer);
+  if (spec.notches?.length)
+    body = subtract(
+      body,
+      spec.notches.map((n) => fingerNotch(n, w, h, top)),
+    );
   if (!insert) return [body];
   const [text, rest] = body.split(insert).map(keep);
   return [rest, text];
+}
+// A rounded opening down from the rim, as a shape to cut out of one wall.
+function fingerNotch({ side, at, width, depth, reach }, w, h, top) {
+  const half = width / 2,
+    { flare } = notch,
+    round = Math.min(half, depth - flare, 10),
+    low = top - depth;
+  const arc = (x, z, r, from) =>
+    range(13).map((i) => {
+      const a = ((from + (i / 12) * 90) * Math.PI) / 180;
+      return [x + r * Math.cos(a), z + r * Math.sin(a)];
+    });
+  // The right half from the bottom up, then the left half back down.
+  const right = [
+    ...arc(half - round, low + round, round, 270),
+    ...arc(half + flare, top - flare, flare, 90).reverse(),
+    [half + flare, top + 1],
+  ];
+  const outline = section([
+    [...right, ...right.map(([x, z]) => [-x, z]).reverse()],
+  ]);
+  const tool = extrude(outline, reach + 1);
+  if (side === "front" || side === "back")
+    return move(
+      keep(tool.rotate([90, 0, 0])),
+      at,
+      side === "front" ? reach : h + 1,
+      0,
+    );
+  return move(
+    keep(tool.rotate([90, 0, 90])),
+    side === "left" ? -1 : w - reach,
+    at,
+    0,
+  );
 }
 // The rings cut away above the floor of a box to leave a stacking lip.
 const lipRings = (z) => [
@@ -696,7 +754,12 @@ function fitLid(body, spec, outer) {
   if (lid.type === "snap")
     return subtract(
       body,
-      snapRidges({ ...spec, lid: undefined }, lid.gap, height, 0.12),
+      snapRidges(
+        { ...spec, lid: undefined, notches: [] },
+        lid.gap,
+        height,
+        0.12,
+      ),
     );
   const { radius, pin, lift } = hinge;
   const axis = h - radius,

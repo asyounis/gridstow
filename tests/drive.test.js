@@ -151,3 +151,25 @@ test("other failures keep the connection", async () => {
   await assert.rejects(drive.download({ id: "a" }), /failed \(403\)/);
   assert.ok(drive.connected());
 });
+test("the library is a separate file that never shows up as a project", async () => {
+  await connect();
+  const library = file("l", "1", "My library.gridstowlib");
+  replies = [
+    { files: [file("a", "1"), library] },
+    { files: [file("a", "1"), library] },
+    { files: [library] },
+    { id: "l", version: "2" },
+  ];
+  assert.deepEqual(
+    (await drive.driveFiles()).map((f) => f.id),
+    ["a"],
+  );
+  const [found] = await drive.driveFiles(".gridstowlib");
+  assert.equal(found.id, "l");
+  await drive.upload(
+    { name: "My library" },
+    drive.reference(found),
+    ".gridstowlib",
+  );
+  assert.match(calls.at(-1).body, /"name":"My library\.gridstowlib"/);
+});
