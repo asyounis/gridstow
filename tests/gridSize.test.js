@@ -168,11 +168,14 @@ test("a tray keeps its cells and spacing, and grows when it has to", () => {
     close(size(solid(parts(model.spec, true)[0]))[0], after.widthMM);
   }
 });
+const platesFit = (design) =>
+  design.dimensions.every((mm) => {
+    const cells = cellsIn(mm, design.pitch);
+    return cells >= 1 && cells <= 12;
+  });
 test("library parts work on every grid, new or already in a project", () => {
   // Screw bins only differ in size and text, so a few stand for all.
-  const some = items.filter(
-    (item, i) => item.type === "Cutout" || i % 25 === 0,
-  );
+  const some = items.filter((item, i) => item.type !== "Box" || i % 25 === 0);
   for (const pitch of [30, 36, 50, 60])
     for (const item of some) {
       const added = fresh(
@@ -192,6 +195,7 @@ test("library parts work on every grid, new or already in a project", () => {
         const name = `${item.name} ${how} at ${pitch} mm`;
         if (item.type === "Cutout")
           assert.equal(layout(design).error, "", name);
+        else if (item.type === "Baseplate") assert.ok(platesFit(design), name);
         else
           assert.doesNotThrow(
             () => boxPlan({ ...bed, box: design }),
@@ -225,6 +229,9 @@ test("baseplates keep their cells or their drawer size", () => {
   assert.deepEqual(change([210, 168], false, 50), [250, 200]);
   assert.deepEqual(change([310, 200], true, 50), [310, 200]);
   assert.deepEqual(change([500, 45], true, 30), [360, 45]);
+  // Twelve cells may have leftover space around them.
+  assert.deepEqual(change([522, 45], true, 42), [522, 45]);
+  assert.deepEqual(change([380, 390], true, 30), [380, 360]);
 });
 test("the warning names what a new grid size affects", () => {
   const drawer = {

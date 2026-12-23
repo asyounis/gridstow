@@ -172,7 +172,7 @@ test("common and baseplate fields are validated", () => {
     (p) => delete p.design,
     (p) => (p.design.dimensions = [210]),
     (p) => (p.design.dimensions = [41, 42]),
-    (p) => (p.design.dimensions = [42, 505]),
+    (p) => (p.design.dimensions = [42, 547]),
     (p) => (p.design.dimensions = ["210", 168]),
     (p) => (p.design.custom = 1),
     (p) => (p.design.alignX = 3),
@@ -282,8 +282,10 @@ test("designs at the size limits can be reopened", () => {
   part.design.labels = Array(32).fill(part.design.labels[1]);
   assert.deepEqual(readProject(part, colors), part);
   const large = plate();
-  large.design.dimensions = [42, 504];
+  large.design.dimensions = [42, 545.999];
   assert.deepEqual(readProject(large, colors), large);
+  large.design.dimensions = [42, 546];
+  assert.throws(() => readProject(large, colors), invalid);
   const item = { part: "a", x: 11, y: 11, turn: 3 };
   const file = {
     version: 2,

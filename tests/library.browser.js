@@ -95,6 +95,22 @@ try {
   await page.selectOption("#labelPicture", "button");
   await page.waitForSelector("#next:enabled");
 
+  // A baseplate for a drawer keeps the drawer's size, a bit over 12 cells.
+  await page.click("#closePart");
+  await page.click("#addFromLibrary");
+  await page.fill("#librarySearch", "alex 70");
+  assert.equal(await shown.count(), 1);
+  assert.match(await shown.textContent(), /7 × 12 cells · For 295 × 522 mm/);
+  await shown.click();
+  await page.click("#libraryDone");
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.inputValue("#size0"), "294");
+  assert.equal(await page.inputValue("#size1"), "521");
+  await page.fill("#size1", "600");
+  await page.press("#size1", "Enter");
+  assert.equal(+(await page.inputValue("#size1")), 545.999);
+  await page.fill("#size1", "521");
+
   for (let i = 0; i < 2; i++) {
     await page.click("#closePart");
     await page.click("#addFromLibrary");
@@ -150,7 +166,7 @@ try {
   await page.reload();
   await page.click(".openProject");
   const parts = page.locator(".partButton");
-  assert.equal(await parts.count(), 6);
+  assert.equal(await parts.count(), 7);
   await parts.first().click();
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.inputValue("#labelPicture"), "button");

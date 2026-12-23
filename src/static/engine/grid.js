@@ -6,3 +6,9 @@ export const largest = 60;
 
 // Whole cells in a length, allowing for rounding in saved sizes.
 export const cellsIn = (mm, pitch) => Math.floor(mm / pitch + 1e-6);
+
+// A baseplate has up to 12 cells per side, plus leftover space of less than
+// one more cell. Anything longer is cut to 12 whole cells.
+export const longest = (pitch) => +(13 * pitch - 0.001).toFixed(3);
+export const fitPlate = (mm, pitch) =>
+  mm > longest(pitch) ? 12 * pitch : Math.max(pitch, mm);
