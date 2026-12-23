@@ -15,6 +15,14 @@ npm run preview
 
 Open the local URL printed by Vite. Serve the build over HTTP or HTTPS so browsers can load modules and workers. Opening the HTML file directly from disk will fail.
 
+## GitHub Actions
+
+[CI](.github/workflows/ci.yml) runs `npm ci`, `npm test` and `npm run build` on Node.js 22 for pushes to `main` and pull requests targeting it. A failed step stops the workflow. Pull requests never deploy.
+
+To enable public hosting, choose **GitHub Actions** as the source in **Settings → Pages**. Set the repository Actions variable `DEPLOY_PAGES` to `true` under **Settings → Secrets and variables → Actions → Variables**. Run **Actions → CI → Run workflow** on `main` or push to `main`. The deploy job publishes the exact `dist/` artifact from the successful build.
+
+Remove the variable to stop future deployments. This leaves the current site online.
+
 ## Publish
 
 For a static host such as Cloudflare Pages, use the project root, build command `npm ci && npm run build` and output directory `dist`. Include development dependencies during the build. For manual deployment, upload the contents of `dist/` together, including the assets directory and third-party notices. The build uses relative paths and works under a subdirectory with a trailing slash.
