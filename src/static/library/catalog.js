@@ -1,44 +1,51 @@
 import { standard } from "../engine/grid.js";
 import batteries from "./batteries.js";
 import bits from "./bits.js";
+import boxes from "./boxes.js";
 import cards from "./cards.js";
 import nozzles from "./nozzles.js";
 import screws from "./screws.js";
+import desk from "./desk.js";
+import workshop from "./workshop.js";
 
-// `items` holds every part for the standard grid. For another grid size, call
-// `item.build({ pitch })`, which returns a new type, holds, cells and design.
 // Two levels: each category has groups, and each group has parts.
-export const categories = [batteries, bits, screws, cards, nozzles];
-export const items = categories.flatMap((category) =>
-  category.groups.flatMap((group) =>
-    group.items.map((item) => ({
-      ...item,
-      ...item.build(),
-      category,
-      group,
-    })),
-  ),
-);
-
-// The same part, in the same size option, made for another grid size.
-export function forGrid(part, pitch) {
-  const cells = part.sizes ? { cells: part.cells } : {};
-  const built = part.build({ pitch, ...cells });
-  return { ...part, ...built, design: { ...built.design, pitch } };
+export const categories = [
+  boxes,
+  batteries,
+  bits,
+  screws,
+  workshop,
+  cards,
+  nozzles,
+  desk,
+];
+// Every part of the library for a grid size. The same list each time, so that
+// pictures are made once.
+const lists = new Map();
+export function itemsFor(pitch = standard) {
+  if (!lists.has(pitch))
+    lists.set(
+      pitch,
+      categories.flatMap((category) =>
+        category.groups.flatMap((group) =>
+          group.items.map((item) => {
+            const build = (choice) => item.build({ pitch, ...choice });
+            return { ...item, build, ...build(), category, group };
+          }),
+        ),
+      ),
+    );
+  return lists.get(pitch);
 }
-// The project's grid size. Parts are made for it once, so pictures are too.
-let grid = standard,
-  made = new Map();
-export function setGrid(pitch) {
-  if (pitch === grid) return;
-  grid = pitch;
-  made = new Map();
-}
-export function onGrid(part) {
-  if (grid === standard) return part;
-  if (!made.has(part)) made.set(part, forGrid(part, grid));
-  return made.get(part);
-}
+export const items = itemsFor();
+// Remember a result for as long as its part exists.
+const remember = (make) => {
+  const made = new WeakMap();
+  return (item) => {
+    if (!made.has(item)) made.set(item, make(item));
+    return made.get(item);
+  };
+};
 
 // People type 1/4", 1/4 in or 1/4-inch for the same thing.
 const plain = (text) =>
@@ -49,67 +56,83 @@ const plain = (text) =>
     .replace(/[×*]/g, "x")
     .replace(/[^\p{L}\p{N}./+]+/gu, " ")
     .trim();
-const words = new Map(
-  items.map((item) => [
-    item,
-    plain(
-      [
-        item.name,
-        item.detail,
-        item.category.name,
-        item.group.name,
-        ...(item.keywords ?? []),
-      ].join(" "),
-    ).split(" "),
-  ]),
+// Everything below works on any part with a name, cells, units and stackable.
+const words = remember((item) =>
+  plain(
+    [
+      item.name,
+      item.detail,
+      item.category?.name,
+      item.group?.name,
+      ...(item.keywords ?? []),
+    ].join(" "),
+  ).split(" "),
 );
 export const sizeName = (cells) => cells.join(" × ");
-// Most parts come in one size, bins for small parts in several. The usual size
-// is the item itself. The others are made once, so that each picture is too.
-const versions = new Map(
-  items.map((item) => [
-    item,
-    (item.sizes ?? [item.cells]).map((cells) =>
-      sizeName(cells) === sizeName(item.cells)
+const sameChoice = (a, b) =>
+  Object.keys(a).every((id) => String(a[id]) === String(b[id]));
+// Every combination of a part's options. The usual one is the item itself.
+export const versionsOf = remember((item) =>
+  Object.entries(item.options ?? {})
+    .reduce(
+      (all, [id, values]) =>
+        all.flatMap((choice) =>
+          values.map((value) => ({ ...choice, [id]: value })),
+        ),
+      [{}],
+    )
+    .map((choice) =>
+      sameChoice(choice, item.choice ?? {})
         ? item
-        : { ...item, ...item.build({ cells }) },
+        : { ...item, ...item.build(choice) },
     ),
-  ]),
 );
-export const versionsOf = (item) => versions.get(item);
+// The version that differs from `part` in one option.
+export const versionWith = (item, part, id, value) =>
+  versionsOf(item).find((other) =>
+    sameChoice({ ...part.choice, [id]: value }, other.choice),
+  );
 
-// To add a filter, add a row. `value` reads a number from a part.
+// To add a filter, add a row. `value` reads a number or a word from a part.
 export const filters = [
-  { id: "width", name: "Width", unit: "cells", value: (p) => p.cells[0] },
-  { id: "depth", name: "Depth", unit: "cells", value: (p) => p.cells[1] },
+  { id: "width", name: "Width", unit: "cells", value: (p) => p.cells?.[0] },
+  { id: "depth", name: "Depth", unit: "cells", value: (p) => p.cells?.[1] },
   { id: "height", name: "Height", unit: "U, 7 mm each", value: (p) => p.units },
-].map((filter) => ({
-  ...filter,
-  options: [...new Set([...versions.values()].flat().map(filter.value))].sort(
-    (a, b) => a - b,
-  ),
-}));
+  {
+    id: "stacking",
+    name: "Stacking",
+    unit: "",
+    value: ({ stackable }) =>
+      stackable == null ? null : stackable ? "Stackable" : "Not stackable",
+  },
+];
+// The values of a filter that occur in a list of parts. A part without a value,
+// such as an empty cutout, is left out when the filter is used.
+export const valuesOf = ({ value }, list) =>
+  [...new Set(list.flatMap(versionsOf).map(value))]
+    .filter((v) => v != null)
+    .sort((a, b) => (a < b ? -1 : 1));
 // `chosen` maps filter ids to sets of values. Values of one filter widen the
 // choice, and different filters narrow it.
 const passes = (part, chosen) =>
   filters.every(
-    ({ id, value }) => !chosen[id]?.size || chosen[id].has(value(onGrid(part))),
+    ({ id, value }) => !chosen[id]?.size || chosen[id].has(value(part)),
   );
 
 // Every typed word has to start a word of the part, in any order. Returns each
-// matching item with the sizes that pass the filters.
-export function search(query, chosen = {}) {
+// matching item with the versions that pass the filters.
+export function search(list, query, chosen = {}) {
   const terms = plain(query).split(" ").filter(Boolean);
   return new Map(
-    items
+    list
       .filter((item) =>
-        terms.every((term) => words.get(item).some((w) => w.startsWith(term))),
+        terms.every((term) => words(item).some((w) => w.startsWith(term))),
       )
       .map((item) => [
         item,
         versionsOf(item).filter((part) => passes(part, chosen)),
       ])
-      .filter(([, sizes]) => sizes.length),
+      .filter(([, versions]) => versions.length),
   );
 }
 

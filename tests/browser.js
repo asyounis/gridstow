@@ -104,6 +104,31 @@ try {
       await reopen("Baseplate");
       assert.equal(await page.inputValue("#size1"), "5");
       await page.click("#next");
+      // The estimate follows the design, and goes away while it is redone.
+      const filament = async () => {
+        await page.waitForSelector("#filament:not([hidden])");
+        return parseInt((await page.textContent("#filamentAmount")).slice(6));
+      };
+      const whole = await filament();
+      await page.selectOption("#maxX", "1");
+      await page.waitForSelector(
+        '#inspect:not([hidden]) option:text("Plate 2")',
+        { state: "attached" },
+      );
+      const split = await filament();
+      assert(
+        split > 0.8 * whole && split < 1.3 * whole,
+        `${split} g, ${whole} g`,
+      );
+      await page.selectOption("#inspect", { index: 1 });
+      assert.equal(
+        await page.textContent("#filamentName"),
+        "Filament for plate 1",
+      );
+      assert((await filament()) < 0.7 * whole);
+      await page.selectOption("#maxX", "12");
+      await page.waitForSelector("#filament", { state: "hidden" });
+      assert.equal(await filament(), whole);
       await page.click("#export");
       const [file] = await Promise.all([
         page.waitForEvent("download"),
