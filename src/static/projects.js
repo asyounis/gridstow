@@ -493,7 +493,7 @@ export function projects(snapshot, restore) {
   }
   // `added` is a new part to append: a type, and a name and design if it comes
   // from the library.
-  function select(index, added) {
+  function select(index, added, in3d) {
     finishRename();
     changed();
     selected = arranging = -1;
@@ -507,6 +507,7 @@ export function projects(snapshot, restore) {
           ? { ...added, design: fresh(added.type, added.design) }
           : (added ?? parts[index]),
       ),
+      in3d,
     );
     if (added) {
       let name = added.name && freeName(added.name, parts);
@@ -668,8 +669,9 @@ export function projects(snapshot, restore) {
   for (const [type, id] of Object.entries(partCards))
     $(id).onclick = () => select(active.project.parts.length, { type });
   $("addFromLibrary").onclick = () =>
+    // Library parts are ready to print, so show them in 3D first.
     openLibrary(({ type, name, design }) =>
-      select(active.project.parts.length, { type, name, design }),
+      select(active.project.parts.length, { type, name, design }, true),
     );
   $("openSettings").onclick = async () => {
     finishRename();

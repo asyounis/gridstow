@@ -1014,10 +1014,10 @@ export function cutEditor(units, change) {
     get config() {
       return config;
     },
-    open(enabled) {
+    open(enabled, in3d = false) {
       clearTimeout(editTimer);
       active = enabled;
-      preview = false;
+      preview = in3d;
       revision++;
       view();
       if (enabled) refresh();
