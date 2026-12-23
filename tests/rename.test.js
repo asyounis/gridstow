@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { finishRename, rename } from "../src/static/rename.js";
+import { finishRename, rename, renameEntry } from "../src/static/rename.js";
 
 let input, target, opener, names;
 beforeEach(() => {
@@ -71,4 +71,34 @@ test("starting another rename saves the first", () => {
   rename(target, "Part name", "Box 2", () => {});
   assert.deepEqual(names, ["Nuts"]);
   finishRename();
+});
+test("rename a saved project without changing its parts", async () => {
+  const parts = [{ name: "Box 1" }];
+  const entry = { id: "a", name: "Desk", project: { name: "Desk", parts } };
+  let saved;
+  await renameEntry(
+    entry,
+    "Drawer",
+    async (e) => e,
+    async (e, project) => (saved = project),
+  );
+  assert.deepEqual(saved, { name: "Drawer", parts });
+  assert.equal(entry.name, "Drawer");
+  assert.equal(entry.project, saved);
+});
+test("a failed save keeps the old project name", async () => {
+  const entry = { name: "Desk", project: { name: "Desk", parts: [] } };
+  await assert.rejects(
+    renameEntry(
+      entry,
+      "Drawer",
+      async (e) => e,
+      async () => {
+        throw Error("Drive file changed");
+      },
+    ),
+    /Drive file changed/,
+  );
+  assert.equal(entry.name, "Desk");
+  assert.equal(entry.project.name, "Desk");
 });

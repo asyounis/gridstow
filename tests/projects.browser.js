@@ -153,6 +153,27 @@ try {
   ]);
   assert.equal(backup.suggestedFilename(), "Drawer.gridstow");
   await click("#projects");
+  // Clicking another action while renaming saves the name first.
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Garage");
+  await page.keyboard.press("Enter");
+  assert.match(await page.textContent(".openProject"), /^Garage/);
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Drawer");
+  await click('.projectRow button:text("Duplicate")');
+  await page.waitForSelector('.openProject:text("Drawer copy")');
+  page.once("dialog", (d) => d.accept());
+  await page
+    .locator(".projectRow", { hasText: "Drawer copy" })
+    .getByText("Delete")
+    .click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".projectRow").length === 1,
+  );
+  await click(".openProject");
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.textContent("#projectTitle"), "Drawer");
+  await click("#projects");
   await click("#connectDrive");
   await page.waitForSelector("#disconnectDrive");
   assert(!file);
@@ -164,6 +185,23 @@ try {
   await page.waitForSelector('.badge:text("Google Drive")');
   assert.equal(await page.locator(".projectRow").count(), 1);
   assert.equal(file.name, "Drawer.gridstow");
+  await rename('.projectRow button:text("Rename")', "Cabinet");
+  await click(".openProject");
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.textContent("#projectTitle"), "Cabinet");
+  assert.equal(file.name, "Cabinet.gridstow");
+  assert.equal(project.name, "Cabinet");
+  await click("#projects");
+  // A Drive conflict restores the old name and explains why.
+  const { version } = file;
+  await page.waitForSelector("#home:not([hidden]) #dashboard:not([inert])");
+  await page.waitForSelector(".openProject");
+  file.version = "50";
+  await rename('.projectRow button:text("Rename")', "Lost");
+  await page.waitForSelector('#projectStatus:text("Drive file changed")');
+  assert.match(await page.textContent(".openProject"), /^Cabinet/);
+  assert.equal(file.name, "Cabinet.gridstow");
+  file.version = version;
   assert.equal(project.parts[0].name, "Tool drawer");
   assert.equal(project.parts[0].type, "Baseplate");
   assert.deepEqual(
