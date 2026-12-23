@@ -6,7 +6,7 @@ import { cutGeometry } from "./cutout.js";
 function geometry({ type, design }) {
   if (type === "Box") return boxGeometry(design, "thumbnail");
   if (type === "Cutout") return cutGeometry(design, "thumbnail");
-  return baseplate(plateLayout(design), design.style);
+  return baseplate(plateLayout(design), design.style, design.magnets);
 }
 
 // One small offscreen renderer for the entire list, independent of the editor camera.

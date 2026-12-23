@@ -4,6 +4,7 @@ import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
+import { magnetInputs } from "./magnets.js";
 import { stlImporter } from "./stl.js";
 import { circle, rectangle, resize, size } from "./shapes.js";
 
@@ -21,6 +22,7 @@ const defaults = () => ({
   fit: 0.3,
   floor: 2,
   spacing: 2,
+  magnets: null,
 });
 const object = (points, name) => ({
   points,
@@ -53,7 +55,11 @@ export async function cutGeometry(cutout, channel = "cutout") {
   const {
     size: [w, h],
   } = result.pieces[0];
-  return geometry(result.meshes.cutout, true).translate(-w / 2, 0, h / 2);
+  return geometry(result.meshes.cutout, true, result.holeZ).translate(
+    -w / 2,
+    0,
+    h / 2,
+  );
 }
 function local(svg, e) {
   return new DOMPoint(e.clientX, e.clientY).matrixTransform(
@@ -429,6 +435,16 @@ export function cutEditor(units, change) {
   field("insertNumbers", "fit", "Side clearance (mm)", 0, 5, true);
   field("cutSettings", "floor", "Min. floor (mm)", 0.8, 10, true);
   field("cutSettings", "spacing", "Min. spacing (mm)", 0.5, 20, true);
+  fields.push(
+    magnetInputs($("cutMagnets"), {
+      read: () => config.magnets,
+      write(magnets) {
+        config.magnets = magnets;
+        edit();
+      },
+      toggle: "cutToggle",
+    }),
+  );
   const labels = labelEditor({
     config: () => config,
     layout: () => layout,
@@ -502,6 +518,7 @@ export function cutEditor(units, change) {
     $("cutOutput").selectedIndex = +config.insert;
     $("lipLine").hidden = config.insert;
     $("insertNumbers").hidden = !config.insert;
+    $("cutMagnets").hidden = config.insert;
     $("cutLip").checked = config.lip;
     height.insert = config.insert;
     height.stackable = config.lip && !config.insert;

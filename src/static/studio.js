@@ -4,6 +4,7 @@ import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
 import { overall, boxGeometry, boxInputs, defaultBox } from "./box.js";
+import { magnetInputs } from "./magnets.js";
 import { setupPrint } from "./print.js";
 import { pictureGuide } from "./guide.js";
 import * as T from "three";
@@ -68,6 +69,7 @@ let custom = false,
   alignY = 1,
   plate = layout(...dimensions, alignX, alignY),
   style = "lightweight",
+  magnets = null,
   topView = false,
   bottomView = false;
 let printView = null;
@@ -273,7 +275,7 @@ function update(editing) {
   plate = layout(...size, alignX, alignY);
   const { widthMM, depthMM, width, depth, left, right, back, front } = plate;
   model.geometry.dispose();
-  model.geometry = baseplate(plate, style);
+  model.geometry = baseplate(plate, style, magnets);
   $("footprint").textContent = display(widthMM) + " × " + lengthLabel(depthMM);
   $("cells").textContent = width * depth;
   $("unitRow").hidden = $("alignment").hidden = !custom;
@@ -290,6 +292,7 @@ function update(editing) {
   }[style];
   for (const button of $("styles").children)
     button.setAttribute("aria-pressed", button.dataset.style === style);
+  syncMagnets();
   select("mode", +custom);
   select("alignX", alignX);
   select("alignY", alignY);
@@ -363,6 +366,14 @@ for (const id of ["mode", "alignX", "alignY"]) {
       update();
     }),
 );
+const syncMagnets = magnetInputs($("plateMagnets"), {
+  read: () => magnets,
+  write(value) {
+    magnets = value;
+    update();
+  },
+  style: () => style,
+});
 const syncPlateColor = filamentPicker($("plateColor"), (hex) => {
   model.material.color.set(hex);
   render();
@@ -421,6 +432,7 @@ $("reset").onclick = () => {
   $("unit").value = "mm";
   alignX = alignY = 1;
   style = "lightweight";
+  magnets = null;
   $("dims").style.display = "";
   $("measure").setAttribute("aria-pressed", true);
   syncPlateColor(pla["Cobalt Blue"]);
@@ -439,7 +451,7 @@ setupPrint(
       ? { type: "cutout", cutout: cuts.config, plate }
       : isBox
         ? { type: "box", box, plate }
-        : { plate, style },
+        : { plate, style, magnets },
   (widthMM, depthMM, exploded) => {
     cuts.view();
     printView = widthMM ? { widthMM, depthMM, exploded } : null;
@@ -460,7 +472,8 @@ function showPart(type) {
     : isBox
       ? "Inside depth"
       : "Grid cells";
-  $("plateControls").hidden = $("plateStyle").hidden = isBox || isCut;
+  for (const id of ["plateControls", "plateStyle", "plateMagnets"])
+    $(id).hidden = isBox || isCut;
   $("boxControls").hidden = $("boxColors").hidden = !isBox;
   $("plateColors").hidden = isBox || isCut;
   $("next").disabled = $("steps").children[1].disabled = false;
@@ -510,6 +523,7 @@ function snapshot(name) {
           alignX,
           alignY,
           style,
+          magnets,
           color: $("plateColor").value,
         };
   return {
@@ -542,7 +556,7 @@ function restore(part) {
   restorePrint(print ?? defaultPrint);
   if (type === "Cutout") cuts.reset(design, unit);
   else if (type === "Box") {
-    Object.assign(box, design ?? defaultBox);
+    Object.assign(box, defaultBox, design);
     syncBox(unit);
   } else {
     dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * pitch, 4 * pitch]));
@@ -550,6 +564,7 @@ function restore(part) {
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;
     style = design?.style ?? "lightweight";
+    magnets = design?.magnets ?? null;
     $("unit").value = unit ?? "mm";
     syncPlateColor(design?.color ?? pla["Cobalt Blue"]);
   }

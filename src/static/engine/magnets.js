@@ -1,0 +1,61 @@
+import { num } from "./plan.js";
+
+// Millimeters. The Gridfinity magnet is 6 × 2 mm. Its usual hole is 0.5 mm
+// wider and 0.4 mm deeper, with four holes per cell on a 26 mm square.
+export const sizes = {
+  "6x2": { diameter: 6, thickness: 2 },
+  "6x3": { diameter: 6, thickness: 3 },
+  "5x2": { diameter: 5, thickness: 2 },
+};
+export const standard = "6x2";
+const clearance = { side: 0.5, extra: 0.4 };
+export const offset = 13;
+// Wider holes would break through the side of a foot.
+export const widest = 8.5;
+export const limits = {
+  diameter: [2, 8],
+  thickness: [1, 4],
+  side: [0, 1],
+  extra: [0, 0.75],
+};
+
+// The four numbers behind a saved choice, whether it is a preset or custom.
+export function measures(magnets) {
+  const { size } = magnets;
+  if (size === "other")
+    return Object.fromEntries(
+      Object.entries(limits).map(([key, range]) => [
+        key,
+        num(magnets[key], ...range),
+      ]),
+    );
+  if (!Object.hasOwn(sizes, size)) throw Error("Choose a magnet size.");
+  return { ...sizes[size], ...clearance };
+}
+export function magnetHole(magnets) {
+  if (!magnets) return null;
+  const { diameter, thickness, side, extra } = measures(magnets);
+  const hole = {
+    diameter: +(diameter + side).toFixed(3),
+    depth: +(thickness + extra).toFixed(3),
+  };
+  if (hole.diameter > widest)
+    throw Error(
+      `Magnet holes can be up to ${widest} mm wide. Use a smaller magnet or less clearance.`,
+    );
+  return hole;
+}
+
+// Bins rest on the ledge this far above the plate's base. Magnets sit in it.
+export const ledge = 0.35;
+const cover = 0.8;
+// Thickness below the socket profile. Magnets need room and a closed bottom.
+export function plateBase(style, hole, tabs = false) {
+  return Math.max(
+    tabs ? 3 : style === "solid" ? 1.65 : 0,
+    hole ? +(hole.depth + cover - ledge).toFixed(3) : 0,
+  );
+}
+// Half the width of the arms of an open frame's cross-shaped opening. The
+// corners left between the arms hold the magnets.
+export const arm = (hole) => offset - hole.diameter / 2 - 1.2;

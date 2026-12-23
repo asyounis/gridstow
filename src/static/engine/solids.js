@@ -1,5 +1,6 @@
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
+import { arm, ledge, offset, plateBase } from "./magnets.js";
 import { range } from "./plan.js";
 import { floorMesh } from "./relief.js";
 const wasm = await init();
@@ -48,6 +49,17 @@ function ring(w, h, r, z, cx = 0, cy = 0, square = []) {
     });
   });
 }
+// One cell's four magnet holes, centered on the cell.
+function magnetHoles({ diameter }, bottom, top) {
+  const hole = keep(
+    M.cylinder(top - bottom, diameter / 2, diameter / 2, 48, false),
+  );
+  return union(
+    [-offset, offset].flatMap((x) =>
+      [-offset, offset].map((y) => move(hole, x, y, bottom)),
+    ),
+  );
+}
 function joint(gap) {
   function profile(offset, z) {
     const neck = 3.5 + offset * Math.hypot(1, 0.5),
@@ -79,9 +91,10 @@ function plate({
   tabs,
   gap,
   style,
+  magnets,
 }) {
   const solid = style === "solid",
-    base = tabs ? 3 : solid ? 1.65 : 0;
+    base = plateBase(style, magnets, tabs);
   const outline = ring(w, h, 4, 0, w / 2, h / 2, [
     east || north,
     west || north,
@@ -100,12 +113,18 @@ function plate({
       [41.8, 3.9, 6],
     ].map(([s, r, z]) => ring(s, s, r, z + base)),
   );
-  const tool = solid
-    ? socket
-    : union([
-        socket,
-        hull([...ring(32, 32, 2, -1), ...ring(32, 32, 2, base + 1)]),
-      ]);
+  const opening = (w, h) =>
+    hull([...ring(w, h, 2, -1), ...ring(w, h, 2, base + 1)]);
+  const tools = [socket];
+  if (magnets) {
+    const top = base + ledge;
+    tools.push(magnetHoles(magnets, top - magnets.depth, top + 1));
+  }
+  if (!solid && magnets) {
+    const width = 2 * arm(magnets);
+    tools.push(opening(32, width), opening(width, 32));
+  } else if (!solid) tools.push(opening(32, 32));
+  const tool = union(tools);
   const xs = range(nx).map((i) => l + 21 + 42 * i),
     ys = range(ny).map((i) => h - b - 21 - 42 * i);
   const cuts = xs.flatMap((x) => ys.map((y) => move(tool, x, y, 0)));
@@ -174,7 +193,7 @@ export function lettering(text, { size, available }) {
 }
 
 function box(
-  { nx, ny, w, h, height, stack, wall, floor, label, mode },
+  { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets },
   solid = false,
   colored = false,
 ) {
@@ -234,7 +253,7 @@ function box(
         );
     }
   }
-  const foot = loft(
+  let foot = loft(
     [
       [35.6, 0.8, 0],
       [37.2, 1.6, 0.8],
@@ -242,6 +261,7 @@ function box(
       [41.5, 3.75, 4.75],
     ].map(([s, r, z]) => ring(s, s, r, z)),
   );
+  if (magnets) foot = subtract(foot, [magnetHoles(magnets, -1, magnets.depth)]);
   const body = union([
     shell,
     ...range(nx).flatMap((i) =>

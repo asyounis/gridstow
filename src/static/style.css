@@ -559,18 +559,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #setup) .line {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #setup) .line input {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #setup) .line input[type="checkbox"] {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -580,7 +580,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #setup) input[type="checkbox"]::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -588,14 +588,40 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #setup) .line input:checked {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #setup) input:checked::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
   border-color: var(--red);
+}
+.magnetOptions > label {
+  display: block;
+  margin: 12px 0;
+}
+.magnetOptions :is(select, .pair input) {
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  background: white;
+}
+.magnetOptions .pair input:invalid {
+  border-color: var(--red);
+}
+.magnetOptions p {
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+#boxMagnets,
+#cutMagnets {
+  margin-top: 20px;
 }
 .limits {
   margin-top: 12px;

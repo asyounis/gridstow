@@ -1,3 +1,4 @@
+import { magnetHole, measures } from "./engine/magnets.js";
 import { maxNodes } from "./engine/relief.js";
 
 // Rebuild from known fields. Imported JSON must never supply markup to the SVG editor.
@@ -26,6 +27,20 @@ export function readProject(data, colors) {
     check(Number.isInteger(n));
     return number(n, 1, 12);
   };
+  // Null means no magnets. Files saved before magnets existed have no entry.
+  function magnets(m) {
+    if (m === undefined) return {};
+    if (m === null) return { magnets: null };
+    let values;
+    try {
+      values = measures(m);
+      magnetHole(m);
+    } catch {
+      check(false);
+    }
+    const { size } = m;
+    return { magnets: size === "other" ? { size, ...values } : { size } };
+  }
   check(data?.version === 1 && data.design && data.print);
   const { type, name, design: d, print } = data;
   check(text(name).trim() && name.length <= 80);
@@ -49,6 +64,7 @@ export function readProject(data, colors) {
       alignY: choice(d.alignY, [0, 1, 2]),
       style: choice(d.style, ["solid", "lightweight", "ultralight"]),
       color: choice(d.color, colors),
+      ...magnets(d.magnets),
     };
     return project;
   }
@@ -59,6 +75,7 @@ export function readProject(data, colors) {
     bandMM: number(d.bandMM, 0, 172),
     wall: number(d.wall, 0, 10),
     floor: number(d.floor, 0, 168),
+    ...magnets(d.magnets),
   });
   if (type === "Box") {
     Object.assign(design, {

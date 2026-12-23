@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Drawer arrangements](#drawer-arrangements) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Drawer arrangements](#drawer-arrangements) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -71,6 +71,17 @@ Cutout 3MF exports use the same color workflow as boxes. Check filament assignme
 
 In **Cutout → Print setup**, enable **Print a flat test sheet**. Choose two or three layers and enter your layer height. The preview and download use the current footprint, object clearances and finger openings as through-holes. The sheet has no feet or lip. Two layers at 0.20 mm give a 0.40 mm sheet. Set both first and regular layer heights to the chosen value in your slicer, keep 100% scale and confirm the layer count before printing. This checks the outline only. Turn the option off to export the full part.
 
+## Magnets
+
+Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn on **Magnet holes** to add four holes per cell, 13 mm from the cell center on each axis. Use the setting on the baseplate and on the parts that sit on it so the magnets face each other. Holes are off by default.
+
+- **6 × 2 mm** is the [Gridfinity standard](https://gridfinity.xyz/specification/). Its holes are 6.5 mm wide and 2.4 mm deep. **6 × 3 mm** and **5 × 2 mm** use the same 0.5 mm of extra width and 0.4 mm of extra depth.
+- **Other** lets you enter the magnet's diameter (2–8 mm) and thickness (1–4 mm), and the extra width and depth of the hole. Reduce the extra width for a tighter fit. Holes can be up to 8.5 mm wide.
+
+In boxes and blocks the holes open at the bottom of the feet, so the outside size and inside depth stay the same. In baseplates they open upward under each corner of a bin. The plate gets thicker underneath to leave 0.8 mm below the magnets. With 6 × 2 mm magnets, unsplit Lightweight and Ultralight plates grow by 2.85 mm and Solid by 1.2 mm. Plates with dovetails already have that room. Open frames keep their opening, with a pad in each corner.
+
+Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
+
 ## Drawer arrangements
 
 Arrange printed parts on a baseplate before you commit to a layout. Choose **New arrangement** in the project sidebar, then pick one of the project’s baseplates. A project can hold several arrangements. They save with the project, including Drive and downloaded `.gridstow` files.
@@ -95,6 +106,6 @@ Choose a Bambu Lab preset (X2D, P1S, A1 mini) or enter custom bed dimensions in 
 
 The planner cuts between whole cells and retains exterior padding. It minimizes the number of pieces in a rectangular grid with a common print orientation. It can rotate all pieces by 90° on rectangular beds. Choose balanced strips or fill from either corner, and optionally limit the number of cells per piece on each axis. Each piece uses one bed. The all-pieces preview separates pieces for inspection. Select a plate to see the bed outline and its actual print orientation.
 
-Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
+Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. Magnets thicker than 2 mm can add to that. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
 
 Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the WebAssembly solid geometry. Profiles are experimental and have not been physically tested.

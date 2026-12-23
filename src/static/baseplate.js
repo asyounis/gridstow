@@ -1,4 +1,5 @@
 import * as T from "three";
+import { arm, ledge, magnetHole, offset, plateBase } from "./engine/magnets.js";
 
 export const pitch = 42;
 
@@ -37,11 +38,89 @@ export function plateLayout({ dimensions, custom, alignX, alignY }) {
   return layout(...size, alignX, alignY);
 }
 
+// The part of a cell that holds the magnets, as triangles around its center:
+// the ledge with its holes, the opening of a frame and the bottom below it.
+function magnetCell(hole, floor, solid) {
+  const triangles = [];
+  const ring = (w, h, r) =>
+    [0, 1, 2, 3].flatMap((corner) =>
+      Array.from({ length: 9 }, (_, i) => {
+        const a = ((corner + i / 8) * Math.PI) / 2;
+        return new T.Vector2(
+          [1, -1, -1, 1][corner] * (w - r) + r * Math.cos(a),
+          [1, 1, -1, -1][corner] * (h - r) + r * Math.sin(a),
+        );
+      }),
+    );
+  function plane(outline, holes, y, up, shade) {
+    const points = [outline, ...holes].flat();
+    for (const face of T.ShapeUtils.triangulateShape(outline, holes)) {
+      const [a, b, c] = face.map((i) => [points[i].x, y, points[i].y]);
+      triangles.push([up ? [a, c, b] : [a, b, c], shade]);
+    }
+  }
+  function wall(path, top, bottom, shade) {
+    path.forEach((p, i) => {
+      const q = path[(i + 1) % path.length];
+      const [a, b, c, d] = [
+        [p.x, top, p.y],
+        [q.x, top, q.y],
+        [q.x, bottom, q.y],
+        [p.x, bottom, p.y],
+      ];
+      triangles.push([[a, c, b], shade], [[a, d, c], shade]);
+    });
+  }
+  const outline = ring(18.15, 18.15, 1.15);
+  const circles = [-offset, offset].flatMap((x) =>
+    [-offset, offset].map((z) =>
+      Array.from({ length: 32 }, (_, i) => {
+        const a = (i * Math.PI) / 16;
+        return new T.Vector2(
+          x + (hole.diameter / 2) * Math.cos(a),
+          z + (hole.diameter / 2) * Math.sin(a),
+        );
+      }),
+    ),
+  );
+  const openings = [];
+  if (!solid) {
+    // Trace the cross clockwise from the outer corners of each arm.
+    const n = arm(hole),
+      r = 2;
+    const long = ring(16, n, r),
+      tall = ring(n, 16, r);
+    const corner = (x, z) => new T.Vector2(x * n, z * n);
+    openings.push([
+      ...long.slice(27),
+      ...long.slice(0, 9),
+      corner(1, 1),
+      ...tall.slice(0, 18),
+      corner(-1, 1),
+      ...long.slice(9, 27),
+      corner(-1, -1),
+      ...tall.slice(18),
+      corner(1, -1),
+    ]);
+  }
+  plane(outline, [...openings, ...circles], ledge, true, 0.84);
+  plane(outline, openings, floor, false, 0.7);
+  for (const path of openings) wall(path, ledge, floor, 0.64);
+  for (const path of circles) {
+    wall(path, ledge, ledge - hole.depth, 0.5);
+    plane(path, [], ledge - hole.depth, true, 0.43);
+  }
+  return triangles;
+}
+
 // Visual cross section only. Join successive rounded squares with quads.
-export function baseplate(plate, style) {
+export function baseplate(plate, style, magnets) {
   const solid = style === "solid";
   const shallow = style === "ultralight";
   const rim = shallow ? 2.2 : 5;
+  const hole = magnetHole(magnets),
+    floor = -plateBase(style, hole),
+    cell = hole && magnetCell(hole, floor, solid);
   const { width, depth, left, right, back, front } = plate;
   const positions = [],
     shades = [];
@@ -53,7 +132,6 @@ export function baseplate(plate, style) {
     for (let z = 0; z < depth; z++) {
       const cx = (x - (width - 1) / 2) * pitch + (left - right) / 2,
         cz = (z - (depth - 1) / 2) * pitch + (back - front) / 2;
-      const floor = solid ? -1.65 : 0;
       function ring(size, y, radius) {
         const points = [];
         for (let corner = 0; corner < 4; corner++) {
@@ -94,11 +172,18 @@ export function baseplate(plate, style) {
       }
       band(ring(18.85, 1.05, 1.85), 0.65);
       band(ring(18.15, 0.35, 1.15), 0.86);
-      if (!solid) {
+      if (cell) {
+        for (const [points, shade] of cell) {
+          for (const [px, y, pz] of points) {
+            positions.push(cx + px, y, cz + pz);
+            shades.push(shade, shade, shade);
+          }
+        }
+        last = ring(18.15, floor, 1.15);
+      } else if (!solid) {
         band(ring(16, 0.35, 2), 0.84);
         band(ring(16, 0, 2), 0.64);
-      }
-      if (solid) {
+      } else {
         band(ring(0, 0.35, 0), 0.77);
         last = ring(0, floor, 0);
       }

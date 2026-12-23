@@ -1,3 +1,5 @@
+import { magnetHole } from "./magnets.js";
+
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
     throw Error(`Enter a value between ${min} and ${max}.`);
@@ -84,7 +86,11 @@ function common(data) {
   const style = data.style ?? (data.solid ? "solid" : "lightweight");
   if (!["solid", "lightweight", "ultralight"].includes(style))
     throw Error("Unknown baseplate style.");
-  return { style, gap: num(data.clearance, 0.05, 0.5) };
+  return {
+    style,
+    gap: num(data.clearance, 0.05, 0.5),
+    magnets: magnetHole(data.magnets),
+  };
 }
 export function platePlan(data) {
   const { width, depth, left, right, back, front } = data.plate;
@@ -205,6 +211,7 @@ export function boxPlan(data) {
     stack,
     label,
     mode,
+    magnets: magnetHole(c.magnets),
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
 }

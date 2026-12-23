@@ -6,7 +6,7 @@ import * as T from "three";
 const $ = (id) => document.getElementById(id);
 const presets = { X2D: 256, P1S: 256, "A1 mini": 180 };
 
-export function geometry(encoded, box) {
+export function geometry(encoded, box, holeZ) {
   const [points, indices] = encoded;
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(points, 3));
@@ -27,6 +27,11 @@ export function geometry(encoded, box) {
         colors.fill(0.43, i * 3, i * 3 + 3);
     }
   }
+  // Magnet holes would also vanish when viewed straight on.
+  if (holeZ != null)
+    for (let i = 0; i < positions.count; i++)
+      if (Math.abs(positions.getZ(i) - holeZ) < 0.0001)
+        for (let k = 3 * i; k < 3 * i + 3; k++) colors[k] *= 0.43;
   geo.setAttribute("color", new T.BufferAttribute(colors, 3));
   // CAD uses Z up and Y toward the back.
   return geo.rotateX(-Math.PI / 2);
@@ -223,7 +228,7 @@ export function setupPrint(scene, model, design, view) {
           );
         result = data;
         for (const [key, arrays] of Object.entries(data.meshes))
-          geometries.set(key, geometry(arrays, params.box || params.cutout));
+          geometries.set(key, geometry(arrays, params.box || params.cutout, data.holeZ));
         const multi = data.pieces.length > 1;
         inspect.replaceChildren(
           new Option(
@@ -310,7 +315,11 @@ export function setupPrint(scene, model, design, view) {
     if (!["3mf", "stl"].includes(format) || token !== revision) return;
 
     const params = sample
-      ? { clearance: +$("clearance").value, style: design().style }
+      ? {
+          clearance: +$("clearance").value,
+          style: design().style,
+          magnets: design().magnets,
+        }
       : JSON.parse(request);
     const multi = !sample && result.pieces.length > 1;
     const name = sample

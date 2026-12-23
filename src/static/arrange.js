@@ -699,7 +699,11 @@ export function arranger(changed, addPlate, openPart) {
   function setPlate() {
     const part = partOf(arrangement.plate);
     plateMesh.geometry.dispose();
-    plateMesh.geometry = baseplate(grid, part.design.style);
+    plateMesh.geometry = baseplate(
+      grid,
+      part.design.style,
+      part.design.magnets,
+    );
     plateMesh.material.color.set(part.design.color);
     $("arrangePlate").value = part.id;
     fit(false);

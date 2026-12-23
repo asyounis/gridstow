@@ -1,6 +1,7 @@
 import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
 import { num, range, colors, single } from "./plan.js";
+import { magnetHole } from "./magnets.js";
 import { scoped, lettering } from "./solids.js";
 import { arrange, bounds, place, translate, rotate } from "./packing.js";
 const g = await init();
@@ -361,6 +362,8 @@ export function cutPlan(data) {
     ny: r.rows,
     height,
     stack,
+    // Inserts have no feet, and the fit sheet only checks outlines.
+    magnets: sheet || c.insert ? null : magnetHole(c.magnets),
     radius: r.radius,
     cuts: sheet ? r.cuts.map(([points]) => [points, height + 1]) : r.cuts,
     labels: r.specs,

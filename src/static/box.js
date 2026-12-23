@@ -1,5 +1,6 @@
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
+import { magnetInputs } from "./magnets.js";
 import * as T from "three";
 import { geometry } from "./print.js";
 
@@ -16,6 +17,7 @@ export const defaultBox = {
   labelMode: "blank",
   wall: 1.2,
   floor: 1.2,
+  magnets: null,
 };
 
 export async function boxGeometry(box, channel = "box") {
@@ -32,7 +34,7 @@ export async function boxGeometry(box, channel = "box") {
     },
     channel,
   );
-  const geo = geometry(result.meshes[result.pieces[0].key], box);
+  const geo = geometry(result.meshes[result.pieces[0].key], box, result.holeZ);
   return geo.translate(
     -(box.width * 42 - 0.5) / 2,
     0,
@@ -202,6 +204,15 @@ export function boxInputs(box, update, units) {
     });
     controls.push(() => sync(box[key]));
   }
+  controls.push(
+    magnetInputs($("boxMagnets"), {
+      read: () => box.magnets,
+      write(magnets) {
+        box.magnets = magnets;
+        update();
+      },
+    }),
+  );
   function syncBand() {
     const enabled = $("bandEnabled").checked;
     $("bandHint").hidden = $("bandOptions").hidden = !enabled;

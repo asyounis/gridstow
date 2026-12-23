@@ -379,6 +379,7 @@
           <label id="lipLine" class="cutToggle"
             >Stacking lip<input type="checkbox" id="cutLip"
           /></label>
+          <div id="cutMagnets"></div>
           <div class="pair" id="insertNumbers"></div>
           <div class="pair" id="cutSettings"></div>
           <p>
@@ -435,6 +436,7 @@
               <input id="labelText" placeholder="M3 Bolts" maxlength="40" />
             </div>
           </div>
+          <div id="boxMagnets"></div>
           <p id="boxError" role="alert"></p>
         </section>
         <section id="plateControls">
@@ -510,6 +512,7 @@
           </div>
           <p id="description"></p>
         </section>
+        <section id="plateMagnets"></section>
         <section id="boxColors" hidden>
           <h2>Filament colors</h2>
           <div class="pair">
@@ -793,6 +796,12 @@
         extra space along one edge or center it to split the space evenly.
         In Top view, the front is at the bottom. Ultralight uses less material
         than Lightweight and has a shallower rim. Color affects only the preview.
+      </p>
+      <p>
+        <b>Magnets</b> · Turn on Magnet holes in any baseplate, box or solid
+        cutout block. 6 × 2 mm is the Gridfinity standard. Choose Other to enter
+        your own magnet size and clearance. Use the same setting on the baseplate
+        and the parts that sit on it.
       </p>
       <p>
         <b>Box</b> · Set the width and length in cells. Each height unit

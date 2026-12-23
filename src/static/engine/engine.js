@@ -1,4 +1,5 @@
 import { platePlan, boxPlan, sample } from "./plan.js";
+import { ledge, plateBase } from "./magnets.js";
 import { generate, fitPair } from "./solids.js";
 import { serialize, archive, bundle } from "./files.js";
 
@@ -59,7 +60,13 @@ export async function run(op, data) {
   if (op !== "plan") throw Error("Unknown job.");
   const meshes = {},
     keys = new Map();
-  plan.colors = plan.pieces[0].spec.colors;
+  const { colors, magnets, kind, style, tabs } = plan.pieces[0].spec;
+  plan.colors = colors;
+  // Height of the closed end of the magnet holes, so previews can shade it.
+  if (magnets)
+    plan.holeZ = kind
+      ? magnets.depth
+      : plateBase(style, magnets, tabs) + ledge - magnets.depth;
   for (const piece of plan.pieces) {
     const { spec } = piece,
       id = JSON.stringify(spec);

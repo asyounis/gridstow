@@ -19,7 +19,8 @@ export function modelRequest({ type, design, print }) {
   const settings = printSettings(print);
   if (type === "Box") return { type: "box", box: design, ...settings };
   if (type === "Cutout") return { type: "cutout", cutout: design, ...settings };
-  return { plate: plateLayout(design), style: design.style, ...settings };
+  const { style, magnets } = design;
+  return { plate: plateLayout(design), style, magnets, ...settings };
 }
 
 export const isEmpty = ({ type, design }) =>
