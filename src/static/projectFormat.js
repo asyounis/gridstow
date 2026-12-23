@@ -115,6 +115,11 @@ export function readProject(data, colors) {
       columns: cell(d.columns ?? 1),
       rows: cell(d.rows ?? 1),
       scoop: bool(d.scoop ?? false),
+      // Boxes saved before diagonal dividers existed have straight ones.
+      diagonal: bool(d.diagonal ?? false),
+      slots: number(cell(d.slots ?? 3), 2),
+      angle: number(d.angle ?? 45, 15, 75),
+      lean: choice(d.lean ?? "right", ["left", "right"]),
     });
     return project;
   }

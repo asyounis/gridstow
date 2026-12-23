@@ -449,7 +449,18 @@
           <h2>Thickness <small>Millimeters</small></h2>
           <div class="pair" id="boxThickness"></div>
           <h2>Compartments <small id="compartmentSize"></small></h2>
+          <div class="segments" id="dividerStyle" role="group" aria-label="Divider style">
+            <button data-style="straight">Straight</button>
+            <button data-style="diagonal">Diagonal</button>
+          </div>
           <div class="pair" id="boxCompartments"></div>
+          <div id="diagonalOptions" hidden>
+            <div class="pair" id="boxSlots"></div>
+            <div class="segments" id="dividerLean" role="group" aria-label="Divider direction">
+              <button data-lean="left">Lean left</button>
+              <button data-lean="right">Lean right</button>
+            </div>
+          </div>
           <label class="line"
             >Scooped front<input id="scoop" type="checkbox"
           /></label>
