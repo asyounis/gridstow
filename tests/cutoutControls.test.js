@@ -16,12 +16,15 @@ function buttons(start, end) {
   );
 }
 
-test("the add grid lists the four ways to add a pocket", () => {
+test("the add grid lists the ways to add a pocket", () => {
   assert.deepEqual(buttons('id="addPocket"', "</div>"), [
     "Upload image",
     "Upload STL",
     "Add rectangle",
     "Add circle",
+    "Add hexagon",
+    "Add slot",
+    "Add hole grid",
   ]);
 });
 test("whole-layout actions have their own section", () => {

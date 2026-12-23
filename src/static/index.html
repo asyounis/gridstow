@@ -206,7 +206,10 @@
               <button id="upload">Upload image</button
               ><button data-stl-upload>Upload STL</button
               ><button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button>
+              ><button data-shape="circle">Add circle</button
+              ><button data-shape="hexagon">Add hexagon</button
+              ><button data-shape="slot">Add slot</button
+              ><button data-hole-grid>Add hole grid</button>
             </div>
             <fieldset id="cutArrange" hidden>
               <legend>Arrange</legend>
@@ -233,6 +236,9 @@
               </div>
               <button id="reorientCut" hidden>Change orientation</button>
               <label>Name<input id="cutName" maxlength="60" /></label>
+              <div class="pair" id="holeFields" hidden>
+                <label>Hole shape<select id="holeShape"></select></label>
+              </div>
               <div class="pair" id="cutNumbers"></div>
               <div class="pair" id="cutPosition"></div>
               <fieldset id="cutAlign">
@@ -737,7 +743,10 @@
             <p>Hard to photograph? Measure it and add a pocket by hand.</p>
             <div class="pair">
               <button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button>
+              ><button data-shape="circle">Add circle</button
+              ><button data-shape="hexagon">Add hexagon</button
+              ><button data-shape="slot">Add slot</button
+              ><button data-hole-grid>Add hole grid</button>
             </div>
             <p class="photoPrivacy">
               Photos and STL files stay on your device. Grid Stow detects outlines in your browser.
@@ -804,7 +813,8 @@
         <b>Cutout</b> · Photograph your tools spaced apart on blank paper.
         Set the paper size and check all four corners. Choose Auto arrange
         to fit the tools together. For parts that are hard to photograph, add
-        a rectangle or circle and enter its size. Upload an STL file for a pocket
+        a rectangle, circle, hexagon or slot and enter its size. Use a hole
+        grid for bits, sockets or batteries. Upload an STL file for a pocket
         whose floor follows the part. Select a tool to adjust depth, clearance
         and rotation. Finger offsets start at the tool’s center and follow
         it as it rotates. Use a straight-sided box without a shelf for an insert.

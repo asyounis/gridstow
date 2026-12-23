@@ -954,7 +954,7 @@ dialog p {
   min-width: 0;
 }
 :is(#cutControls, #calibrate, #orientStl) label input,
-#finger {
+:is(#finger, #holeShape) {
   margin-top: 5px;
 }
 :is(#cutControls, #calibrate, #orientStl) :is(.pair, p, label, #objects) {
@@ -1025,7 +1025,13 @@ dialog p {
   padding: 11px;
   margin: auto;
 }
-#emptyCut :is([data-shape], [data-stl-upload]) {
+.pair [data-hole-grid] {
+  grid-column: 1 / -1;
+}
+#emptyCut .pair button {
+  width: 100%;
+}
+#emptyCut :is([data-shape], [data-hole-grid], [data-stl-upload]) {
   background: white;
   border: 1px solid var(--control);
   border-radius: 8px;
