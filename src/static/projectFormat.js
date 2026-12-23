@@ -89,6 +89,9 @@ export function readProject(data, colors) {
     return {
       points: o.points.map(point),
       name: text(o.name),
+      ...(o.shape == null
+        ? {}
+        : { shape: choice(o.shape, ["rectangle", "circle"]) }),
       finger: choice(o.finger, ["off", "manual", "auto"]),
       ...Object.fromEntries(
         [

@@ -967,7 +967,7 @@ dialog p {
   line-height: 1.5;
   margin: 12px 0;
 }
-#emptyCut button,
+#startCut,
 #cutControls #upload,
 #calibrate #extract {
   background: var(--red);
@@ -975,6 +975,12 @@ dialog p {
   border: none;
   padding: 11px;
   margin: auto;
+}
+#emptyCut [data-shape] {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
 }
 #calibrate {
   width: min(680px, 95vw);

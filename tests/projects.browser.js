@@ -209,6 +209,37 @@ try {
   });
   await page.waitForSelector("#workspace");
   assert.equal(await page.locator(".partButton").count(), 1);
+  // Cutaways added by hand need no photo and keep their size after a reload.
+  await click("#projects");
+  await page.waitForSelector("#home:not([inert])");
+  await create("By hand", "local");
+  await click("#cardCutout");
+  await click('#emptyCut [data-shape="rectangle"]');
+  await page.fill("#cutWidth", "55");
+  await page.fill("#cutLength", "18");
+  await click('#cutObjects [data-shape="circle"]');
+  assert(await page.isHidden("#cutLength"));
+  // The other pocket makes room, even if typing outruns the first layout.
+  await page.fill("#cutWidth", "24");
+  await page.waitForSelector("#next:enabled");
+  await page.fill("#cutWidth", "60");
+  await page.waitForSelector("#next:disabled");
+  await page.waitForSelector("#next:enabled");
+  await page.fill("#cutWidth", "24");
+  await page.waitForSelector("#next:disabled");
+  await page.waitForSelector("#next:enabled");
+  await saved();
+  await page.reload();
+  await page
+    .locator(".projectRow", { hasText: "By hand" })
+    .locator(".openProject")
+    .click();
+  await click(".partButton");
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.inputValue("#cutWidth"), "55");
+  assert.equal(await page.inputValue("#cutLength"), "18");
+  await page.selectOption("#objects", "1");
+  assert.equal(await page.inputValue("#cutWidth"), "24");
   assert.deepEqual(errors, []);
   console.log(
     "Multi-part editing, migration, moves and simulated Drive recovery passed.",
