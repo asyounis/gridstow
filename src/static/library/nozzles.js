@@ -1,4 +1,11 @@
-import { board, box, grid } from "./holders.js";
+import {
+  bins as openBins,
+  board,
+  box,
+  frontCutout,
+  grid,
+  small,
+} from "./holders.js";
 
 const diameters = ["0.2", "0.4", "0.6", "0.8"];
 
@@ -118,8 +125,199 @@ const standard = {
   ],
 };
 
+// The keys and pin that come with X1, P1, A1 and H2 printers. Bambu Lab doesn't
+// publish sizes for the rest, so those get bins.
+// wiki.bambulab.com/en/x1/manual/acc-in-the-box, .../a1/..., .../h2/...
+const bambu = {
+  id: "bambu-tools",
+  name: "Bambu Lab tools",
+  items: [
+    {
+      name: "Bambu hex key holder",
+      detail: "The H1.5 and H2.0 keys",
+      keywords: ["Bambu Lab", "Allen", "A1", "P1S", "X1C", "H2D"],
+      ...board({
+        columns: 1,
+        units: 4,
+        wall: 6,
+        pockets: [1.5, 2].map((size) => ({
+          name: `Hex key ${size}`,
+          label: size.toFixed(1),
+          shape: "hexagon",
+          width: size,
+        })),
+      }),
+    },
+    ...openBins(
+      [
+        [
+          "Bambu scraper bin",
+          "Scraper",
+          "Blade and printed grip",
+          "plate",
+          [
+            [2, 4],
+            [2, 3],
+            [2, 5],
+          ],
+        ],
+        [
+          "Bambu unclogging tool bin",
+          "Unclog",
+          "Pins and needles",
+          "cleaning, nozzle, clog",
+          [
+            [1, 3],
+            [1, 2],
+          ],
+        ],
+        [
+          "Bambu grease and oil bin",
+          "Grease",
+          "Lubricants and thermal grease",
+          "maintenance, lubricant",
+          [
+            [1, 3],
+            [2, 2],
+            [1, 2],
+          ],
+        ],
+        [
+          "Bambu spare parts bin",
+          "Spares",
+          "Cutters, wipers, socks and screws",
+          "filament cutter, silicone sock, wiper",
+          [
+            [2, 2],
+            [1, 2],
+            [2, 3],
+          ],
+        ],
+        [
+          "PTFE tube bin",
+          "PTFE",
+          "Short tubes and fittings",
+          "AMS, coupler, bowden",
+          [
+            [2, 3],
+            [3, 3],
+          ],
+        ],
+      ].map(([name, label, detail, words, ...rest]) => [
+        name,
+        label,
+        detail,
+        words + ", Bambu Lab, A1, P1S, X1C, H2D",
+        ...rest,
+      ]),
+    ),
+  ],
+};
+const tools = {
+  id: "printing-tools",
+  name: "Printing tools",
+  items: openBins([
+    [
+      "Scraper bin",
+      "Scrapers",
+      "Up to 205 mm in 5 cells",
+      "spatula, removal",
+      [
+        [2, 5],
+        [2, 4],
+        [2, 6],
+      ],
+      frontCutout,
+    ],
+    [
+      "Flush cutter bin",
+      "Cutters",
+      "Up to 160 mm in 4 cells",
+      "snips, nippers, side cutters",
+      [
+        [2, 4],
+        [2, 5],
+      ],
+      frontCutout,
+    ],
+    [
+      "Glue stick bin",
+      "Glue",
+      "Sticks up to 120 mm",
+      "adhesion, PVA, bed",
+      [
+        [1, 3],
+        [2, 3],
+      ],
+    ],
+    [
+      "Nozzle brush bin",
+      "Brushes",
+      "Up to 205 mm in 5 cells",
+      "brass, cleaning, wire",
+      [
+        [1, 5],
+        [2, 5],
+        [1, 4],
+      ],
+      frontCutout,
+    ],
+    [
+      "Nozzle needle bin",
+      "Needles",
+      "Cleaning needles up to 120 mm",
+      "clog, unclog, acupuncture",
+      [
+        [1, 3],
+        [1, 2],
+      ],
+    ],
+    [
+      "Deburring tool bin",
+      "Deburr",
+      "Up to 160 mm in 4 cells",
+      "blade, edge",
+      [
+        [1, 4],
+        [2, 4],
+      ],
+      frontCutout,
+    ],
+    [
+      "Desiccant bin",
+      "Desiccant",
+      "Silica gel bags",
+      "dry, silica, moisture",
+      [
+        [2, 2],
+        [2, 3],
+        [3, 3],
+      ],
+    ],
+    [
+      "Filament clip bin",
+      "Clips",
+      "Any size",
+      "spool",
+      small,
+      { scoop: [true] },
+    ],
+    [
+      "Filament sample bin",
+      "Samples",
+      "Swatches up to 80 mm",
+      "swatch, color card",
+      [
+        [2, 1],
+        [2, 2],
+      ],
+      { units: 6 },
+    ],
+  ]),
+};
+
 export default {
   id: "nozzles",
-  name: "3D printer nozzles",
-  groups: [...bins.map(binGroup), standard],
+  name: "3D printing",
+  groups: [...bins.map(binGroup), standard, bambu, tools],
 };

@@ -25,28 +25,28 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 ## Parts library
 
-Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. There are also bins and holders for bearings, magnets, O-rings and springs, electronics, the kitchen, the desk, the junk drawer, the medicine cabinet, the bathroom and sewing. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Bins for long things such as cutlery and pens have a **Finger cutout** in the front wall, which you can untick. The 6-cell lengths need a 256 mm print bed. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
+Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. There are also bins and holders for bearings, magnets, O-rings and springs, electronics, hand tools, 3D printing tools, the kitchen, the desk, the junk drawer, the medicine cabinet, the bathroom and sewing. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. There are also boxes with diagonal dividers and with flat, snap-on, stackable, hinged or latching lids. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Bins for long things such as cutlery and pens have a **Finger cutout** in the front wall, which you can untick. The 6-cell lengths need a 256 mm print bed. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
 Each one is an ordinary box, cutout or baseplate, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
 
-Things that vary by brand, such as cutlery, chargers and cosmetics, get labeled open bins instead of fitted holes. The description on the card says what length fits. 3D prints have fine grooves that are hard to clean fully, so use the kitchen parts for storing things and not for loose food. Magnet holders keep 6 mm between stacks, because closer stacks can pull each other out. Turn each stack so that it faces the same way as its neighbors.
+Things that vary by brand, such as cutlery, chargers and cosmetics, get labeled open bins instead of fitted holes. The description on the card says what length fits. 3D prints have fine grooves that are hard to clean fully, so use the kitchen parts for storing things and not for loose food. Wrenches stand on edge in one labeled compartment per size. 1/2 inch impact sockets and most Bambu Lab tools have no published sizes, so they get open bins too. Magnet holders keep 6 mm between stacks, because closer stacks can pull each other out. Turn each stack so that it faces the same way as its neighbors.
 
 ### Drawer baseplates
 
 **Drawer baseplates** in the library are ready-made for common furniture. Drawers vary by a few millimeters and between versions, so measure yours at the bottom before you print, then correct the size under **Dimensions**. Each plate is 1 mm smaller than the inside size listed here. Drawers wider than 12 cells come as a left and a right half. Add both and place them side by side.
 
-| Drawer | Inside, mm | Where the size comes from |
-| --- | --- | --- |
-| IKEA ALEX 36 × 70 cm, 5 drawers | 295 × 522 | [Measured by a maker](https://makerworld.com/en/models/667417-gridfinity-baseplate-for-ikea-alex). [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-white-40473549) lists 52 cm of depth |
-| IKEA ALEX 36 × 116 cm, 9 drawers | 295 × 422 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-alex). [IKEA](https://www.ikea.com/gb/en/p/alex-drawer-unit-with-9-drawers-white-90486139/) lists 42 cm of depth |
-| IKEA ALEX 67 × 66 cm on castors | 600 × 422 | [Measured by a maker](https://www.printables.com/model/1178259-gridfinity-base-for-ikea-alex-wide-drawer-a1-minip), who also found 605 mm wide ones. [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-on-castors-white-30485425/) lists 42 cm of depth |
-| IKEA MAXIMERA 40 × 60, 60 × 60 and 80 × 60 cm | 280, 480 or 680 × 504 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
-| IKEA MAXIMERA 60 × 37 and 80 × 37 cm | 480 or 680 × 309 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
-| IKEA HELMER 28 × 69 cm | 231 × 388 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth |
-| IKEA HELMER 28 × 65 cm | 220 × 370 | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm |
-| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-kallax), 273–275 × 304–307 |
-| IKEA MALM 80 × 100 cm, 4 drawers | 718 × 428 | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm |
-| Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5 | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/) |
+| Drawer                                          | Inside, mm            | Where the size comes from                                                                                                                                                                                                                                  |
+| ----------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IKEA ALEX 36 × 70 cm, 5 drawers                 | 295 × 522             | [Measured by a maker](https://makerworld.com/en/models/667417-gridfinity-baseplate-for-ikea-alex). [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-white-40473549) lists 52 cm of depth                                                               |
+| IKEA ALEX 36 × 116 cm, 9 drawers                | 295 × 422             | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-alex). [IKEA](https://www.ikea.com/gb/en/p/alex-drawer-unit-with-9-drawers-white-90486139/) lists 42 cm of depth                                                                 |
+| IKEA ALEX 67 × 66 cm on castors                 | 600 × 422             | [Measured by a maker](https://www.printables.com/model/1178259-gridfinity-base-for-ikea-alex-wide-drawer-a1-minip), who also found 605 mm wide ones. [IKEA](https://www.ikea.com/au/en/p/alex-drawer-unit-on-castors-white-30485425/) lists 42 cm of depth |
+| IKEA MAXIMERA 40 × 60, 60 × 60 and 80 × 60 cm   | 280, 480 or 680 × 504 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html)                                                                                                                                           |
+| IKEA MAXIMERA 60 × 37 and 80 × 37 cm            | 480 or 680 × 309      | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html)                                                                                                                                           |
+| IKEA HELMER 28 × 69 cm                          | 231 × 388             | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth                                                                 |
+| IKEA HELMER 28 × 65 cm                          | 220 × 370             | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm                                                                                                                                                        |
+| IKEA KALLAX insert with 2 drawers               | 273 × 304             | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-kallax), 273–275 × 304–307                                                                                                                                                       |
+| IKEA MALM 80 × 100 cm, 4 drawers                | 718 × 428             | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm                                                                         |
+| Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5         | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/)                                                                                  |
 
 The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates have 11 rows to leave room. If yours measures a little more than 504 mm, enter 504 mm for a twelfth row.
 
@@ -101,13 +101,13 @@ Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. I
 
 Turn on **Lid** to print a lid with the box. It is a second piece with its own file, already turned the way it should print. The preview shows it raised above the box, and layouts show it closed. The box height stays the same and the lid adds to it.
 
-| Lid type | On a box without a stacking lip | On a box with a stacking lip |
-| --- | --- | --- |
-| **Flat** | Reaches 4 mm into the box. Adds 2 mm. | Drops into the lip. Adds 5.2 mm. |
-| **Stackable** | Not available | Has its own lip, so another box can sit on top. Adds 7 mm (1 U). |
-| **Snap-on** | Ridges click into grooves in the left and right walls. Adds 2 mm. | Springy fingers hook under the lip. Needs walls up to 2 mm. Adds 7 mm (1 U). |
-| **Hinged** | Opens at the back. Adds 5.5 mm. | Not available |
-| **Hinged with a latch** | Also clicks shut at the front. Needs a box at least 21 mm (3 U) high. Adds 5.5 mm. | Not available |
+| Lid type                | On a box without a stacking lip                                                    | On a box with a stacking lip                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Flat**                | Reaches 4 mm into the box. Adds 2 mm.                                              | Drops into the lip. Adds 5.2 mm.                                             |
+| **Stackable**           | Not available                                                                      | Has its own lip, so another box can sit on top. Adds 7 mm (1 U).             |
+| **Snap-on**             | Ridges click into grooves in the left and right walls. Adds 2 mm.                  | Springy fingers hook under the lip. Needs walls up to 2 mm. Adds 7 mm (1 U). |
+| **Hinged**              | Opens at the back. Adds 5.5 mm.                                                    | Not available                                                                |
+| **Hinged with a latch** | Also clicks shut at the front. Needs a box at least 21 mm (3 U) high. Adds 5.5 mm. | Not available                                                                |
 
 If a type isn't available, you get a flat lid until you change the stacking lip. **Gap on each side** is the play between lid and box. It starts at 0.2 mm. Raise it if the lid is tight, or lower it if it rattles.
 
@@ -202,18 +202,18 @@ A layout shows how your printed parts will sit and stack in the drawer. Choose *
 - Drop a part on a bin with a stacking lip to stack it. The **Layer** slider turns everything above the chosen layer see-through grey. Choose **Hide layers above** under the slider to remove those parts from view. The slider stops at the highest layer in use.
 - Select a part to rotate, repeat or remove it. Click it, or pick it from the **Placed parts** list. The selected part turns green.
 
-| Hotkey | Action |
-| --- | --- |
-| Arrow keys | Move the selected part. It skips spots where it wouldn’t seat and can climb onto a bin. |
-| **R** | Rotate 90°, also while dragging a part |
-| **D** | Add another of the same part |
-| **Delete** or **Backspace** | Remove |
-| **Shift + ↑ / ↓** or **Page Up / Page Down** | Change layer |
-| **H** | Hide or show the layers above |
-| **T** | Switch between 3D and top view |
-| **Esc** | Deselect, or cancel a drag |
-| **Ctrl/Cmd + Z** | Undo |
-| **Ctrl/Cmd + Shift + Z** | Redo |
+| Hotkey                                       | Action                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Arrow keys                                   | Move the selected part. It skips spots where it wouldn’t seat and can climb onto a bin. |
+| **R**                                        | Rotate 90°, also while dragging a part                                                  |
+| **D**                                        | Add another of the same part                                                            |
+| **Delete** or **Backspace**                  | Remove                                                                                  |
+| **Shift + ↑ / ↓** or **Page Up / Page Down** | Change layer                                                                            |
+| **H**                                        | Hide or show the layers above                                                           |
+| **T**                                        | Switch between 3D and top view                                                          |
+| **Esc**                                      | Deselect, or cancel a drag                                                              |
+| **Ctrl/Cmd + Z**                             | Undo                                                                                    |
+| **Ctrl/Cmd + Shift + Z**                     | Redo                                                                                    |
 
 The letter keys work while the drawer has focus. Click the drawer or add a part with the mouse to focus it. **Hotkeys** in the corner of the view shows the same list.
 

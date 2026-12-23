@@ -91,6 +91,8 @@ export default {
               gap: 0.3,
               // Closer stacks pull each other out.
               wall: 6,
+              // The next tray has the other half.
+              edge: 3,
               units: 2,
               cells: d < 8 ? [1, 1] : [2, 1],
             }),
