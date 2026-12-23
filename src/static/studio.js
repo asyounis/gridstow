@@ -486,7 +486,7 @@ setupPrint(
   },
 );
 
-function showPart(type) {
+function showPart(type, in3d) {
   generation++;
   clearTimeout(pending);
   isBox = type === "Box";
@@ -510,7 +510,7 @@ function showPart(type) {
   editor.hidden = $("steps").hidden = false;
   $("design").scrollTop = 0;
 
-  cuts.open(isCut);
+  cuts.open(isCut, in3d);
   if (isCut) return fit(false);
   if (isBox) updateBox();
   else update();
@@ -571,7 +571,7 @@ function restorePrint(print) {
   }
 }
 const defaultPrint = snapshot("").print;
-function restore(part) {
+function restore(part, in3d) {
   generation++;
   clearTimeout(pending);
   $("steps").firstElementChild.click();
@@ -602,7 +602,7 @@ function restore(part) {
     $("unit").value = unit ?? "mm";
     syncPlateColor(design?.color ?? pla["Cobalt Blue"]);
   }
-  showPart(type);
+  showPart(type, in3d);
 }
 library = projects(snapshot, restore);
 for (const event of ["input", "change", "click", "focusout"])
