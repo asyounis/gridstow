@@ -1,0 +1,466 @@
+import { filamentPicker, pla } from "./filaments.js";
+import { cutEditor, cutGeometry } from "./cutout.js";
+import {
+  overall,
+  boxGeometry,
+  boxInputs,
+  defaultBox,
+} from "./box.js";
+import { setupPrint } from "./print.js";
+import * as T from "three";
+import { OrbitControls } from "/OrbitControls.js";
+import { baseplate, layout, pitch } from "./baseplate.js";
+
+const $ = (id) => document.getElementById(id);
+const paths = {
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1",
+  reset: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
+  download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+  cube: "M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10",
+  top: "M3 3h18v18H3ZM3 12h18M12 3v18",
+  ruler: "M2 16 16 2l6 6-14 14ZM6 12l3 3m1-7 2 2m2-6 3 3",
+  fit: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  mouse: "M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4",
+};
+document
+  .querySelectorAll("i")
+  .forEach(
+    (i) =>
+      (i.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i.dataset.icon]}"/></svg>`),
+  );
+$("help").onclick = () => document.querySelector("dialog").showModal();
+
+const viewer = $("viewer"),
+  scene = new T.Scene();
+const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000);
+const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+viewer.append(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.maxPolarAngle = Math.PI;
+controls.minZoom = 0.35;
+controls.maxZoom = 8;
+const key = new T.DirectionalLight(0xffffff, 2.05);
+key.position.set(-3, 7, 4);
+const fill = new T.DirectionalLight(0xffffff, 1.45);
+fill.position.set(3, -7, -4);
+scene.add(fill, key, new T.HemisphereLight(0xffffff, 0xcfdcff, 1.64));
+const model = new T.Mesh(
+  undefined,
+  new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64 }),
+);
+scene.add(model);
+
+const dimensions = [5 * pitch, 4 * pitch];
+// Keep physical sizes in millimeters. Rounded display values never feed back
+// into the layout when changing units or using the step buttons.
+const units = {
+  mm: { scale: 1, step: 1, digits: 4 },
+  cm: { scale: 10, step: 0.1, digits: 5 },
+  m: { scale: 1000, step: 0.001, digits: 6 },
+  in: { scale: 25.4, step: 0.125, digits: 5 },
+  ft: { scale: 304.8, step: 0.01, digits: 6 },
+};
+let custom = false,
+  alignX = 1,
+  alignY = 1,
+  plate = layout(...dimensions, alignX, alignY),
+  style = "lightweight",
+  topView = false,
+  bottomView = false;
+let printView = null;
+let isBox = false,
+  isCut = false,
+  cutHeight = 0;
+const box = { ...defaultBox };
+const home = $("home"),
+  editor = document.querySelector("main");
+let generation = 0,
+  pending;
+
+function unit() {
+  if (printView || isBox || isCut) return "mm";
+  return custom ? $("unit").value : "mm";
+}
+function display(mm) {
+  const { scale, digits } = units[unit()];
+  return Number((mm / scale).toFixed(digits));
+}
+function lengthLabel(mm) {
+  return display(mm) + " " + unit();
+}
+$("unit").onchange = () => update();
+
+function select(id, index) {
+  [...$(id).children].forEach((b, i) =>
+    b.setAttribute("aria-pressed", i === index),
+  );
+}
+function render() {
+  if (editor.hidden) return;
+  renderer.render(scene, camera);
+  if ($("dims").style.display === "none") return;
+  const w = viewer.clientWidth,
+    h = viewer.clientHeight;
+  function project(x, z) {
+    const p = new T.Vector3(x, 0, z).project(camera);
+    return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2];
+  }
+  function measure(a, b, value) {
+    // Reverse the projected winding below the plate to keep labels outside.
+    if (controls.getPolarAngle() > Math.PI / 2) [a, b] = [b, a];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      len = Math.hypot(dx, dy);
+    const label = lengthLabel(value);
+    const box = Math.max(66, label.length * 7 + 12);
+    if (len < box + 10) return "";
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    return `<g transform="translate(${a}) rotate(${angle})">
+      <path d="M0 9V38M${len} 9V38M0 31H${len}" stroke="var(--muted)"/>
+      <g transform="translate(${len / 2} 31) rotate(${dx < 0 ? 180 : 0})">
+      <rect x="${-box / 2}" y="-11" width="${box}" height="22" rx="5" fill="var(--concrete)"/>
+      <text text-anchor="middle" y="4" fill="var(--ink)" font-size="12" font-weight="500">${label}</text></g></g>`;
+  }
+  if (printView?.exploded) {
+    $("dims").innerHTML = "";
+    return;
+  }
+  const bounds = printView || plate;
+  const x = bounds.widthMM / 2,
+    z = bounds.depthMM / 2;
+  const points = [
+    project(-x, z),
+    project(x, z),
+    project(x, -z),
+    project(-x, -z),
+  ];
+  const front = controls.getAzimuthalAngle();
+  const i = Math.cos(front) >= 0 ? 0 : 2,
+    j = Math.sin(front) >= 0 ? 1 : 3;
+  $("dims").innerHTML =
+    measure(points[i], points[i + 1], 2 * x) +
+    measure(points[j], points[(j + 1) % 4], 2 * z);
+}
+function resize() {
+  const w = viewer.clientWidth,
+    h = viewer.clientHeight;
+  const narrow = w < 520;
+  const bounds = printView || plate;
+  const span = Math.hypot(bounds.widthMM, bounds.depthMM);
+  const flat = topView || bottomView;
+  const horizontal = flat ? bounds.widthMM : span;
+  const height = isBox ? overall(box) : cutHeight;
+  const vertical = flat ? bounds.depthMM : span * 0.72 + height * 0.8;
+  const offset = (height / 2) * Math.sin(controls.getPolarAngle());
+  const unit = Math.max(
+    horizontal / Math.max(80, w - (narrow ? 112 : 155)),
+    vertical / Math.max(80, h - (narrow ? 132 : flat ? 206 : 160)),
+  );
+  Object.assign(camera, {
+    left: (-w * unit) / 2,
+    right: (w * unit) / 2,
+    top: (h * unit) / 2 + offset,
+    bottom: (-h * unit) / 2 + offset,
+  });
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  render();
+}
+function fit(top) {
+  const direction = camera.position.clone().sub(controls.target);
+  camera.zoom = 1;
+  controls.target.set(0, 0, 0);
+  if (top === undefined) camera.position.copy(direction).setLength(760);
+  else camera.position.set(...(top ? [0, 700, 0.001] : [340, 495, 515]));
+  if (printView)
+    camera.position.setLength(
+      Math.max(760, printView.widthMM, printView.depthMM),
+    );
+  controls.update();
+  resize();
+}
+controls.addEventListener("change", () => {
+  const wasFlat = topView || bottomView;
+  topView = controls.getPolarAngle() < 0.001;
+  bottomView = controls.getPolarAngle() > Math.PI - 0.001;
+  if (wasFlat !== (topView || bottomView) || isBox || isCut) resize();
+  $("underside").setAttribute(
+    "aria-pressed",
+    controls.getPolarAngle() > Math.PI / 2,
+  );
+  select("views", bottomView ? -1 : +topView);
+  render();
+});
+$("underside").onclick = () => {
+  const sign = controls.getPolarAngle() > Math.PI / 2 ? 1 : -1;
+  camera.position.set(0, sign * 760, 0.001).add(controls.target);
+  fit();
+};
+[...$("views").children].forEach((b, i) => (b.onclick = () => fit(!!i)));
+[...$("zoom").children].forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      if (i === 2) return fit();
+      camera.zoom = T.MathUtils.clamp(
+        camera.zoom * (i === 1 ? 0.8 : 1.25),
+        controls.minZoom,
+        controls.maxZoom,
+      );
+      camera.updateProjectionMatrix();
+      render();
+    }),
+);
+$("measure").onclick = () => {
+  const show = $("dims").style.display === "none";
+  $("dims").style.display = show ? "" : "none";
+  $("measure").setAttribute("aria-pressed", show);
+  render();
+};
+
+const syncBox = boxInputs(box, updateBox, units);
+function updateBox() {
+  const token = ++generation;
+  clearTimeout(pending);
+  const widthMM = box.width * pitch - 0.5,
+    depthMM = box.depth * pitch - 0.5;
+  plate = { widthMM, depthMM };
+  $("footprint").textContent = widthMM + " × " + depthMM + " mm";
+  $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
+
+  $("boxError").textContent = "";
+  $("next").disabled = $("steps").children[1].disabled = true;
+  pending = setTimeout(async () => {
+    try {
+      const geo = await boxGeometry({ ...box });
+      if (token !== generation) return geo.dispose();
+      model.geometry.dispose();
+      model.geometry = geo;
+      $("next").disabled = $("steps").children[1].disabled = false;
+      resize();
+    } catch (error) {
+      if (token === generation) $("boxError").textContent = error.message;
+    }
+  }, 90);
+}
+
+function update(editing) {
+  const size = custom
+    ? dimensions
+    : dimensions.map((n) => Math.floor(n / pitch) * pitch);
+  plate = layout(...size, alignX, alignY);
+  const { widthMM, depthMM, width, depth, left, right, back, front } = plate;
+  model.geometry.dispose();
+  model.geometry = baseplate(plate, style);
+  $("footprint").textContent = display(widthMM) + " × " + lengthLabel(depthMM);
+  $("cells").textContent = width * depth;
+  $("unitRow").hidden = $("alignment").hidden = !custom;
+  $("pitch").textContent = lengthLabel(pitch) + " per unit";
+  $("fitSize").textContent = width + " × " + depth + " units";
+  $("padding").innerHTML = `
+    <div>X padding <b>Left ${lengthLabel(left)} · Right ${lengthLabel(right)}</b></div>
+    <div>Y padding <b>Back ${lengthLabel(back)} · Front ${lengthLabel(front)}</b></div>`;
+  $("description").textContent = {
+    solid: "Closed bottom beneath every grid cell.",
+    lightweight: "Open frame for lower filament use.",
+    ultralight:
+      "A shallow 2.2 mm rim saves filament but gives bins less side support.",
+  }[style];
+  for (const button of $("styles").children)
+    button.setAttribute("aria-pressed", button.dataset.style === style);
+  select("mode", +custom);
+  select("alignX", alignX);
+  select("alignY", alignY);
+
+  document.querySelectorAll("#sizes input").forEach((input, i) => {
+    input.min = custom ? display(pitch) : 1;
+    input.max = custom ? display(12 * pitch) : 12;
+    input.step = custom ? "any" : 1;
+    input.labels[0].textContent =
+      (i ? "Depth (Y)" : "Width (X)") + (custom ? " · " + unit() : "");
+    if (editing !== input)
+      input.value = custom ? display(size[i]) : size[i] / pitch;
+    input.previousElementSibling.disabled = size[i] <= pitch;
+    input.nextElementSibling.disabled = size[i] >= 12 * pitch;
+  });
+  resize();
+}
+for (const id of ["mode", "alignX", "alignY"]) {
+  [...$(id).children].forEach((button, i) => {
+    button.onclick = () => {
+      if (id === "mode") custom = !!i;
+      if (id === "alignX") alignX = i;
+      if (id === "alignY") alignY = i;
+      update();
+    };
+  });
+}
+["Width (X)", "Depth (Y)"].forEach((name, i) => {
+  const div = document.createElement("div");
+  div.innerHTML = `<label for="size${i}">${name}</label><div class="step"><button aria-label="Decrease ${name}">−</button><input id="size${i}" type="number"><button aria-label="Increase ${name}">+</button></div>`;
+  $("sizes").append(div);
+  const input = div.querySelector("input");
+  function setMM(mm, editing) {
+    dimensions[i] =
+      Math.round(T.MathUtils.clamp(mm, pitch, 12 * pitch) * 1000) / 1000;
+    update(editing);
+  }
+  function commit(editing) {
+    const n = input.valueAsNumber;
+    if (!Number.isFinite(n)) return update();
+    setMM(custom ? n * units[unit()].scale : Math.round(n) * pitch, editing);
+  }
+  function step(direction) {
+    const { step, scale } = units[unit()];
+    const current = custom
+      ? dimensions[i]
+      : Math.floor(dimensions[i] / pitch) * pitch;
+    setMM(current + direction * (custom ? step * scale : pitch));
+  }
+  input.oninput = () => {
+    if (input.value && input.validity.valid) commit(input);
+  };
+  input.onblur = () => {
+    if (!input.validity.valid) commit();
+    else update();
+  };
+  input.onkeydown = (e) => {
+    if (e.key === "Enter") input.blur();
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      step(e.key === "ArrowUp" ? 1 : -1);
+    }
+  };
+  input.previousElementSibling.onclick = () => step(-1);
+  input.nextElementSibling.onclick = () => step(1);
+});
+[...$("styles").children].forEach(
+  (b) =>
+    (b.onclick = () => {
+      style = b.dataset.style;
+      update();
+    }),
+);
+const syncPlateColor = filamentPicker($("plateColor"), (hex) => {
+  model.material.color.set(hex);
+  render();
+});
+const cuts = cutEditor(units, (layout, config) => {
+  if (!isCut) return;
+  const token = ++generation;
+  clearTimeout(pending);
+  $("next").disabled = $("steps").children[1].disabled = true;
+  $("footprint").textContent = $("cells").textContent = "—";
+  if (!layout) return;
+  const { widthMM, depthMM, height, lip } = layout;
+  plate = { widthMM, depthMM };
+  cutHeight =
+    height +
+    (lip
+      ? 3.8
+      : config.labels.some((label) => label.style === "extruded")
+        ? 0.6
+        : 0);
+  $("footprint").textContent =
+    +widthMM.toFixed(2) + " × " + +depthMM.toFixed(2) + " mm";
+  $("cells").textContent = +cutHeight.toFixed(2) + " mm";
+  pending = setTimeout(async () => {
+    try {
+      const geo = await cutGeometry(config);
+      if (token !== generation) return geo.dispose();
+      model.geometry.dispose();
+      model.geometry = geo;
+      $("next").disabled = $("steps").children[1].disabled = false;
+      resize();
+    } catch (error) {
+      if (token === generation) $("cutError").textContent = error.message;
+    }
+  }, 90);
+});
+$("reset").onclick = () => {
+  if (isCut) {
+    cuts.reset();
+    fit(false);
+    return;
+  }
+  if (isBox) {
+    Object.assign(box, defaultBox);
+    syncBox();
+    model.material.color.set(0xffffff);
+    updateBox();
+    fit(false);
+    return;
+  }
+  dimensions[0] = 5 * pitch;
+  dimensions[1] = 4 * pitch;
+  custom = false;
+  $("unit").value = "mm";
+  alignX = alignY = 1;
+  style = "lightweight";
+  $("dims").style.display = "";
+  $("measure").setAttribute("aria-pressed", true);
+  syncPlateColor(pla["Cobalt Blue"]);
+  model.material.color.set($("plateColor").value);
+  update();
+  fit(false);
+};
+$("reset").click();
+new ResizeObserver(resize).observe(viewer);
+
+setupPrint(
+  scene,
+  model,
+  () =>
+    isCut
+      ? { type: "cutout", cutout: cuts.config, plate }
+      : isBox
+        ? { type: "box", box, plate }
+        : { plate, style },
+  (widthMM, depthMM, exploded) => {
+    cuts.view();
+    printView = widthMM ? { widthMM, depthMM, exploded } : null;
+    $("measure").hidden = !!exploded;
+    fit();
+  },
+);
+
+function choosePart(enabled, cut = false) {
+  generation++;
+  clearTimeout(pending);
+  isBox = enabled;
+  isCut = cut;
+  cutHeight = 0;
+  $("cutControls").hidden = !isCut;
+  $("partName").textContent = isCut ? "Cutout" : isBox ? "Box" : "Baseplate";
+  document.title = "Grid Stow · " + $("partName").textContent;
+  $("cellLabel").textContent = isCut
+    ? "Overall height"
+    : isBox
+      ? "Inside depth"
+      : "Grid cells";
+  $("plateControls").hidden = $("plateStyle").hidden = isBox || isCut;
+  $("boxControls").hidden = $("boxColors").hidden = !isBox;
+  $("plateColors").hidden = isBox || isCut;
+  $("next").disabled = $("steps").children[1].disabled = false;
+  model.material.flatShading = isBox || isCut;
+  model.material.needsUpdate = true;
+  if (isCut || isBox) model.material.color.set(0xffffff);
+  else model.material.color.set($("plateColor").value);
+  home.hidden = true;
+  editor.hidden = $("steps").hidden = $("change").hidden = false;
+  $("design").scrollTop = 0;
+  cuts.open(isCut);
+  if (isCut) return fit(false);
+  if (isBox) updateBox();
+  else update();
+  fit(false);
+}
+$("choosePlate").onclick = () => choosePart(false);
+$("chooseBox").onclick = () => choosePart(true);
+$("change").onclick = () => {
+  $("steps").firstElementChild.click();
+  editor.hidden = $("steps").hidden = $("change").hidden = true;
+  home.hidden = false;
+  document.title = "Grid Stow";
+};
+$("chooseCutout").onclick = () => choosePart(false, true);

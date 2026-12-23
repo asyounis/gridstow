@@ -1,0 +1,236 @@
+import { checkResponse } from "./api.js";
+import { filamentPicker, pla } from "./filaments.js";
+import * as T from "three";
+import { geometry } from "./print.js";
+
+export const defaultBox = {
+  width: 3,
+  depth: 2,
+  bodyMM: 42,
+  stackable: false,
+  bodyColor: pla.Orange,
+  textColor: pla.Black,
+  bandColor: pla.Brown,
+  bandMM: 0,
+  label: null,
+  labelMode: "blank",
+  wall: 1.2,
+  floor: 1.2,
+};
+
+export async function boxGeometry(box) {
+  // The design preview has no printer constraint. Print setup checks the selected bed.
+  const response = await fetch("/plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "box",
+      box,
+      bedX: 504,
+      bedY: 504,
+      margin: 0,
+      rotate: false,
+    }),
+  });
+  await checkResponse(response);
+  const result = await response.json();
+  const geo = geometry(result.meshes[result.pieces[0].key], box);
+  return geo.translate(
+    -(box.width * 42 - 0.5) / 2,
+    0,
+    (box.depth * 42 - 0.5) / 2,
+  );
+}
+
+export const overall = (box) =>
+  +(box.bodyMM + (box.stackable ? 3.8 : 0)).toFixed(3);
+
+export function heightInputs(
+  box,
+  update,
+  units,
+  { height, unit, readout, note, stackable, onSync = () => {} },
+) {
+  const minimum = () => (box.insert ? 1 : 14);
+  const scale = () => (unit.value === "U" ? 7 : units[unit.value].scale);
+  const lip = () => (unit.value !== "U" && box.stackable ? 3.8 : 0);
+  const displayed = (mm) => +((mm + lip()) / scale()).toFixed(6);
+  function syncHeight(editing = false) {
+    onSync();
+    height.min = displayed(minimum());
+    height.max = displayed(168);
+    height.title = "Range " + height.min + "–" + height.max + " " + unit.value;
+    if (!editing) height.value = displayed(box.bodyMM);
+    height.previousElementSibling.disabled = box.bodyMM <= minimum();
+    height.nextElementSibling.disabled = box.bodyMM >= 168;
+    const extra = box.stackable ? 0 : (box.relief ?? 0);
+    readout.textContent = +(overall(box) + extra).toFixed(3) + " mm overall";
+    note.textContent = box.insert
+      ? "Insert height excludes feet and lip."
+      : unit.value === "U"
+        ? box.stackable
+          ? "7 mm per U, plus a 3.8 mm lip."
+          : "7 mm per U, including the feet."
+        : box.stackable
+          ? "Overall height includes the 3.8 mm lip."
+          : "Overall height includes the feet.";
+    if (extra)
+      note.textContent = "Extruded labels add 0.6 mm to the entered height.";
+  }
+  function setBody(mm, editing = false) {
+    const before = box.bodyMM;
+    box.bodyMM = +T.MathUtils.clamp(mm, minimum(), 168).toFixed(3);
+    syncHeight(editing);
+    if (before !== box.bodyMM) update();
+  }
+  function step(sign) {
+    const amount = unit.value === "U" ? 7 : units[unit.value].step * scale();
+    setBody(box.bodyMM + sign * amount);
+  }
+  height.oninput = () => {
+    if (height.value && height.validity.valid)
+      setBody(height.valueAsNumber * scale() - lip(), true);
+  };
+  height.onblur = () => {
+    if (height.value && !height.validity.valid)
+      setBody(height.valueAsNumber * scale() - lip());
+    else syncHeight();
+  };
+  height.onkeydown = (e) => {
+    if (e.key === "Enter") height.blur();
+    if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      step(e.key === "ArrowUp" ? 1 : -1);
+    }
+  };
+  height.previousElementSibling.onclick = () => step(-1);
+  height.nextElementSibling.onclick = () => step(1);
+  unit.onchange = () => syncHeight();
+  stackable.onchange = () => {
+    const total = overall(box);
+    box.stackable = stackable.checked;
+    if (unit.value !== "U")
+      box.bodyMM = +T.MathUtils.clamp(total - lip(), minimum(), 168).toFixed(3);
+    syncHeight();
+    update();
+  };
+  return syncHeight;
+}
+
+export function boxInputs(box, update, units) {
+  const controls = [];
+  for (const [id, key, label, min, max, step] of [
+    ["boxSize", "width", "Width (X)", 1, 12, 1],
+    ["boxSize", "depth", "Depth (Y)", 1, 12, 1],
+    ["boxThickness", "wall", "Wall", 0.8, 3, 0.1],
+    ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
+  ]) {
+    const div = document.createElement("div");
+    div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" min="${min}" max="${max}" step="${step}"><button aria-label="Increase ${label}">+</button></div>`;
+    document.getElementById(id).append(div);
+    const input = div.querySelector("input");
+    const sync = (editing = false) => {
+      if (!editing) input.value = box[key];
+      input.previousElementSibling.disabled = box[key] <= min;
+      input.nextElementSibling.disabled = box[key] >= max;
+    };
+    controls.push(sync);
+    function change(n) {
+      const value = Math.round(T.MathUtils.clamp(n, min, max) / step) * step;
+      const before = box[key];
+      box[key] = +value.toFixed(1);
+      sync();
+      if (box[key] !== before) update();
+    }
+    input.previousElementSibling.onclick = () => change(box[key] - step);
+    input.nextElementSibling.onclick = () => change(box[key] + step);
+    input.oninput = () => {
+      if (input.value && input.validity.valid) {
+        box[key] = input.valueAsNumber;
+        sync(true);
+        update();
+      }
+    };
+    input.onblur = () => (input.value ? change(input.valueAsNumber) : sync());
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") input.blur();
+    };
+    sync();
+  }
+  const $ = (id) => document.getElementById(id);
+  const unit = $("heightUnit");
+  const syncHeight = heightInputs(box, update, units, {
+    height: $("box-height"),
+    unit,
+    readout: $("heightReadout"),
+    note: $("heightNote"),
+    stackable: $("stackable"),
+    onSync: syncBand,
+  });
+  function syncLabel() {
+    const enabled = $("labelToggle").checked;
+    $("labelOptions").hidden = !enabled;
+    $("lettering").hidden = box.labelMode === "blank";
+    $("textSwatch").hidden = !enabled || $("lettering").hidden;
+    for (const button of $("labelMode").children)
+      button.setAttribute(
+        "aria-pressed",
+        button.dataset.mode === box.labelMode,
+      );
+    // Keep the draft in the input when switching to a blank shelf.
+    box.label = enabled
+      ? $("lettering").hidden
+        ? ""
+        : $("labelText").value
+      : null;
+  }
+  function changeLabel() {
+    syncLabel();
+    update();
+  }
+  $("labelToggle").onchange = changeLabel;
+  $("labelText").oninput = changeLabel;
+  for (const button of $("labelMode").children) {
+    button.onclick = () => {
+      box.labelMode = button.dataset.mode;
+      changeLabel();
+    };
+  }
+  const colorKeys = ["bodyColor", "bandColor", "textColor"];
+  for (const key of colorKeys) {
+    const sync = filamentPicker($(key), (hex) => {
+      box[key] = hex;
+      update();
+    });
+    controls.push(() => sync(box[key]));
+  }
+  function syncBand() {
+    const enabled = $("bandEnabled").checked;
+    $("bandHint").hidden = $("bandOptions").hidden = !enabled;
+    const input = $("bandHeight");
+    input.max = +(overall(box) - 0.2).toFixed(3);
+    if (input.value && input.valueAsNumber > +input.max)
+      input.value = input.max;
+    box.bandMM = enabled ? Math.max(0.2, input.valueAsNumber || 0.2) : 0;
+  }
+  $("bandEnabled").onchange = $("bandHeight").oninput = () => {
+    syncBand();
+    update();
+  };
+  $("bandHeight").onblur = () => {
+    $("bandHeight").value = box.bandMM || 3;
+  };
+  function reset() {
+    controls.forEach((sync) => sync());
+    unit.value = "U";
+    $("bandEnabled").checked = !!box.bandMM;
+    $("bandHeight").value = box.bandMM || 3;
+    $("stackable").checked = box.stackable;
+    $("labelToggle").checked = box.label !== null;
+    $("labelText").value = box.label ?? "";
+    syncLabel();
+    syncHeight();
+  }
+  reset();
+  return reset;
+}

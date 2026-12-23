@@ -1,1 +1,86 @@
-# 3d_print_storage_system
+# <img src="brand_guide/assets/logo_full_red.svg" alt="Grid Stow" width="212">
+
+A web app for designing Gridfinity baseplates, open-top boxes and photo-based cutouts. Install Python 3.12+ (tested with 3.14) and npm, then run these commands from the project root
+
+```sh
+./scripts/make_env.bash
+./scripts/run.bash
+```
+
+Open [Grid Stow](http://127.0.0.1:8765) in a WebGL 2 browser. Stop the server with Ctrl+C.
+
+Setup creates a local Python virtual environment in `.venv/` and installs Python geometry libraries and the locked JavaScript dependencies. Run setup once and repeat when dependencies change. For subsequent launches, just use `./scripts/run.bash`.
+
+To activate the environment for development in Bash or Zsh, run `source scripts/enter_env.bash`. Use `deactivate` to leave it. Activation is optional for launching the app.
+
+Choose **Baseplate**, **Box** or **Cutout** on the start screen. **Change part** retains each design until the page reloads.
+
+### Filament palette
+
+Click a color swatch to choose from 53 generically named colors. The palette combines [PLA Basic](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf) and [PLA Matte](https://bambulab-us.myshopify.com/products/pla-matte?variant=41078280159368) hex values, with duplicate colors shown once. The palette is bundled locally. Box and Cutout use the chosen hex values in their previews and 3MF color metadata. Baseplate uses the selection for preview only. Screen colors are approximate. Check filament assignments in the slicer before printing.
+
+## Hosting
+
+The local launcher binds to your computer only. For a hosted Python service, see the [deployment guide](DEPLOYMENT.md). It covers the start command, limits, proxy settings, monitoring and launch checks. No database or slicer is required.
+
+## Cutouts
+
+1. Place separated, contrasting objects on white paper over a darker background. Leave all corners visible and keep objects at least 3 mm from the edges. Use diffuse lighting and photograph from above. A greater camera distance reduces scale errors from object height.
+2. Choose **Cutout → Add photo**. HEIC and HEIF photos up to 40 MB and 64 megapixels are decoded in memory by the Python server. Other formats such as JPEG and PNG use the browser decoder. Select US Letter (default), US Legal, A4, A3 or custom dimensions in mm. Check width and height against the orientation in the photo. Drag the four dots to the paper corners before importing.
+3. Each detected outline becomes an independent cavity. Import aligns each silhouette’s long axis with Y. Nearly symmetric silhouettes keep their photographed orientation. Interior holes are filled. Add more photos or duplicate objects for up to 64 objects. The browser sends grayscale pixels to the Python server for OpenCV processing. Photos and layouts are not saved to a library.
+4. Check the detected width against a known measurement. Editing Width proportionally rescales both axes using the aligned silhouette before layout rotation or clearance. The default clearance adds 0.5 mm **per side**. Each object has one uniform depth. Automatic finger recesses use an opposing pair. Manual mode places one circle using offsets from the object center in its aligned orientation, positive right and down.
+5. Drag objects or use **Auto arrange**. Imports and duplicates pack without rotating objects. Explicitly choosing **Auto arrange** allows rotation. The packer tries different grid widths, sorting orders and rotations, including straightening angled tools. It minimizes cell count among the bounding rectangle layouts it finds. Manual positioning can nest irregular shapes more closely. Click a shape to open its object controls. Drag the shape to position it or drag the round handle around the circle to rotate it. Manual placement keeps the current footprint as a minimum and respects edge margins. Position buttons align the selected opening, including its finger recesses. **Fit layout** shrinks and centers the whole layout without changing the relative positions or angles. Red outlines indicate insufficient spacing and block export.
+6. Choose a **Solid block** with feet and an optional stacking lip, or a **Removable insert** for a straight-sided box. Insert dimensions account for the host wall and clearance on each side. Check the narrowest opening and usable height of the host box, especially with lips or shelves. With **Automatic height** enabled, the deepest recess plus minimum floor sets insert height. Blocks also include feet and round up to whole 7 mm units, with a minimum of 2 U. Edit **Height** to switch to manual sizing in U, mm, cm, m, inches or feet. In U the lip adds 3.8 mm. Physical units include the lip in the overall height. Object depths and clearances stay in mm. If the floor is too thin, increase the height or re-enable automatic sizing. Click **Objects** to collapse or reopen its controls.
+7. Inspect **Preview in 3D**, then use **Print setup** to check bed fit and download a 3MF or STL. Calibration corrects the paper plane only. Check the fit with a test print before printing a large organizer.
+
+### Cutout colors and labels
+
+Under **Filament colors**, choose the body and text colors. Enable **Top color band** to set a separate color and thickness for the upper portion of either a block or an insert. Thickness starts at the highest point. With a stacking lip, use more than 3.8 mm to bring the band down onto the flat surface.
+
+After importing an object, choose **Labels → Add label**. Type the text, drag it on the layout and drag the corner handle to resize it proportionally. Set a precise text height or rotation in the side panel. Each label has its own placement, size and angle. All labels share the text filament. Choose a style for each label. **Flush** is a level 0.6 mm inlay. **Engraved** recesses the lettering 0.6 mm with a contrasting floor. **Extruded** raises the text 0.6 mm above the flat surface and may interfere with stacking. The band height is measured from the body or lip independently of raised text. Check thin lettering in your slicer before printing.
+
+**Find space** looks for an open area. If needed, **Add a 42 mm row** extends the tray at the front and places the selected label there. Red boxes indicate a conflict with the edge, a cutout, a finger recess or another label. Resolve these before export. Check label positions again after repacking or resizing the layout. Use up to 32 single-line labels with up to 40 supported characters each.
+
+Cutout 3MF exports use the same color workflow as boxes. Check filament assignments in the slicer. Fit-test sheets omit colors and lettering.
+
+### Fit test
+
+In **Cutout → Print setup**, enable **Print a flat test sheet**. Choose two or three layers and enter your layer height. The preview and download use the current footprint, object clearances and finger openings as through-holes. The sheet has no feet or lip. Two layers at 0.20 mm give a 0.40 mm sheet. Set both first and regular layer heights to the chosen value in your slicer, keep 100% scale and confirm the layer count before printing. This checks the outline only. Turn the option off to export the full part.
+
+## Boxes
+
+Choose 1–12 cells per axis. A box has rounded corners, one open compartment and one foot per cell.
+
+- **Height** accepts U, mm, cm, m, inches or feet. The body ranges from 14 to 168 mm (2–24 U). Changing units preserves the model, so fractional U values are possible.
+- **Stacking lip** adds a 3.8 mm rim for another box of the same footprint. In U mode, 6 U gives a 42 mm body and a 45.8 mm overall height with the lip. Physical units specify the overall height including the lip. Toggling the lip in physical units adjusts the body within its limits. The seating profile follows the [Gridfinity community reference](https://gridfinity-docs.securedev.codes/reference/specification.html).
+- **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
+
+The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
+
+Boxes use the same Python geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
+
+### Box colors
+
+The Body and Text pickers set filament colors. Raised text uses a separate 0.6 mm relief. Engraved text keeps the 0.6 mm recess with a contrasting 0.6 mm inlay underneath. Enable **Top color band** to color the top portion of the box, measured down from the highest point including the stacking lip. The band defaults to 3 mm and includes any shelf material within that height. Text takes precedence. Matching colors share a filament slot.
+
+Grid Stow writes standard 3MF files directly. Boxes and cutouts include named parts and colors without printer, filament or slicing profiles. Some slicers require manual filament assignment. Baseplate colors remain preview-only.
+
+## Baseplates
+
+Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
+
+**Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
+
+Drag to orbit above and below the plate. Underside jumps to a straight-on bottom view. Scroll to zoom, and right-drag to pan. On touchscreens, pinch to zoom or use two fingers to pan. Fit to view resets the camera. Reset restores all defaults.
+
+## Print setup
+
+Choose a Bambu Lab preset (X2D, P1S, A1 mini) or enter custom bed dimensions in millimeters. These are nominal rectangular build areas only. Set an edge margin for additional space. Verify printer keep-out zones, brims and other slicer settings separately.
+
+The planner cuts between whole cells and retains exterior padding. It minimizes the number of pieces in a rectangular grid with a common print orientation. It can rotate all pieces by 90° on rectangular beds. Choose balanced strips or fill from either corner, and optionally limit the number of cells per piece on each axis. Each piece uses one bed. The all-pieces preview separates pieces for inspection. Select a plate to see the bed outline and its actual print orientation.
+
+Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
+
+Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the Python solid geometry. Profiles are experimental and have not been physically tested.
+
+Run HTTP, geometry and archive checks with `.venv/bin/python -m unittest discover -s tests`.

@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="grid-stow.svg?v=13" />
+    <title>Grid Stow</title>
+    <link rel="stylesheet" href="style.css?v=12" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/three.module.js",
+          "./studio.js": "./studio.js?v=12",
+          "./filaments.js": "./filaments.js?v=12",
+          "./box.js": "./box.js?v=12",
+          "./cutLabels.js": "./cutLabels.js?v=12",
+          "./cutout.js": "./cutout.js?v=12",
+          "./print.js": "./print.js?v=12",
+          "./baseplate.js": "./baseplate.js?v=12"
+        }
+      }
+    </script>
+    <script type="module">
+      import("./studio.js").catch((error) => {
+        console.error(error);
+        const warning = document.getElementById("startupError");
+        warning.querySelector("span").textContent = error.message;
+        warning.hidden = false;
+        document.querySelector(".choices").hidden = true;
+      });
+    </script>
+  </head>
+  <body>
+    <header>
+      <img class="logo" src="brand/logo_full_red.svg?v=13" width="106" alt="Grid Stow" />
+      <button id="change" hidden>Change part</button>
+      <nav hidden id="steps" class="segments" aria-label="Workflow">
+        <button aria-pressed="true">1 · Design</button
+        ><button>2 · Print setup</button>
+      </nav>
+      <button id="help"><i data-icon="help"></i>How to use</button>
+    </header>
+    <div id="home">
+      <div class="picker">
+        <h1>What would you like to make?</h1>
+        <p id="startupError" role="alert" hidden>
+          Grid Stow couldn't start. <span></span>
+          <a href="/">Reload Grid Stow</a>
+        </p>
+        <div class="choices">
+          <button id="choosePlate">
+            <img src="brand/part_baseplate.png" alt="" />
+            <span>Baseplate <b>→</b></span>
+            <small>Fit a grid to your drawer.</small>
+          </button>
+          <button id="chooseBox">
+            <img src="brand/part_box.png" alt="" />
+            <span>Box <b>→</b></span>
+            <small>Make a bin that fits the grid.</small>
+          </button>
+          <button id="chooseCutout">
+            <img src="brand/part_cutout.png" alt="" /><span>Cutout <b>→</b></span
+            ><small>Trace your tools from a photo.</small>
+          </button>
+        </div>
+      </div>
+    </div>
+    <main hidden>
+      <aside id="design">
+        <div class="title">
+          <h1 id="partName">Baseplate</h1>
+          <button id="reset"><i data-icon="reset"></i>Reset</button>
+        </div>
+        <section id="cutControls" hidden>
+          <details id="cutObjects" open>
+            <summary>Objects <small id="cutCount"></small></summary>
+            <input
+              type="file"
+              id="photo"
+              hidden
+              accept="image/*,.heic,.heif,image/heic,image/heif"
+            />
+            <div class="pair">
+              <button id="upload">+ Add photo</button
+              ><button id="pack">Auto arrange</button>
+            </div>
+
+            <div id="objectFields" hidden>
+              <select id="objects" aria-label="Selected object"></select>
+              <div class="pair">
+                <button id="copyCut">Duplicate</button
+                ><button id="deleteCut">Delete</button>
+              </div>
+              <label>Name<input id="cutName" maxlength="60" /></label>
+              <div class="pair" id="cutNumbers"></div>
+              <fieldset id="cutAlign">
+                <legend>Position in tray</legend>
+                <button data-align="left">Left</button>
+                <button data-align="middleX">Middle X</button>
+                <button data-align="right">Right</button>
+                <button data-align="top">Top</button>
+                <button data-align="middle">Middle Y</button>
+                <button data-align="bottom">Bottom</button>
+                <button data-align="center">Center both axes</button>
+                <button
+                  id="fitLayout"
+                  title="Resize and center the whole layout without rotating objects"
+                >
+                  Fit layout
+                </button>
+              </fieldset>
+              <label
+                >Finger recesses<select id="finger">
+                  <option value="off">Off</option>
+                  <option value="auto">Automatic pair</option>
+                  <option value="manual">Manual circle</option>
+                </select></label
+              >
+              <div class="pair" id="fingerNumbers"></div>
+              <div class="pair" id="fingerPosition"></div>
+            </div>
+          </details>
+          <details id="cutLabels" open>
+            <summary>Labels <small id="labelCount"></small></summary>
+            <button id="addCutLabel" disabled>+ Add label</button>
+            <div id="cutLabelFields" hidden>
+              <select id="cutLabelList" aria-label="Selected label"></select>
+              <label
+                >Label text<input id="cutLabelText" type="text" maxlength="40"
+              /></label>
+              <div
+                id="cutLabelStyle"
+                class="segments"
+                role="group"
+                aria-label="Label style"
+              >
+                <button data-style="flush">Flush</button>
+                <button data-style="engraved">Engraved</button>
+                <button data-style="extruded">Extruded</button>
+              </div>
+              <p id="cutLabelHint"></p>
+              <div class="pair">
+                <label
+                  >Text height (mm)<input
+                    id="cutLabelSize"
+                    type="number"
+                    min="2"
+                    max="40"
+                    step="any"
+                    required
+                /></label>
+                <label
+                  >Rotation (°)<input
+                    id="cutLabelAngle"
+                    type="number"
+                    min="-360"
+                    max="360"
+                    step="any"
+                    required
+                /></label>
+              </div>
+              <div class="pair">
+                <button id="placeLabel">Find space</button
+                ><button id="removeLabel">Delete label</button>
+              </div>
+              <button id="addLabelRow">+ Add a 42 mm row for this label</button>
+              <p>
+                Drag the text to move it, the corner to resize or the circular
+                arrow to rotate.
+              </p>
+            </div>
+          </details>
+          <details id="cutColors" open>
+            <summary>Filament colors</summary>
+            <div class="pair">
+              <label
+                >Body<button
+                  type="button"
+                  id="cutBodyColor"
+                  data-filament="Body"
+                ></button
+              ></label>
+              <label
+                >Text<button
+                  type="button"
+                  id="cutTextColor"
+                  data-filament="Text"
+                ></button
+              ></label>
+            </div>
+            <label class="cutToggle"
+              >Top color band<input id="cutBandEnabled" type="checkbox"
+            /></label>
+            <div id="cutBandOptions" hidden>
+              <div class="pair">
+                <label
+                  >Top color<button
+                    type="button"
+                    id="cutBandColor"
+                    data-filament="Top color"
+                  ></button
+                ></label>
+                <label
+                  >Height (mm)<input
+                    id="cutBandHeight"
+                    type="number"
+                    min=".2"
+                    step="any"
+                    required
+                /></label>
+              </div>
+              <p>Measured from the top, including any stacking lip.</p>
+            </div>
+          </details>
+          <p id="cutError" role="alert"></p>
+          <h2>Output <small id="cutSize"></small></h2>
+          <select id="cutOutput" aria-label="Cutout type">
+            <option>Solid block</option>
+            <option>Removable insert</option>
+          </select>
+          <h2>Height <small id="cutHeightReadout"></small></h2>
+          <label class="cutToggle"
+            >Automatic height<input type="checkbox" id="cutAuto" checked
+          /></label>
+          <div class="pair" id="cutHeight">
+            <div class="step">
+              <button aria-label="Decrease cutout height">−</button>
+              <input
+                type="number"
+                id="cutHeightValue"
+                aria-label="Cutout height"
+                step="any"
+              />
+              <button aria-label="Increase cutout height">+</button>
+            </div>
+            <select id="cutHeightUnit" aria-label="Cutout height unit"></select>
+          </div>
+          <p id="cutHeightNote"></p>
+          <label id="lipLine" class="cutToggle"
+            >Stacking lip<input type="checkbox" id="cutLip"
+          /></label>
+          <div class="pair" id="insertNumbers"></div>
+          <div class="pair" id="cutSettings"></div>
+          <p>
+            Spacing is measured between cutouts. Automatic height follows the
+            deepest recess and minimum floor.
+          </p>
+        </section>
+        <section id="boxControls" hidden>
+          <h2>Footprint <small>42 mm per cell</small></h2>
+          <div class="pair" id="boxSize"></div>
+          <h2>Height <small id="heightReadout"></small></h2>
+          <div id="boxHeight" class="pair">
+            <div class="step">
+              <button aria-label="Decrease height">−</button>
+              <input
+                type="number"
+                id="box-height"
+                aria-label="Box height"
+                step="any"
+              />
+              <button aria-label="Increase height">+</button>
+            </div>
+            <select id="heightUnit" aria-label="Height unit">
+              <option value="U">Grid units (U)</option>
+              <option value="mm">Millimeters</option>
+              <option value="cm">Centimeters</option>
+              <option value="m">Meters</option>
+              <option value="in">Inches</option>
+              <option value="ft">Feet</option>
+            </select>
+          </div>
+          <p id="heightNote"></p>
+          <h2>Thickness <small>Millimeters</small></h2>
+          <div class="pair" id="boxThickness"></div>
+          <label class="line"
+            >Stacking lip<input id="stackable" type="checkbox"
+          /></label>
+          <label class="line"
+            >Label shelf<input id="labelToggle" type="checkbox"
+          /></label>
+          <div id="labelOptions" hidden>
+            <div
+              class="segments"
+              id="labelMode"
+              role="group"
+              aria-label="Label style"
+            >
+              <button data-mode="blank">Blank</button>
+              <button data-mode="engrave">Engrave</button>
+              <button data-mode="raised">Raised</button>
+            </div>
+            <div id="lettering" hidden>
+              <label for="labelText">Label text</label>
+              <input id="labelText" placeholder="M3 Bolts" maxlength="40" />
+            </div>
+          </div>
+          <p id="boxError" role="alert"></p>
+        </section>
+        <section id="plateControls">
+          <h2>Grid size <small id="pitch">42 mm per unit</small></h2>
+          <div class="segments" id="mode" role="group" aria-label="Size units">
+            <button>Gridfinity units</button><button>Dimensions</button>
+          </div>
+          <div id="unitRow" hidden>
+            <label for="unit">Length unit</label>
+            <select id="unit">
+              <option value="mm">Millimeters (mm)</option>
+              <option value="cm">Centimeters (cm)</option>
+              <option value="m">Meters (m)</option>
+              <option value="in">Inches (in)</option>
+              <option value="ft">Feet (ft)</option>
+            </select>
+          </div>
+          <div class="pair" id="sizes"></div>
+          <div id="alignment" hidden>
+            <h2>Grid alignment <small id="fitSize"></small></h2>
+            <div
+              class="segments"
+              id="alignX"
+              role="group"
+              aria-label="X alignment"
+            >
+              <button>Left</button><button>Center</button><button>Right</button>
+            </div>
+            <div
+              class="segments"
+              id="alignY"
+              role="group"
+              aria-label="Y alignment"
+            >
+              <button>Back</button><button>Center</button><button>Front</button>
+            </div>
+            <div id="padding" aria-live="polite"></div>
+          </div>
+        </section>
+        <section id="plateStyle">
+          <h2>Plate style</h2>
+          <div class="pair" id="styles">
+            <button data-style="lightweight" aria-pressed="true">
+              <svg viewBox="0 0 70 40">
+                <path
+                  fill-rule="evenodd"
+                  d="M2 20 35 3 68 20 35 37Z M10 20 21 14 32 20 21 26Z M24 12.5 35 7 46 12.5 35 18Z M38 20 49 14 60 20 49 26Z M24 27.5 35 22 46 27.5 35 33Z"
+                /></svg
+              >Lightweight
+            </button>
+            <button data-style="solid" aria-pressed="false">
+              <svg viewBox="0 0 70 40">
+                <path
+                  d="M2 17 35 0 68 17 35 34Z M2 19 34 35.5V40L2 23ZM68 19 36 35.5V40L68 23Z"
+                />
+                <path
+                  d="M18 8 52 26M18 26 52 8"
+                  stroke="white"
+                  stroke-width="2"
+                /></svg
+              >Solid
+            </button>
+            <button data-style="ultralight" aria-pressed="false">
+              <svg viewBox="0 0 70 40" fill="none">
+                <path
+                  d="M2 20 35 3 68 20 35 37Z M18.5 11.5 51.5 28.5 M18.5 28.5 51.5 11.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                /></svg
+              >Ultralight
+            </button>
+          </div>
+          <p id="description"></p>
+        </section>
+        <section id="boxColors" hidden>
+          <h2>Filament colors</h2>
+          <div class="pair">
+            <label
+              >Body<button
+                type="button"
+                id="bodyColor"
+                data-filament="Body"
+              ></button
+            ></label>
+            <label id="textSwatch"
+              >Text<button
+                type="button"
+                id="textColor"
+                data-filament="Text"
+              ></button
+            ></label>
+          </div>
+          <label class="line"
+            >Top color band<input id="bandEnabled" type="checkbox"
+          /></label>
+          <div class="pair" id="bandOptions" hidden>
+            <label
+              >Top color<button
+                type="button"
+                id="bandColor"
+                data-filament="Top color"
+              ></button
+            ></label>
+            <label
+              >Height (mm)<input
+                type="number"
+                step="any"
+                min="0.2"
+                value="3"
+                id="bandHeight"
+            /></label>
+          </div>
+          <small id="bandHint" hidden
+            >Measured from the top, including any lip. Text keeps its own
+            color.</small
+          >
+        </section>
+        <section id="plateColors">
+          <h2>Preview color</h2>
+          <button
+            type="button"
+            id="plateColor"
+            data-filament="Preview color"
+          ></button>
+        </section>
+        <footer>
+          <div><span>Footprint</span><b id="footprint"></b></div>
+          <div><span id="cellLabel">Grid cells</span><b id="cells"></b></div>
+          <button id="next">Print setup →</button>
+        </footer>
+      </aside>
+      <aside id="setup" hidden>
+        <div class="title">
+          <h1>Print setup</h1>
+          <button id="defaults">Reset</button>
+        </div>
+        <form id="printer">
+          <section>
+            <h2>Build plate <small>Millimeters</small></h2>
+            <div class="pair">
+              <label
+                >Manufacturer<select id="make">
+                  <option>Bambu Lab</option>
+                  <option>Custom</option>
+                </select></label
+              >
+              <label
+                >Printer<select id="printerModel">
+                  <option>X2D</option>
+                  <option>P1S</option>
+                  <option>A1 mini</option>
+                  <option hidden>Custom</option>
+                </select></label
+              >
+              <label
+                >Width (X)<input
+                  id="bedX"
+                  type="number"
+                  min="1"
+                  max="2000"
+                  step="any"
+                  value="256"
+                  required
+              /></label>
+              <label
+                >Depth (Y)<input
+                  id="bedY"
+                  type="number"
+                  min="1"
+                  max="2000"
+                  step="any"
+                  value="256"
+                  required
+              /></label>
+            </div>
+            <label class="line"
+              >Edge margin per side<input
+                type="number"
+                id="margin"
+                min="0"
+                max="100"
+                step="any"
+                value="0"
+                required
+            /></label>
+            <label class="line"
+              >Allow 90° rotation<input type="checkbox" id="rotate" checked
+            /></label>
+          </section>
+          <section id="fitSheetPanel" hidden>
+            <h2>Cutout fit test <small id="sheetSize"></small></h2>
+            <label class="line"
+              >Print a flat test sheet<input type="checkbox" id="fitSheet"
+            /></label>
+            <div id="sheetOptions" hidden>
+              <div class="pair">
+                <label
+                  >Layers<select id="sheetLayers">
+                    <option>2</option>
+                    <option>3</option>
+                  </select></label
+                >
+                <label
+                  >Layer height (mm)<input
+                    id="sheetLayerMM"
+                    type="number"
+                    value="0.20"
+                    min="0.05"
+                    max="0.6"
+                    step="0.01"
+                    required
+                /></label>
+              </div>
+              <p>
+                All openings go through the sheet. Match the first and remaining
+                layer heights in your slicer and print at 100% scale.
+              </p>
+            </div>
+          </section>
+          <div id="boxExport" hidden>
+            <p>
+              Choose 3MF to keep part colors. Assign filaments in your
+              slicer if needed.
+            </p>
+          </div>
+          <p id="boxPrint" hidden>
+            Boxes print in one piece. Check the overall height against your
+            printer’s Z limit.
+          </p>
+          <section id="splitting">
+            <h2>Split layout <small id="splitCount"></small></h2>
+            <select id="strategy" aria-label="Split layout">
+              <option value="balanced">Balanced pieces</option>
+              <option value="first">Fill from back left</option>
+              <option value="last">Fill from front right</option>
+            </select>
+            <div class="pair limits">
+              <label>Max cells (X)<select id="maxX"></select></label>
+              <label>Max cells (Y)<select id="maxY"></select></label>
+            </div>
+            <label class="line"
+              >Dovetail connectors<input id="tabs" type="checkbox"
+            /></label>
+            <div id="jointSettings" hidden>
+              <label class="line"
+                >XY gap per face (mm)<input
+                  id="clearance"
+                  type="number"
+                  value="0.2"
+                  min="0.05"
+                  max="0.5"
+                  step="any"
+                  required
+              /></label>
+              <div
+                class="segments"
+                id="fits"
+                role="group"
+                aria-label="Dovetail fit"
+              >
+                <button type="button" data-gap="0.15">Snug</button>
+                <button type="button" data-gap="0.2">Standard</button>
+                <button type="button" data-gap="0.3">Loose</button>
+              </div>
+              <p>
+                Adjust from 0.05 to 0.50 mm. Increase the gap if the joint
+                binds. The socket has 0.4 mm of vertical clearance.
+              </p>
+              <button id="sample" type="button">
+                <i data-icon="download"></i>Download fit test
+              </button>
+              <p>
+                Print the two cells flat. Lower the socket onto the tab.
+                Dovetails apply only to split plates.
+              </p>
+            </div>
+          </section>
+        </form>
+        <footer>
+          <div id="status" role="status"></div>
+          <button id="export" disabled>
+            <i data-icon="download"></i
+            ><span id="downloadLabel">Generate and download</span>
+          </button>
+          <small id="fileInfo"></small>
+        </footer>
+      </aside>
+      <div id="viewer">
+        <div id="cutBoard" hidden>
+          <div id="emptyCut">
+            <h1>Start with an overhead photo</h1>
+            <p>
+              Place separate objects on blank paper against a dark surface.
+              Leave all four corners visible.
+            </p>
+            <button id="startCut">Choose photo</button>
+            <p class="photoPrivacy">
+              Grid Stow sends grayscale pixels to the server to detect outlines.
+              HEIC and HEIF files also upload in full for conversion.
+              The app processes photos in memory and does not save them to disk.
+            </p>
+          </div>
+          <svg id="layout" hidden></svg>
+          <p id="dragHint" hidden>
+            Drag the round handle to rotate · Snaps every 45° · Hold Alt/Option for
+            free rotation
+          </p>
+        </div>
+        <button id="cutView" class="toolbar" hidden>Preview in 3D</button>
+        <button class="toolbar" id="underside" aria-pressed="false">
+          Underside
+        </button>
+        <select id="inspect" aria-label="Inspect build plate" hidden></select>
+        <div class="toolbar" id="views">
+          <button aria-pressed="true"><i data-icon="cube"></i>3D</button
+          ><button aria-pressed="false"><i data-icon="top"></i>Top</button>
+        </div>
+        <button
+          id="measure"
+          class="toolbar"
+          aria-pressed="true"
+          aria-label="Show dimensions"
+          title="Show dimensions"
+        >
+          <i data-icon="ruler"></i>
+        </button>
+        <div class="toolbar" id="zoom">
+          <button title="Zoom in" aria-label="Zoom in">+</button
+          ><button title="Zoom out" aria-label="Zoom out">−</button
+          ><button title="Fit to view" aria-label="Fit to view">
+            <i data-icon="fit"></i>
+          </button>
+        </div>
+        <svg id="dims" width="100%" height="100%"></svg>
+        <div id="hint">
+          <i data-icon="mouse"></i>Drag to rotate <em>·</em> Scroll to zoom
+          <em>·</em> Right-drag to pan
+        </div>
+      </div>
+    </main>
+    <dialog>
+      <h2>How to use</h2>
+      <p>
+        Choose a part to start. Use <b>Change part</b> to switch between
+        designs. Reloading the page clears them.
+      </p>
+      <p>
+        <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter
+        the size of your drawer (42–504 mm per side). Align the grid to put
+        extra space along one edge or center it to split the space evenly.
+        In Top view, the front is at the bottom. Ultralight uses less material
+        than Lightweight and has a shallower rim. Color affects only the preview.
+      </p>
+      <p>
+        <b>Box</b> · Set the width and length in cells. Each height unit
+        (U) is 7 mm. A stacking lip adds 3.8 mm. Switch to millimeters to
+        set the total height including the lip. Add a back shelf for a
+        sticker, engraved text or raised text.
+      </p>
+      <p>
+        <b>Cutout</b> · Photograph your tools spaced apart on blank paper.
+        Set the paper size and check all four corners. Choose Auto arrange
+        to fit the tools together. Select a tool to adjust depth, clearance
+        and rotation. Finger offsets start at the tool’s center and follow
+        it as it rotates. Use a straight-sided box without a shelf for an insert.
+      </p>
+      <p>
+        <b>3D preview</b> · Drag to rotate, right-drag to pan and scroll to
+        zoom. On a touchscreen, pan or pinch with two fingers. Use Fit to
+        view to recenter the part and the ruler to toggle measurements.
+      </p>
+      <p>
+        <b>Print setup</b> · Baseplates split between cells. Each piece gets
+        a separate file, numbered left to right from the back. Printer profiles
+        are experimental. Check each piece and any keep-out areas in your slicer.
+      </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="formatPicker" aria-labelledby="formatTitle">
+      <h2 id="formatTitle">Choose a file format</h2>
+      <form method="dialog">
+        <button value="3mf"><strong>3MF</strong><span id="formatDetails"></span></button>
+        <button value="stl"><strong>STL</strong><span id="stlDetails"></span></button>
+        <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
+    <dialog id="calibrate">
+      <div class="title">
+        <h1>Calibrate photo</h1>
+        <button id="cancelPhoto">Cancel</button>
+      </div>
+      <p>
+        Drag the dots onto the paper corners. Match the sheet orientation shown
+        in the photo.
+      </p>
+      <div class="pair">
+        <select id="paper" aria-label="Paper size">
+          <option value="215.9,279.4">US Letter</option>
+          <option value="215.9,355.6">US Legal</option>
+          <option value="210,297">A4</option>
+          <option value="297,420">A3</option>
+          <option value="">Custom</option>
+        </select>
+        <button id="swapPaper">Swap width and height</button>
+      </div>
+      <div class="pair">
+        <label>Width (mm)<input id="paperX" type="number" step="any" /></label
+        ><label
+          >Height (mm)<input id="paperY" type="number" step="any"
+        /></label>
+      </div>
+      <svg id="calImage">
+        <image />
+        <polygon />
+        <g />
+      </svg>
+      <p id="photoStatus" role="status"></p>
+      <button id="extract">Import objects</button>
+    </dialog>
+    <dialog id="filamentPalette" aria-labelledby="paletteTitle">
+      <div class="title">
+        <div>
+          <small id="paletteRole"></small>
+          <h2 id="paletteTitle">Choose a color</h2>
+        </div>
+        <button id="closePalette" aria-label="Close palette">×</button>
+      </div>
+      <div id="filamentGrid"></div>
+    </dialog>
+  </body>
+</html>

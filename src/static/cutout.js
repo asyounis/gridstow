@@ -1,0 +1,820 @@
+import { checkResponse } from "./api.js";
+import { filamentPicker, pla } from "./filaments.js";
+import { labelEditor } from "./cutLabels.js";
+import { heightInputs } from "./box.js";
+import { geometry } from "./print.js";
+
+const $ = (id) => document.getElementById(id);
+const defaults = () => ({
+  items: [],
+  labels: [],
+  bodyColor: pla.Turquoise,
+  textColor: pla.Black,
+  bandColor: pla.White,
+  bandMM: 0,
+  insert: false,
+  lip: false,
+  wall: 1.2,
+  fit: 0.3,
+  floor: 2,
+  spacing: 2,
+});
+const object = (points, name) => ({
+  points,
+  name,
+  x: 0,
+  y: 0,
+  depth: 10,
+  gap: 0.5,
+  angle: 0,
+  finger: "off",
+  diameter: 20,
+  fingerDepth: 8,
+  fx: 0,
+  fy: 0,
+});
+
+async function post(path, data) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  await checkResponse(response);
+  return response.json();
+}
+export async function cutGeometry(cutout) {
+  const result = await post("/plan", {
+    type: "cutout",
+    cutout,
+    bedX: 504,
+    bedY: 504,
+    margin: 0,
+    rotate: false,
+  });
+  const {
+    size: [w, h],
+  } = result.pieces[0];
+  return geometry(result.meshes.cutout, true).translate(-w / 2, 0, h / 2);
+}
+function local(svg, e) {
+  return new DOMPoint(e.clientX, e.clientY).matrixTransform(
+    svg.getScreenCTM().inverse(),
+  );
+}
+
+async function photoCanvas(source) {
+  // Some pickers transcode a HEIC to JPEG but preserve its name. Others
+  // supply the original HEIF bytes with an empty or misleading MIME type.
+  const header = await source.slice(0, 64).text();
+  const heif =
+    header.slice(4, 8) === "ftyp" &&
+    (/he[iv][cxsm]|mif1|msf1/.test(header.slice(8)) ||
+      /\.hei[cf]$/i.test(source.name) ||
+      /^image\/hei[cf]/i.test(source.type));
+  let blob = source;
+  if (heif) {
+    if (source.size > 40_000_000)
+      throw Error("HEIC photos must be 40 MB or smaller.");
+    const response = await fetch("/heic", {
+      method: "POST",
+      headers: { "Content-Type": "image/heic" },
+      body: source,
+    });
+    await checkResponse(response);
+    if (response.headers.get("Content-Type") !== "image/png")
+      throw Error("Unable to read the photo. Try a JPEG export.");
+    blob = await response.blob();
+  }
+  const image = new Image();
+  const url = URL.createObjectURL(blob);
+  try {
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(
+      1,
+      3200 / Math.max(image.naturalWidth, image.naturalHeight),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } catch {
+    throw Error(
+      heif
+        ? "The browser could not display the converted PNG. Try a fresh tab."
+        : "Cannot open this photo. Choose a HEIC, JPEG or PNG file.",
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function photos(add) {
+  const dialog = $("calibrate"),
+    svg = $("calImage"),
+    file = $("photo");
+  let photo,
+    corners,
+    drag,
+    landscape = false;
+  function paper() {
+    const preset = $("paper").value;
+    const values = preset
+      ? preset.split(",")
+      : [$("paperX").value, $("paperY").value];
+    if (landscape && preset) values.reverse();
+    [$("paperX").value, $("paperY").value] = values;
+    $("paperX").readOnly = $("paperY").readOnly = !!preset;
+  }
+  $("paper").onchange = paper;
+  $("swapPaper").onclick = () => {
+    landscape = !landscape;
+    if (!$("paper").value)
+      [$("paperX").value, $("paperY").value] = [
+        $("paperY").value,
+        $("paperX").value,
+      ];
+    paper();
+  };
+  function draw() {
+    svg.querySelector("polygon").setAttribute("points", corners.join(" "));
+    svg.querySelector("g").innerHTML = corners
+      .map(
+        ([x, y], i) =>
+          `<circle data-index="${i}" cx="${x}" cy="${y}" r="${10 / svg.getScreenCTM().a}"/>`,
+      )
+      .join("");
+  }
+  svg.onpointerdown = (e) => {
+    if (!e.target.hasAttribute("data-index")) return;
+    drag = +e.target.dataset.index;
+    svg.setPointerCapture(e.pointerId);
+  };
+  svg.onpointermove = (e) => {
+    if (drag == null) return;
+    const p = local(svg, e);
+    corners[drag] = [p.x, p.y].map((n, i) =>
+      Math.max(0, Math.min(photo.size[i] - 1, n)),
+    );
+    draw();
+  };
+  svg.onlostpointercapture = () => (drag = null);
+  $("upload").onclick = $("startCut").onclick = () => file.click();
+  $("cancelPhoto").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    photo = null;
+    svg.querySelector("image").removeAttribute("href");
+  };
+  file.onchange = async () => {
+    const source = file.files[0];
+    if (!source) return;
+    file.value = "";
+    try {
+      const canvas = await photoCanvas(source);
+      const { width: w, height: h } = canvas;
+      const ctx = canvas.getContext("2d");
+      const rgba = ctx.getImageData(0, 0, w, h).data,
+        gray = new Uint8Array(w * h);
+      for (let i = 0; i < gray.length; i++)
+        gray[i] = (rgba[4 * i] + 2 * rgba[4 * i + 1] + rgba[4 * i + 2]) / 4;
+      let bytes = "";
+      for (let i = 0; i < gray.length; i += 32768)
+        bytes += String.fromCharCode(...gray.subarray(i, i + 32768));
+      photo = { size: [w, h], pixels: btoa(bytes) };
+      const result = await post("/capture", photo);
+      corners = result.corners;
+      const side = (a, b) =>
+        Math.hypot(...corners[a].map((n, i) => n - corners[b][i]));
+      landscape = side(0, 1) + side(2, 3) > side(1, 2) + side(3, 0);
+      paper();
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const img = svg.querySelector("image");
+      img.setAttribute("href", canvas.toDataURL("image/jpeg", 0.9));
+      img.setAttribute("width", w);
+      img.setAttribute("height", h);
+      $("photoStatus").textContent = result.manual
+        ? "Paper not found. Set all four corners manually."
+        : "";
+      dialog.showModal();
+      draw();
+    } catch (error) {
+      $("cutError").textContent = error.message;
+    }
+  };
+  $("extract").onclick = async () => {
+    const current = photo;
+    $("extract").disabled = true;
+    try {
+      const result = await post("/capture", {
+        ...photo,
+        corners,
+        paper: [+$("paperX").value, +$("paperY").value],
+      });
+      if (current !== photo) return;
+      add(result.shapes);
+      dialog.close();
+    } catch (error) {
+      $("photoStatus").textContent = error.message;
+    } finally {
+      $("extract").disabled = false;
+    }
+  };
+}
+
+export function cutEditor(units, change) {
+  let config = defaults(),
+    selected = 0,
+    showRing = false,
+    layout,
+    revision = 0,
+    serial = 0,
+    drag,
+    preview = false,
+    active = false,
+    valid = false;
+  const board = $("layout"),
+    current = () => config.items[selected];
+  const height = { bodyMM: 14, stackable: false, insert: false };
+  const unit = $("cutHeightUnit");
+  for (const option of $("heightUnit").options)
+    unit.append(option.cloneNode(true));
+  const syncHeight = heightInputs(
+    height,
+    () => {
+      if (config.lip !== $("cutLip").checked) {
+        config.lip = $("cutLip").checked;
+        if (!$("cutAuto").checked) config.bodyMM = height.bodyMM;
+      } else {
+        $("cutAuto").checked = false;
+        config.bodyMM = height.bodyMM;
+      }
+      refresh();
+    },
+    units,
+    {
+      height: $("cutHeightValue"),
+      unit,
+      readout: $("cutHeightReadout"),
+      note: $("cutHeightNote"),
+      stackable: $("cutLip"),
+    },
+  );
+  $("cutAuto").onchange = () => {
+    if ($("cutAuto").checked) delete config.bodyMM;
+    else config.bodyMM = height.bodyMM;
+    refresh();
+  };
+  const fields = [];
+  let editTimer;
+  function edit() {
+    ++revision;
+    change(null);
+    clearTimeout(editTimer);
+    editTimer = setTimeout(() => refresh(), 180);
+  }
+  function liveNumber(input, read, write) {
+    const sync = () => {
+      const value = read();
+      if (value != null) input.value = value;
+    };
+    // A pending layout response must not replace a partially typed decimal.
+    fields.push(() => {
+      if (document.activeElement !== input) sync();
+    });
+    input.oninput = () => {
+      if (!input.validity.valid || read() == null) return;
+      write(input.valueAsNumber);
+      // Invalidate stale geometry immediately, but batch successive keystrokes.
+      edit();
+    };
+    input.onblur = () => {
+      sync();
+      if (editTimer) refresh();
+    };
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") input.blur();
+    };
+  }
+  function field(group, key, label, min, max, global = false) {
+    const wrapper = document.createElement("label");
+    wrapper.textContent = label;
+    const input = document.createElement("input");
+    Object.assign(input, {
+      type: "number",
+      min,
+      max,
+      step: "any",
+      required: true,
+      id: "cut-" + key,
+    });
+    wrapper.append(input);
+    $(group).append(wrapper);
+    const source = () => (global ? config : current());
+    liveNumber(
+      input,
+      () => source()?.[key],
+      (value) => {
+        source()[key] = value;
+        if (key === "angle") {
+          pinLayout();
+          previewRotation(value);
+        }
+      },
+    );
+  }
+  field("cutNumbers", "depth", "Depth (mm)", 0.2, 160);
+  field("cutNumbers", "gap", "Clearance (mm)", 0, 10);
+  field("cutNumbers", "angle", "Rotation (°)", -360, 360);
+  const rotation = $("cut-angle");
+  // The server already rotated the polygons to the last confirmed angle.
+  // Apply just the difference locally until the new layout arrives.
+  function previewRotation(angle) {
+    if (!layout) return;
+    const { x, y } = current();
+    const delta = angle - layout.positions[selected].angle;
+    board
+      .querySelector(`g[data-index="${selected}"]`)
+      ?.setAttribute("transform", `translate(${x} ${y}) rotate(${delta})`);
+    if (showRing)
+      $("turnHandle")?.setAttribute("transform", `rotate(${angle})`);
+  }
+  const scaleLabel = document.createElement("label");
+  scaleLabel.textContent = "Width (mm)";
+  const width = document.createElement("input");
+  Object.assign(width, {
+    type: "number",
+    step: "any",
+    min: 1,
+    max: 700,
+    required: true,
+    title: "Rescale both axes before rotation and clearance",
+  });
+  scaleLabel.append(width);
+  $("cutNumbers").append(scaleLabel);
+  function span(item) {
+    const xs = item.points.map((p) => p[0]);
+    return Math.max(...xs) - Math.min(...xs);
+  }
+  liveNumber(
+    width,
+    () => (current() ? +span(current()).toFixed(2) : null),
+    (value) => {
+      const item = current();
+      const ratio = value / span(item);
+      item.points = item.points.map((p) => p.map((n) => n * ratio));
+      item.fx *= ratio;
+      item.fy *= ratio;
+    },
+  );
+  field("fingerNumbers", "diameter", "Diameter (mm)", 4, 80);
+  field("fingerNumbers", "fingerDepth", "Recess depth (mm)", 0.2, 160);
+  field("fingerPosition", "fx", "Offset X (mm)", -500, 500);
+  field("fingerPosition", "fy", "Offset Y (mm)", -500, 500);
+  field("insertNumbers", "wall", "Box wall (mm)", 0.8, 3, true);
+  field("insertNumbers", "fit", "Side clearance (mm)", 0, 5, true);
+  field("cutSettings", "floor", "Min. floor (mm)", 0.8, 10, true);
+  field("cutSettings", "spacing", "Min. spacing (mm)", 0.5, 20, true);
+  const labels = labelEditor({
+    config: () => config,
+    layout: () => layout,
+    refresh,
+    liveNumber,
+    edit,
+    drawRing,
+    focusLabel() {
+      showRing = false;
+      drawRing();
+      preview = false;
+      view();
+    },
+  });
+  const swatches = {
+    cutBodyColor: "bodyColor",
+    cutTextColor: "textColor",
+    cutBandColor: "bandColor",
+  };
+  for (const [id, key] of Object.entries(swatches)) {
+    const sync = filamentPicker($(id), (hex) => {
+      config[key] = hex;
+      refresh();
+    });
+    fields.push(() => sync(config[key]));
+  }
+  let bandHeight = 3;
+  $("cutBandEnabled").onchange = (e) => {
+    config.bandMM = e.target.checked
+      ? Math.min(bandHeight, +$("cutBandHeight").max)
+      : 0;
+    refresh();
+  };
+  liveNumber(
+    $("cutBandHeight"),
+    () => config.bandMM || bandHeight,
+    (value) => {
+      bandHeight = value;
+      config.bandMM = value;
+    },
+  );
+  function controls() {
+    const item = current();
+    labels.sync();
+    $("cutBandEnabled").checked = !!config.bandMM;
+    $("cutBandOptions").hidden = !config.bandMM;
+    $("objectFields").hidden = !item;
+    $("cutCount").textContent = config.items.length + " imported";
+    $("objects").replaceChildren(
+      ...config.items.map((o, i) => new Option(o.name, i)),
+    );
+    $("objects").selectedIndex = selected;
+    if (item) {
+      if (document.activeElement !== $("cutName"))
+        $("cutName").value = item.name;
+      $("finger").value = item.finger;
+      $("fingerNumbers").hidden = item.finger === "off";
+      $("fingerPosition").hidden = item.finger !== "manual";
+    }
+    $("cutOutput").selectedIndex = +config.insert;
+    $("lipLine").hidden = config.insert;
+    $("insertNumbers").hidden = !config.insert;
+    $("cutLip").checked = config.lip;
+    height.insert = config.insert;
+    height.stackable = config.lip && !config.insert;
+    height.relief = config.labels.some((label) => label.style === "extruded")
+      ? 0.6
+      : 0;
+    height.bodyMM =
+      config.bodyMM ??
+      layout?.height ??
+      (config.insert ? Math.max(1, config.floor) : 14);
+    $("cutBandHeight").max = +(
+      height.bodyMM +
+      (height.stackable ? 3.8 : 0) -
+      0.2
+    ).toFixed(3);
+    if (config.bandMM > +$("cutBandHeight").max)
+      config.bandMM = +$("cutBandHeight").max;
+    syncHeight(document.activeElement === $("cutHeightValue"));
+    fields.forEach((sync) => sync());
+  }
+  function view() {
+    const show = active && !$("design").hidden;
+    $("cutBoard").hidden = !show || preview;
+    $("cutView").hidden = !show || !valid;
+    $("cutView").textContent = preview ? "Edit layout" : "Preview in 3D";
+    $("emptyCut").hidden = !!current();
+    board.toggleAttribute("hidden", !layout);
+    $("dragHint").hidden = !layout;
+    $("pack").disabled = !current();
+  }
+  $("cutView").onclick = () => {
+    preview = !preview;
+    view();
+  };
+  function pinLayout() {
+    if (!layout || layout.cols > 12 || layout.rows > 12) return;
+    config.frame = { cols: layout.cols, rows: layout.rows };
+  }
+  function drawRing() {
+    board.querySelector("#rotationRing")?.remove();
+    const target = labels.active
+      ? labels.current()
+      : showRing
+        ? current()
+        : null;
+    if (!target || !layout || !board.clientWidth) return;
+    const { x, y, angle } = target;
+    const matrix = board.getScreenCTM();
+    const scale = 1 / matrix.a;
+    const center = new DOMPoint(x, y).matrixTransform(matrix);
+    const viewport = $("cutBoard").getBoundingClientRect();
+    const radius = Math.min(
+      68,
+      board.clientWidth * 0.22,
+      board.clientHeight * 0.23,
+      Math.max(
+        26,
+        Math.min(
+          center.x - viewport.left,
+          viewport.right - center.x,
+          center.y - viewport.top,
+          viewport.bottom - center.y,
+        ) - 18,
+      ),
+    );
+    // Size the handle in screen pixels so small parts and large trays are equally usable.
+    const ring = document.createElementNS(board.namespaceURI, "g");
+    ring.id = "rotationRing";
+    ring.setAttribute("transform", `translate(${x} ${y}) scale(${scale})`);
+    ring.innerHTML = `
+      <circle r="${radius}" fill="none" stroke="white" stroke-width="3"/>
+      <circle r="${radius}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      ${Array.from({ length: 8 }, (_, i) => `<path transform="rotate(${45 * i})" d="M0 -${radius - 4}v-8" stroke="var(--ink)" stroke-width="2"/>`).join("")}
+      <circle r="3" fill="var(--ink)" stroke="white"/>
+      <g id="turnHandle" transform="rotate(${angle})">
+        <g transform="translate(0 -${radius})">
+          <title>Rotate ${labels.active ? "label" : "object"} · Hold Alt/Option to skip snapping</title>
+          <circle r="18" fill="transparent"/>
+          <circle r="12" fill="var(--ink)" stroke="white" stroke-width="2"/>
+          <path d="M5 0a5 5 0 1 1-1-3M4 -7v4h-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        </g>
+      </g>`;
+    board.append(ring);
+  }
+  new ResizeObserver(() => {
+    if (!drag) {
+      drawRing();
+      labels.draw();
+    }
+  }).observe(board);
+  function draw() {
+    if (!layout) return;
+    const { widthMM: w, depthMM: h, paths, bad, radius } = layout;
+    board.setAttribute("viewBox", `-6 -6 ${w + 12} ${h + 12}`);
+    board.innerHTML =
+      `<rect width="${w}" height="${h}" rx="${radius}" fill="white" stroke="var(--muted)" stroke-width=".5"/>` +
+      paths
+        .map((polys, i) => {
+          const { x, y } = config.items[i];
+          const color = bad.includes(i)
+            ? "var(--red)"
+            : i === selected
+              ? "var(--ink)"
+              : "var(--muted)";
+          return `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${j ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`;
+        })
+        .join("");
+    drawRing();
+    labels.draw();
+  }
+  async function refresh(pack = false) {
+    clearTimeout(editTimer);
+    editTimer = null;
+    const token = ++revision;
+    if (pack || !current()) delete config.frame;
+    valid = false;
+    change(null);
+    controls();
+    $("cutError").textContent = "";
+    $("cutSize").textContent = "";
+    if (!current()) {
+      layout = null;
+      preview = false;
+      view();
+      return;
+    }
+    try {
+      const result = await post("/layout", { cutout: config, pack });
+      if (token !== revision) return;
+      if (config.bodyMM != null && result.height !== config.bodyMM)
+        throw Error("Unable to apply these changes. Please refresh and try again.");
+      if (result.marginMM == null && config.frame)
+        throw Error("Unable to apply these changes. Please refresh and try again.");
+      if (
+        !result.labels &&
+        (config.labels.length ||
+          config.bandMM ||
+          config.bodyColor !== pla.Turquoise)
+      )
+        throw Error(
+          "Unable to apply these changes. Please refresh and try again.",
+        );
+      if (
+        config.labels.some(
+          (label, i) =>
+            label.style &&
+            label.style !== "flush" &&
+            result.labels?.[i]?.style !== label.style,
+        )
+      )
+        throw Error(
+          "Unable to apply these changes. Please refresh and try again.",
+        );
+      layout = result;
+      layout.labels?.forEach(({ x, y }, i) =>
+        Object.assign(config.labels[i], { x, y }),
+      );
+      if (config.frame) pinLayout();
+      layout.positions.forEach((pos, i) => Object.assign(config.items[i], pos));
+      controls();
+      draw();
+      $("cutSize").textContent = `${layout.cols} × ${layout.rows} cells`;
+      if (result.error) throw Error(result.error);
+      valid = true;
+      change(layout, config);
+    } catch (error) {
+      if (token !== revision) return;
+      preview = false;
+      $("cutError").textContent = error.message;
+      if (pack) return refresh(false);
+    }
+    view();
+  }
+  function selectObject(index) {
+    labels.deselect();
+    selected = index;
+    showRing = true;
+    $("cutObjects").open = true;
+    if ($("design").scrollHeight > $("design").clientHeight)
+      $("design").scrollTop = 0;
+    controls();
+    draw();
+  }
+  $("cutAlign").onclick = (e) => {
+    const align = e.target.dataset.align;
+    if (!layout || !align) return;
+    if (layout.marginMM == null) {
+      $("cutError").textContent =
+        "Unable to apply these changes. Please refresh and try again.";
+      return;
+    }
+    const points = layout.paths[selected].flat();
+    const item = current();
+    // Include finger recesses and clearance in the aligned extents.
+    function position(axis, size, side) {
+      const coords = points.map((p) => p[axis]);
+      const lo = Math.min(...coords),
+        hi = Math.max(...coords);
+      if (side === 0) return layout.marginMM - lo;
+      if (side === 1) return size - layout.marginMM - hi;
+      return (size - lo - hi) / 2;
+    }
+    const horizontal = ["left", "right", "middleX", "center"];
+    const vertical = ["top", "bottom", "middle", "center"];
+    if (horizontal.includes(align))
+      item.x = position(0, layout.widthMM, horizontal.indexOf(align));
+    if (vertical.includes(align))
+      item.y = position(1, layout.depthMM, vertical.indexOf(align));
+    pinLayout();
+    refresh();
+  };
+  $("fitLayout").onclick = () => {
+    delete config.frame;
+    refresh();
+  };
+  const bearing = (point, origin) =>
+    (Math.atan2(point.y - origin.y, point.x - origin.x) * 180) / Math.PI;
+  function dragAngle(point, free) {
+    const delta = bearing(point, drag) - bearing(drag.start, drag);
+    const raw = drag.angle + delta;
+    const stop = Math.round(raw / 45) * 45;
+    // A slightly wider release zone keeps the handle steady near a stop.
+    drag.snapped = !free && Math.abs(raw - stop) <= (drag.snapped ? 8 : 5);
+    const tenths = Math.round((drag.snapped ? stop : raw) * 10);
+    return (((tenths % 3600) + 3600) % 3600) / 10;
+  }
+  function moveRing(x, y) {
+    $("rotationRing")?.setAttribute(
+      "transform",
+      `translate(${x} ${y}) scale(${1 / board.getScreenCTM().a})`,
+    );
+  }
+  board.onpointerdown = (e) => {
+    if (drag || e.button !== 0 || !layout) return;
+    const moveLabel = labels.start(e, local(board, e));
+    if (moveLabel) {
+      drag = { id: e.pointerId, moveLabel };
+      board.setPointerCapture(e.pointerId);
+      return;
+    }
+    const rotating = !!e.target.closest("#turnHandle");
+    const g = e.target.closest("g[data-index]");
+    if (!rotating && !g) {
+      showRing = false;
+      labels.deselect();
+      labels.draw();
+      drawRing();
+      return;
+    }
+    if (g) selectObject(+g.dataset.index);
+    const label = rotating && labels.active;
+    const item = label ? labels.current() : current();
+    drag = {
+      label,
+      id: e.pointerId,
+      rotating,
+      start: local(board, e),
+      x: item.x,
+      y: item.y,
+      angle: item.angle,
+    };
+    board.setPointerCapture(e.pointerId);
+  };
+  board.onpointermove = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = local(board, e);
+    if (drag.moveLabel) {
+      drag.next = drag.moveLabel(p);
+      if (drag.next.x != null) moveRing(drag.next.x, drag.next.y);
+      return;
+    }
+    const group = board.querySelector(`g[data-index="${selected}"]`);
+    if (drag.rotating) {
+      const angle = dragAngle(p, e.altKey);
+      drag.next = { angle };
+      $("turnHandle")?.classList.toggle("snapped", drag.snapped);
+      if (drag.label) {
+        $("cutLabelAngle").value = angle;
+        labels.previewRotation(angle);
+      } else {
+        rotation.value = angle;
+        previewRotation(angle);
+      }
+    } else {
+      const x = drag.x + p.x - drag.start.x,
+        y = drag.y + p.y - drag.start.y;
+      drag.next = { x, y };
+      group.setAttribute("transform", `translate(${x} ${y})`);
+      moveRing(x, y);
+    }
+  };
+  board.onpointerup = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { next, moveLabel, label } = drag;
+    drag = null;
+    if (next) {
+      Object.assign(moveLabel || label ? labels.current() : current(), next);
+      pinLayout();
+      refresh();
+    }
+  };
+  board.onlostpointercapture = () => {
+    if (!drag) return;
+    drag = null;
+    controls();
+    draw();
+  };
+  $("objects").onchange = (e) => selectObject(+e.target.value);
+  $("cutName").onchange = (e) => {
+    current().name = e.target.value.trim() || current().name;
+    controls();
+  };
+  $("finger").onchange = (e) => {
+    const item = current();
+    item.finger = e.target.value;
+    if (item.finger === "manual") {
+      [item.fx, item.fy] = item.points[0];
+    }
+    refresh();
+  };
+  $("cutOutput").onchange = (e) => {
+    config.insert = !!e.target.selectedIndex;
+    if (!config.insert && config.bodyMM != null)
+      config.bodyMM = Math.max(14, config.bodyMM);
+    refresh();
+  };
+  $("pack").onclick = () => refresh(true);
+  $("deleteCut").onclick = () => {
+    config.items.splice(selected, 1);
+    if (!config.items.length) {
+      config.labels = [];
+      labels.reset();
+    }
+    selected = 0;
+    layout = null;
+    refresh();
+  };
+  function add(items) {
+    if (config.items.length + items.length > 64)
+      throw Error("Use up to 64 objects.");
+    showRing = false;
+    selected = config.items.length;
+    config.items.push(...items);
+    preview = false;
+    layout = null;
+    refresh("fixed");
+  }
+  photos((shapes) =>
+    add(shapes.map((points) => object(points, "Object " + ++serial))),
+  );
+  $("copyCut").onclick = () => {
+    if (config.items.length >= 64) return;
+    add([{ ...current(), name: current().name + " copy" }]);
+  };
+  return {
+    get config() {
+      return config;
+    },
+    open(enabled) {
+      clearTimeout(editTimer);
+      active = enabled;
+      preview = false;
+      revision++;
+      view();
+      if (enabled) refresh();
+    },
+    reset() {
+      showRing = false;
+      config = defaults();
+      labels.reset();
+      bandHeight = 3;
+      layout = null;
+      unit.value = "U";
+      $("cutAuto").checked = $("cutObjects").open = true;
+      selected = serial = 0;
+      refresh();
+    },
+    view,
+  };
+}
