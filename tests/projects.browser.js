@@ -88,6 +88,8 @@ try {
   const click = (selector) => page.click(selector);
   const saved = () => page.waitForSelector('#saveState:text("Saved")');
   async function create(name, location) {
+    // The first project list may still be loading.
+    await page.waitForSelector("#dashboard:not([inert])");
     await click("#newProject");
     await page.fill("#projectName", name);
     await page.selectOption("#destination", location);
