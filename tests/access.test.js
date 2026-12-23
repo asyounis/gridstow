@@ -7,6 +7,7 @@ import {
   clampPoint,
   cornerText,
   drawerText,
+  fieldName,
   fieldProblem,
   layoutText,
   previewText,
@@ -25,6 +26,19 @@ test("arrow keys move by one, or ten with Shift", () => {
     { key: "ArrowUp", metaKey: true },
   ])
     assert.equal(arrowMove(e), null);
+});
+test("a field goes by its label, without the controls inside it", () => {
+  const text = (data) => ({ nodeType: 3, data });
+  const field = (name, ...childNodes) => ({
+    getAttribute: () => name,
+    labels: childNodes.length ? [{ childNodes }] : [],
+  });
+  assert.equal(fieldName(field("Box height", text("Other"))), "Box height");
+  assert.equal(
+    fieldName(field(null, text("\n "), { nodeType: 1 }, text(" Size (mm)\n"))),
+    "Size (mm)",
+  );
+  assert.equal(fieldName(field(null)), "This field");
 });
 test("arrow keys tip, roll and spin a 3D part in 5° steps", () => {
   assert.deepEqual(arrowTurn({ key: "ArrowDown" }), ["x", 5]);
@@ -55,6 +69,15 @@ test("a wrong field is named with its accepted range", () => {
     }),
     "Layer height: enter a number from 0.05 to 0.6, in steps of 0.01.",
   );
+  for (const [limits, range] of [
+    [{ min: "0", max: "" }, "enter a number of 0 or more."],
+    [{ min: "", max: "9" }, "enter a number up to 9."],
+    [{ min: "", max: "" }, "enter a number."],
+  ])
+    assert.equal(
+      fieldProblem("Size", { ...limits, step: "any", validity: {} }),
+      "Size: " + range,
+    );
 });
 test("the cutout layout lists objects, labels and conflicts", () => {
   const text = layoutText(
@@ -133,6 +156,10 @@ test("focus returns to the first control that can still take it", () => {
     control({ inert: true }),
     next,
   );
+  assert.equal(document.activeElement, next);
+  // A button that switched itself off no longer has it.
+  document.activeElement = control({ disabled: true });
+  recoverFocus(document.activeElement, next);
   assert.equal(document.activeElement, next);
   // A control that still works keeps the focus.
   recoverFocus(control());

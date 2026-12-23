@@ -1,5 +1,6 @@
 // "My library": the user's own parts in the library popup.
 import * as drive from "../drive.js";
+import { recoverFocus } from "../access.js";
 import { job } from "../api.js";
 import { plateLayout } from "../baseplate.js";
 import { pla } from "../colors.js";
@@ -183,6 +184,7 @@ export function setupMine(onUpdate, onRename) {
         await exchange("", true);
       } finally {
         syncButton.disabled = false;
+        recoverFocus(syncButton, $("importLibrary"));
       }
     });
 }

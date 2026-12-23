@@ -89,6 +89,12 @@ function suggest() {
           : `All ${placed} parts fit`;
   }
   $("fillResult").textContent = text;
+  for (const id of [...sides, "fillHeight"]) {
+    const { value, validity } = $(id);
+    // A side that is still empty isn't a mistake yet.
+    const bad = !validity.valid && (value || validity.badInput);
+    $(id).setAttribute("aria-invalid", String(!!bad));
+  }
   $("fillResult").classList.toggle(
     "ok",
     !!result?.items.length && !result.left.length,

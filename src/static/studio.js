@@ -3,7 +3,7 @@
 // (box.js, riser.js and cutout.js), and projects.js looks after the parts and
 // saving them.
 import { projects } from "./projects.js";
-import { previewText } from "./access.js";
+import { keepFocus, previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
@@ -18,6 +18,7 @@ import {
 import { defaultBox, defaultRiser } from "./defaults.js";
 import { riserGeometry, riserInputs } from "./riser.js";
 import { showNotes } from "./foldNotes.js";
+import { explainCorrections } from "./fieldNotes.js";
 import { addTips } from "./tips.js";
 import { magnetInputs } from "./magnets.js";
 import {
@@ -764,6 +765,8 @@ function restore(part, in3d) {
 }
 library = projects(snapshot, restore);
 addTips();
+keepFocus();
+explainCorrections();
 // Any use of the panels may have changed the part. projects.js compares it and
 // saves it if it did.
 for (const event of ["input", "change", "click", "focusout"])

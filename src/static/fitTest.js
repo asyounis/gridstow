@@ -1,5 +1,6 @@
 // The Fit test window, which makes a small print for trying magnet holes,
 // pockets and labels.
+import { recoverFocus } from "./access.js";
 import { job } from "./api.js";
 import { pla } from "./colors.js";
 import { pictures } from "./engine/labelPictures.js";
@@ -76,6 +77,7 @@ async function download() {
     if (token === revision) status(error.message, true);
   } finally {
     if (token === revision) $("saveFitTest").disabled = false;
+    recoverFocus($("saveFitTest"));
   }
 }
 function setup() {

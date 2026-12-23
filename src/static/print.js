@@ -1,7 +1,7 @@
 // Print setup: the printer form, how a part splits into build plates, the
 // filament estimate and the download. Every change plans the part again in the
 // worker.
-import { fieldProblem, focusOn } from "./access.js";
+import { fieldProblem, focusOn, recoverFocus } from "./access.js";
 import { job } from "./api.js";
 import { amount } from "./estimate.js";
 import { printSettings, sampleRequest } from "./models.js";
@@ -402,6 +402,7 @@ export function setupPrint(scene, model, design, view) {
       if (token === revision) message(error.message, true);
     } finally {
       if (sample || token === revision) button.disabled = false;
+      recoverFocus(button);
     }
   }
   $("sample").onclick = () => chooseFormat($("sample"), true);

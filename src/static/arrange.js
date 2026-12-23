@@ -905,6 +905,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
       ? "Show layers above"
       : "Hide layers above";
     draw();
+    tell(hideAbove ? "Layers above are hidden" : "All layers are shown");
   };
   slider.onpointerup = () => stage.focus({ preventScroll: true });
   slider.oninput = () => {
@@ -915,6 +916,11 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     panel();
     draw();
     say("");
+    tell("Layer " + active + ", " + $("layerCount").textContent);
+  }
+  // The page already shows these changes, so only screen readers need them.
+  function tell(text) {
+    $("announcer").textContent = text;
   }
   $("placedParts").onchange = (e) => pick(placed[e.target.value]);
   $("turnItem").onclick = turn;
@@ -935,11 +941,15 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
       panel();
       draw();
       say("");
+      tell("Nothing selected");
     },
     layerUp: () => $("layerUp").click(),
     layerDown: () => $("layerDown").click(),
     hideAbove: () => $("hideAbove").click(),
-    view: () => fit((topView = !topView)),
+    view() {
+      fit((topView = !topView));
+      tell(topView ? "Top view" : "3D view");
+    },
   };
   document.addEventListener("keydown", (e) => {
     if (!grid || document.querySelector("dialog[open]")) return;

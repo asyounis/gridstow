@@ -68,6 +68,13 @@ try {
   await page.fill("#margin", "0");
   await page.waitForSelector("#export:enabled");
   assert.equal(await page.getAttribute("#margin", "aria-invalid"), null);
+  // The button is off while the file is made. The focus comes back after that.
+  await press("#export");
+  await Promise.all([
+    page.waitForEvent("download"),
+    press('#formatPicker [value="stl"]'),
+  ]);
+  await focused("#export:enabled");
   await press("#closePart");
   await focused("#emptyParts h1");
 
@@ -150,6 +157,37 @@ try {
   assert.match(await page.textContent("#cornerStatus"), /^Top right corner/);
   await page.keyboard.press("Escape");
 
+  // The tray board covers the 3D view. Tab must not reach the buttons under it.
+  assert(await page.locator("#views").evaluate((el) => el.inert));
+  await press("#cutView");
+  assert(!(await page.locator("#views").evaluate((el) => el.inert)));
+
+  // A number that gets corrected is explained, next to the field.
+  await press("#closePart");
+  await press("#cardBox");
+  const note = (text) =>
+    page.waitForSelector(
+      `#design .fieldNote[role="status"]:text-is("${text}")`,
+    );
+  await page.fill("#box-width", "99");
+  assert.equal(await page.getAttribute("#box-width", "aria-invalid"), "true");
+  await page.keyboard.press("Tab");
+  await note("Width: enter a number from 1 to 12. Using 12.");
+  assert.equal(await page.inputValue("#box-width"), "12");
+  assert.equal(await page.getAttribute("#box-width", "aria-invalid"), null);
+  await page.fill("#box-width", "2");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator(".fieldNote").count(), 0);
+  // A button that switches off at the limit passes the focus to its number.
+  await press('#boxSize [aria-label="Decrease Width (X)"]');
+  await focused("#box-width");
+  // The note goes away with the part it was about.
+  await page.fill("#box-width", "0");
+  await page.keyboard.press("Tab");
+  await note("Width: enter a number from 1 to 12. Using 1.");
+  await press("#closePart");
+  assert.equal(await page.locator(".fieldNote").count(), 0);
+
   // Arrange a drawer: add, pick, move and remove without a pointer.
   await press("#newArrangement");
   await focused('#arrangements [aria-pressed="true"]');
@@ -172,6 +210,17 @@ try {
   assert.match(await turned(), /Column 1, row 3\./);
   await page.keyboard.press("r");
   assert.match(await turned(), /Rotated/);
+  // Changes to the view are told as well.
+  const told = (text) =>
+    page.waitForSelector(`#announcer:text-is("${text}")`, {
+      state: "attached",
+    });
+  await page.keyboard.press("t");
+  await told("Top view");
+  await page.keyboard.press("h");
+  await told("Layers above are hidden");
+  await page.keyboard.press("h");
+  await told("All layers are shown");
   await press("#removeItem");
   await page.waitForSelector('#placedCount:text("1")');
   await focused("#arrangeView");
@@ -195,6 +244,45 @@ try {
   await focused("#helpGuide .guideNext");
   await page.keyboard.press("Escape");
   await focused("#help");
+
+  // At 400% zoom a window is about 320 × 256. Every control has to come into
+  // view when it gets the focus.
+  const covered = () =>
+    page.evaluate(async () => {
+      const root =
+        [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const hidden = [];
+      for (const el of root.querySelectorAll("button, a, input, select")) {
+        if (!el.checkVisibility() || el.disabled || el.closest("[inert]"))
+          continue;
+        el.focus();
+        await frame();
+        const { x, y, width, height } = el.getBoundingClientRect();
+        const seen = [0.5, 0.15, 0.85].some((at) => {
+          const top = document.elementFromPoint(
+            x + width * at,
+            y + height * at,
+          );
+          return el.contains(top) || el.closest("label")?.contains(top);
+        });
+        if (!seen) hidden.push(el.id || el.ariaLabel || el.textContent.trim());
+      }
+      return [hidden, document.documentElement.scrollWidth];
+    });
+  await page.setViewportSize({ width: 320, height: 256 });
+  await press(".openProject");
+  await focused("#emptyParts h1");
+  await press("#cardBox");
+  assert.deepEqual(await covered(), [[], 320]);
+  await press("#closePart");
+  await press("#addFromLibrary");
+  await page.fill("#librarySearch", "AAA");
+  assert.deepEqual(await covered(), [[], 320]);
+  await page.keyboard.press("Escape");
+  await press(".layoutButton");
+  await page.waitForSelector("#arrangeBody:not([hidden])");
+  assert.deepEqual(await covered(), [[], 320]);
   assert.deepEqual(errors, []);
   console.log("Keyboard use, names, messages and focus passed.");
 } finally {

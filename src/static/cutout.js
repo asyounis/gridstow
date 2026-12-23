@@ -15,7 +15,13 @@
 // something else is done, it looks for a new free place every time its size
 // changes.
 import { lipHeight } from "./engine/grid.js";
-import { arrowMove, clampPoint, cornerText, layoutText } from "./access.js";
+import {
+  arrowMove,
+  clampPoint,
+  cornerText,
+  layoutText,
+  recoverFocus,
+} from "./access.js";
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { defaultCutout, pocket } from "./defaults.js";
@@ -616,6 +622,10 @@ export function cutEditor(units, change) {
   function view() {
     const show = active && !$("design").hidden;
     $("cutBoard").hidden = !show || preview;
+    // The board covers the 3D view, so keep Tab out of the buttons behind it.
+    for (const el of $("viewer").children)
+      el.inert =
+        !$("cutBoard").hidden && el !== $("cutBoard") && el !== $("cutView");
     $("cutView").hidden = !show || !valid;
     $("cutView").textContent = preview ? "Edit tray" : "Preview in 3D";
     $("emptyCut").hidden = !!current();
@@ -984,6 +994,7 @@ export function cutEditor(units, change) {
     selected = 0;
     layout = null;
     refresh();
+    recoverFocus($("upload"), $("startCut"));
   };
   function add(items) {
     if (config.items.length + items.length > 64)

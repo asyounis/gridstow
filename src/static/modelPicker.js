@@ -1,4 +1,5 @@
 // The Download models window, for saving several parts at once.
+import { recoverFocus } from "./access.js";
 import { job, cancelJob } from "./api.js";
 import { buildModels, fileName, isEmpty } from "./models.js";
 import { downloadBlob } from "./print.js";
@@ -72,6 +73,7 @@ $("modelForm").onsubmit = async (e) => {
   const chosen = sync();
   if (busy || !chosen.length) return;
   const token = session;
+  const from = document.activeElement;
   const format = $("modelForm").elements.modelFormat.value;
   for (const { part, note } of chosen) {
     note.textContent = part.type;
@@ -123,6 +125,7 @@ $("modelForm").onsubmit = async (e) => {
     if (token === session) {
       busy = false;
       sync();
+      recoverFocus(from);
     }
   }
 };

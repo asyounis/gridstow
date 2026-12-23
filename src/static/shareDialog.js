@@ -33,6 +33,8 @@ export async function shareDesign(shared) {
   $("shareStatus").textContent = "";
   $("saveShared").classList.toggle("primary", !link);
   $("copyLink").onclick = async () => {
+    // Clear it first, so that copying again is announced again.
+    $("shareStatus").textContent = "";
     try {
       await navigator.clipboard.writeText(link);
       $("shareStatus").textContent = "Link copied.";

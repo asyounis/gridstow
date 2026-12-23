@@ -38,8 +38,23 @@ export function cornerText(index, point, [width, height]) {
 
 export function fieldProblem(label, { min, max, step, validity }) {
   const name = label.replace(/\s*\((?:mm|X|Y)\)\s*$/, "").trim();
-  const steps = validity.stepMismatch ? `, in steps of ${step}` : "";
-  return `${name}: enter a number from ${min} to ${max}${steps}.`;
+  const steps = validity.stepMismatch ? `, in steps of ${step || 1}` : "";
+  const range =
+    min && max
+      ? ` from ${min} to ${max}`
+      : min
+        ? ` of ${min} or more`
+        : max
+          ? ` up to ${max}`
+          : "";
+  return `${name}: enter a number${range}${steps}.`;
+}
+// The label's own words, without the controls or the ? button inside it.
+export function fieldName(input) {
+  const text = [...(input.labels[0]?.childNodes ?? [])]
+    .filter((node) => node.nodeType === 3)
+    .map((node) => node.data.trim());
+  return input.getAttribute("aria-label") ?? text.find(Boolean) ?? "This field";
 }
 
 export function layoutText(layout, { items, labels }) {
@@ -97,6 +112,7 @@ export function focusOn(el) {
 const usable = (el) =>
   el?.isConnected &&
   el !== document.body &&
+  !el.disabled &&
   el.checkVisibility() &&
   !el.closest("[inert]");
 // Put focus back after the focused control was hidden, disabled or replaced.
@@ -104,4 +120,29 @@ export function recoverFocus(...candidates) {
   if (usable(document.activeElement)) return;
   const el = candidates.find(usable);
   if (el) focusOn(el);
+}
+// A button can switch itself off, such as − at the smallest size. Then go to the
+// number beside it, or else to the nearest control that still works.
+export function keepFocus() {
+  document.addEventListener(
+    "click",
+    ({ detail, target }) => {
+      // Only for the keyboard. A tap must not open a phone's keyboard.
+      const button = detail === 0 && target.closest?.("button");
+      if (!button) return;
+      const around = [];
+      for (let el = button.parentElement; el; el = el.parentElement)
+        around.push(el);
+      setTimeout(() => {
+        if (!button.disabled) return;
+        for (const el of around)
+          recoverFocus(
+            ...el.querySelectorAll(
+              el.matches(".step") ? "input" : "button, input, select, summary",
+            ),
+          );
+      });
+    },
+    true,
+  );
 }
