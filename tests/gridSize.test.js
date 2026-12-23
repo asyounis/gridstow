@@ -18,7 +18,7 @@ import {
 } from "../src/static/library/catalog.js";
 import { readCollection } from "../src/static/projectFormat.js";
 import { applySettings, fresh } from "../src/static/projectSettings.js";
-import { gridWarning } from "../src/static/settingsDialog.js";
+import { gridWarning } from "../src/static/settingsPanel.js";
 import { rectangle } from "../src/static/shapes.js";
 
 const wasm = await init();

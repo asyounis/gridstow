@@ -8,12 +8,14 @@ const pockets = (labels, name, size) =>
 // Bambu Lab publishes at most the length of its hotends, so they lie flat in a
 // roomy 39 × 81 mm bin, one per diameter, instead of in a fitted pocket.
 // us.store.bambulab.com/products/bambu-hotend-x1c and .../bambu-hotend-h2-p2s
+// Which printer takes which: makerparts3d.com/blogs/resources/bambu-lab-nozzle-guide
+// H3C: west3d.com/products/bambu-high-flow-hotend-for-bambu-h3c-3d-printer
 const bins = [
   {
     id: "a1",
-    group: "A1 series",
-    short: "A1",
-    keywords: ["A1 mini", "quick swap"],
+    group: "A1 series and A2L",
+    short: "A1/A2L",
+    keywords: ["A1", "A2L", "A1 mini", "quick swap"],
   },
   {
     id: "x1",
@@ -24,13 +26,28 @@ const bins = [
   },
   {
     id: "h2",
-    group: "H2 series and P2S",
-    short: "H2/P2S",
+    group: "H2 series, P2S and X2D",
+    short: "H2/P2S/X2D",
+    label: "H2/P2S",
     length: 49.2,
-    keywords: ["H2D", "H2S", "X2D"],
+    keywords: ["H2", "P2S", "X2D", "H2D", "H2D Pro", "H2S", "H2C left"],
+  },
+  {
+    id: "h2c",
+    group: "H2C Vortek",
+    short: "H2C Vortek",
+    label: "Vortek",
+    keywords: ["induction", "right"],
+  },
+  {
+    id: "h3",
+    group: "H3C and P3C",
+    short: "H3C/P3C",
+    length: 49.2,
+    keywords: ["H3", "H3C", "P3C"],
   },
 ];
-const binGroup = ({ id, group, short, length, keywords }) => ({
+const binGroup = ({ id, group, short, label = short, length, keywords }) => ({
   id,
   name: group,
   items: diameters.map((diameter) => ({
@@ -40,7 +57,7 @@ const binGroup = ({ id, group, short, length, keywords }) => ({
     ...box({
       cells: [1, 2],
       units: 4,
-      label: `${short} ${diameter}`,
+      label: `${label} ${diameter}`,
     }),
   })),
 });

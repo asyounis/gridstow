@@ -1519,18 +1519,34 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #saveError { margin-top:16px; }
 #saveError button { margin-top:8px; }
 #rail #downloadModels { width:100%; justify-content:center; gap:7px; padding:8px 12px; margin-bottom:8px; font-size:13px; background:white; border:1px solid var(--line); }
-#rail :is(#openSettings, #openFitTest) { margin-top:4px; padding:4px; font-size:12px; background:transparent; }
+#rail #openFitTest { margin-top:4px; padding:4px; font-size:12px; background:transparent; }
 .follow { margin-top:8px; padding:0; background:transparent; color:var(--red); font-size:13px; text-decoration:underline; }
 .follows { margin-top:8px; font-size:13px; color:var(--muted); }
-#projectSettings, #fitTest { width:min(440px,94vw); }
-:is(#projectSettings, #fitTest) section { margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line); }
-:is(#projectSettings, #fitTest) p { margin-top:8px; }
-:is(#projectSettings, #fitTest) p { font-size:13px; }
-#projectSettings h2 { font-size:17px; }
-#projectSettings { max-height:94dvh; }
-:is(#projectSettings, #fitTest) .bar { justify-content:flex-end; margin-top:20px; }
-:is(#projectSettings, #fitTest) .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
-#projectSettings #cancelSettings, #fitTest #closeFitTest { background:white; color:var(--ink); border-color:var(--line); }
+#fitTest { width:min(440px,94vw); }
+#fitTest section { margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line); }
+#fitTest p { margin-top:8px; }
+#fitTest p { font-size:13px; }
+#projectSettings { margin-top:16px; padding:10px 12px 12px; background:white; border:1px solid var(--line); border-radius:10px; }
+#projectSettings:not([open]) { padding-bottom:10px; }
+#projectSettings summary { cursor:pointer; font-size:14px; font-weight:600; }
+#projectSettings p { margin-top:8px; font-size:12px; line-height:1.45; }
+#projectSettings h2 { margin:18px 0 0; color:var(--ink); }
+#projectSettings .line { gap:8px; margin-top:8px; }
+#projectSettings .magnetOptions .pair { grid-template-columns:1fr; gap:10px; }
+#sharedHeightOptions .pair { gap:8px; }
+#projectSettings .magnetOptions p { display:none; }
+#projectSettings #gridSize { width:76px; margin:0; }
+#sharedHeightOptions :is(input,select) { min-width:0; padding:8px; font-size:13px; }
+#projectSettings .follow { display:block; padding:0; text-align:left; font-size:12px; }
+#rail #gridButtons { display:flex; gap:6px; margin:10px 0 0; }
+#rail #gridButtons[hidden] { display:none; }
+#rail #gridButtons button { padding:7px 9px; border:1px solid var(--line); background:white; }
+#rail #gridButtons #applyGrid { background:var(--red); border-color:var(--red); color:white; }
+#rail #gridButtons #applyGrid:hover { background:var(--ink); color:white; }
+#rail #gridButtons #applyGrid:disabled { background:var(--line); border-color:var(--line); color:var(--muted); cursor:not-allowed; }
+#fitTest .bar { justify-content:flex-end; margin-top:20px; }
+#fitTest .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
+#fitTest #closeFitTest { background:white; color:var(--ink); border-color:var(--line); }
 #fitTestPicture { display:block; width:100%; height:auto; aspect-ratio:2; margin-top:12px; }
 #fitTest .primary:disabled { background:var(--line); border-color:var(--line); color:var(--muted); cursor:not-allowed; }
 #fitTest { max-height:94dvh; }
@@ -1541,7 +1557,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #fitTest form > label { margin-top:16px; }
 #fitTestStatus.error { color:var(--red); }
 #sharedHeightOptions .pair, #gridSize { margin-top:8px; }
-:is(#sharedHeightOptions, #projectGrid) :is(input,select) { width:100%; border:1px solid var(--control); padding:9px; border-radius:8px; text-align:left; background:white; }
+#gridSize, #sharedHeightOptions :is(input,select) { width:100%; border:1px solid var(--control); padding:9px; border-radius:8px; text-align:left; background:white; }
 #addFromLibrary {
   display:flex;
   flex-wrap:wrap;
@@ -1604,7 +1620,15 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 .libraryCards .picks input { appearance:auto; flex:none; width:15px; height:15px; margin:0; accent-color:var(--red); }
 .libraryCards img { width:100%; height:104px; object-fit:contain; }
 .libraryCards small { display:block; margin-top:3px; font:400 12px/1.45 Inter,sans-serif; color:var(--muted); }
-#partLibrary #libraryNote { margin-top:12px; font-size:13px; color:var(--muted); }
+#libraryFoot { display:flex; align-items:center; gap:16px; margin-top:12px; }
+#libraryFoot p { flex:1; margin:0; font-size:13px; color:var(--muted); }
+#partLibrary #libraryAdded { font-weight:600; color:var(--ink); }
+#libraryAdded:empty, #libraryNote:has(+ #libraryAdded:not(:empty)) { display:none; }
+#libraryDone { flex:none; width:auto; padding:10px 22px; border-radius:9px; color:white; background:var(--red); }
+#libraryDone:hover { background:var(--ink); }
+.libraryCards .add { position:relative; }
+.libraryCards .added { position:absolute; top:8px; right:8px; padding:3px 8px; border-radius:20px; color:white; background:var(--red); font-size:12px; }
+.libraryCards .added:empty { display:none; }
 @media(max-width:700px) {
   #partLibrary { padding:18px; }
   #libraryBody { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px; }
