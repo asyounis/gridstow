@@ -93,14 +93,19 @@ function plate({ inside, fits }, side) {
     const dimensions = [width, depth].map(
       (mm) => +fitPlate(mm, pitch).toFixed(3),
     );
+    // Fill leftover space with half cells. They sit on the right, so the two
+    // plates of a wide drawer keep whole cells where they meet.
+    const count = (half) => dimensions.map((mm) => cellsIn(mm, pitch, half));
+    const halfCells = !side && String(count(true)) !== String(count(false));
     return {
       type: "Baseplate",
-      cells: dimensions.map((mm) => cellsIn(mm, pitch)),
+      cells: count(halfCells),
       detail: `For ${inside.join(" × ")} mm inside, ${fits}. Measure yours first`,
       choice: {},
       design: {
         dimensions,
         custom: true,
+        ...(halfCells ? { halfCells } : {}),
         alignX,
         alignY: 1,
         style: "lightweight",
