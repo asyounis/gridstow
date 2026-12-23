@@ -111,6 +111,20 @@ const opening = (r, tall) => [
   [r - line, high - tall + line],
 ];
 const nutTop = flat / 2;
+const sunkHalf = [
+  [1.9, high - line],
+  [1, 1.55],
+];
+const sunkOpening = mirrored(2.7, sunkHalf);
+const countersunk = screw(
+  5.4,
+  [
+    [2.7, high],
+    [2.7, high - 0.6],
+    [shank, 0.9],
+  ],
+  [sunkHalf],
+);
 
 export const pictures = {
   socket: {
@@ -129,22 +143,62 @@ export const pictures = {
   },
   countersunk: {
     name: "Countersunk screw",
+    paths: [...countersunk, ...topView(6.4, 5.6, allen)],
+  },
+  countersunkCross: {
+    name: "Countersunk screw, Phillips",
+    paths: [...countersunk, ...topView(6.4, 5.6, cross)],
+  },
+  woodScrew: {
+    name: "Wood screw, Phillips",
     paths: [
-      ...screw(
-        5.4,
-        [
-          [2.7, high],
-          [2.7, high - 0.6],
-          [shank, 0.9],
-        ],
-        [
-          [
-            [1.9, high - line],
-            [1, 1.55],
-          ],
-        ],
-      ),
-      ...topView(6.4, 5.6, allen),
+      // Widens under the head and ends in a point.
+      mirrored(2.7, [
+        [2.7, high],
+        [2.7, high - 0.6],
+        [shank, 0.9],
+        [shank, -1.4],
+        [0.3, -high],
+      ]),
+      sunkOpening,
+      ...thread(2.7, 0.65, 2),
+      ...topView(6.4, 5.6, cross),
+    ],
+  },
+  bearing: {
+    name: "Bearing",
+    paths: [
+      rectangle(0, -high, 2.4, high),
+      rectangle(line, line - high, 2.4 - line, high - line),
+      circle(6.4, 6.6),
+      circle(5.1, 6.6),
+      circle(3.7, 6.6),
+      circle(2.3, 6.6),
+    ],
+  },
+  oRing: {
+    name: "O-ring",
+    paths: [
+      circle(1.3, 0.65).map(([x, y]) => [x, y + 2.35]),
+      circle(1.3, 0.65).map(([x, y]) => [x, y - 2.35]),
+      circle(6, 5.3),
+      circle(3.6, 5.3),
+    ],
+  },
+  spring: {
+    name: "Spring",
+    paths: [
+      // The front half of each turn, between two flat ends.
+      rectangle(0, high - 0.7, 4.6, high),
+      ...[1.25, 0, -1.25].map((y) => [
+        [0, y - 0.75],
+        [4.6, y],
+        [4.6, y + 0.75],
+        [0, y],
+      ]),
+      rectangle(0, -high, 4.6, 0.7 - high),
+      circle(6, 8.7),
+      circle(4.6, 8.7),
     ],
   },
   hexBolt: {
@@ -159,7 +213,7 @@ export const pictures = {
     ],
   },
   pan: {
-    name: "Pan head screw, cross",
+    name: "Pan head screw, Phillips",
     paths: [
       ...screw(5.2, dome(2.6, 2.4), [dome(2.6, 2.4, line)]),
       ...topView(6.2, 5.6, cross),

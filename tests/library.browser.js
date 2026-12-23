@@ -78,10 +78,11 @@ try {
   await page.click('.picks button:visible:text-is("1 × 2")');
   assert.match(await shown.textContent(), /1 × 2 cells/);
   // Without its lip it leaves the stackable parts.
-  await page.click('.picks label:visible:has-text("Stacking lip")');
+  await page.click('.picks label:visible:has-text("Stackable")');
   await tick("stacking", "Not stackable");
   assert.match(await shown.textContent(), /1 × 2 cells/);
   await shown.click();
+  await page.click("#libraryDone");
 
   // The part opens like any other and can be edited.
   await page.waitForSelector("#next:enabled");
@@ -101,6 +102,7 @@ try {
   assert.equal(await shown.count(), 1);
   assert.match(await shown.textContent(), /7 × 12 cells · For 295 × 522 mm/);
   await shown.click();
+  await page.click("#libraryDone");
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.inputValue("#size0"), "294");
   assert.equal(await page.inputValue("#size1"), "521");
@@ -114,6 +116,9 @@ try {
     await page.click("#addFromLibrary");
     await page.fill("#librarySearch", "CR2032");
     await shown.first().click();
+    // It stays open until the user is done.
+    assert(await page.isVisible("#partLibrary"));
+    await page.click("#libraryDone");
     await page.waitForSelector("#next:enabled");
     // A tray shows in 3D first, and its flat layout is one click away.
     assert(await page.isHidden("#cutBoard"));
@@ -124,12 +129,44 @@ try {
   const name = await page.textContent("#partName");
   assert.match(name, / 2$/);
 
+  // Several parts in one go. The last one opens, and the count starts over.
+  await page.click("#closePart");
+  await page.click("#addFromLibrary");
+  assert(await page.isHidden("#libraryAdded"));
+  await page.fill("#librarySearch", "AA battery holder");
+  const badge = page.locator(".libraryCards li:visible .added").first();
+  await shown.first().click();
+  await shown.first().click();
+  assert.equal(await badge.textContent(), "Added × 2");
+  await shown.nth(1).click();
+  await page
+    .locator("#libraryAdded", { hasText: /^Added .+\. 3 parts so far\.$/ })
+    .waitFor();
+  const last = await shown.nth(1).locator("span").first();
+  const lastName = await last.evaluate((e) => e.firstChild.data);
+  await page.fill("#librarySearch", "Box 5");
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".libraryCards li:not([hidden]) img")
+      .src.startsWith("data:"),
+  );
+  await page.click("#closePartLibrary");
+  await page.waitForSelector("#partLibrary", { state: "hidden" });
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.textContent("#partName"), lastName);
+  assert(await page.isHidden("#cutBoard"));
+  assert(
+    await page.evaluate(() =>
+      document.activeElement.classList.contains("partButton"),
+    ),
+  );
+
   // Everything survives a reload.
   await page.waitForSelector('#saveState:text("Saved")');
   await page.reload();
   await page.click(".openProject");
   const parts = page.locator(".partButton");
-  assert.equal(await parts.count(), 4);
+  assert.equal(await parts.count(), 7);
   await parts.first().click();
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.inputValue("#labelPicture"), "button");

@@ -136,13 +136,23 @@ test("library cards say how much a part holds and takes up", () => {
     "Holds 8 · 2 × 1 cells · 4 U · M3 × 12 mm",
   );
 });
+const inches = (text) =>
+  25.4 *
+  text
+    .split("-")
+    .map((part) => part.split("/").map(Number))
+    .reduce((sum, [top, bottom = 1]) => sum + top / bottom, 0);
 test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
   for (const item of items.filter((i) => i.category.id === "screws")) {
-    // Only screws too long to lie in a 1 × 1 skip that size.
-    const sizes = item.options.cells.join(" ");
-    const length = +(item.design.label.split("x")[1] ?? 0);
-    assert(length > 30 || sizes === "1,1 1,2 2,1", item.name);
-    assert(length < 39 || sizes === "1,2 2,1", item.name);
+    // Only screws too long to lie in a smaller size skip it.
+    const sizes = [...new Set(versionsOf(item).map((p) => String(p.cells)))];
+    const [, metric, inch] =
+      item.detail.match(/× ([\d.]+) mm|× ([\d/-]+) in/) ?? [];
+    const length = +(metric ?? (inch ? inches(inch) : 0));
+    assert(length > 30 || sizes.join(" ") === "1,1 1,2 2,1", item.name);
+    assert(length < 39 || !sizes.includes("1,1"), item.name);
+    assert(length <= 60 || sizes.join() === "2,1", item.name);
+    assert(length < 81 && item.design.scoop, item.name);
     assert(versionsOf(item).includes(item), item.name);
     for (const { cells, design } of versionsOf(item)) {
       assert.deepEqual([design.width, design.depth], cells);
