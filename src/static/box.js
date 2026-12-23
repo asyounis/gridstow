@@ -1,13 +1,28 @@
 import { job } from "./api.js";
 import { filamentPicker } from "./filaments.js";
 import { pictures } from "./engine/labelPictures.js";
+import { gaps, lidOf, lidType, lidTypes } from "./engine/lid.js";
 import { magnetInputs } from "./magnets.js";
 import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { geometry } from "./print.js";
 import { compartment, pitchOf } from "./engine/plan.js";
 
-export async function boxGeometry(box, channel = "box") {
+// How far the editor lifts the lid, so the inside of the box stays visible.
+const lift = 25;
+
+// Layouts show the lid in place. The editor raises it by `lift`.
+const lidNotes = {
+  flat: "Lifts off. Lift it by the groove around the edge.",
+  stack: "Drops into the stacking lip and has a lip of its own on top.",
+  snap: "Clicks onto the left and right sides.",
+  hinged:
+    "Turns on a piece of 1.75 mm filament, pushed in from the side. Cut it to the width of the box.",
+  latch:
+    "Turns on a piece of 1.75 mm filament and clicks shut at the front. Pull the bottom of the tab to open it.",
+};
+export async function boxGeometry(box, channel = "box", raise = 0) {
   // The design preview has no printer constraint. Print setup checks the selected bed.
   const result = await job(
     "plan",
@@ -21,7 +36,20 @@ export async function boxGeometry(box, channel = "box") {
     },
     channel,
   );
-  const geo = geometry(result.meshes[result.pieces[0].key], box, result.holeZ);
+  let geo = geometry(result.meshes.box, box, result.holeZ);
+  if (result.lid) {
+    const { base, rise, flip } = result.lid;
+    const cover = geometry(result.meshes.lid, box);
+    // Undo the turn that puts a flat lid upside down on the print bed.
+    if (flip)
+      cover
+        .rotateX(Math.PI)
+        .translate(0, rise - base, -(box.depth * pitchOf(box) - 0.5));
+    cover.translate(0, box.bodyMM + base + raise, 0);
+    const parts = [geo, cover];
+    geo = mergeGeometries(parts);
+    parts.forEach((part) => part.dispose());
+  }
   return geo.translate(
     -(box.width * pitchOf(box) - 0.5) / 2,
     0,
@@ -31,6 +59,14 @@ export async function boxGeometry(box, channel = "box") {
 
 export const overall = (box) =>
   +(box.bodyMM + (box.stackable ? 3.8 : 0)).toFixed(3);
+
+// Height of the design preview, including a raised lid.
+export const previewHeight = (box) => {
+  const lid = lidOf(box);
+  if (!lid) return overall(box);
+  return box.bodyMM + lid.rise + (lid.type === "stack" ? 3.8 : 0) + lift;
+};
+export const editorGeometry = (box) => boxGeometry(box, "box", lift);
 
 export const compartmentSize = (box) =>
   compartment(box)
@@ -169,6 +205,7 @@ export function boxInputs(box, update, units) {
     stackable: $("stackable"),
     onSync() {
       syncBand();
+      syncLid();
       const set = current.height != null;
       $("followHeight").hidden = !set || box.ownHeight === false;
       $("followsHeight").hidden = !set || box.ownHeight !== false;
@@ -182,6 +219,47 @@ export function boxInputs(box, update, units) {
     update();
     $("box-height").focus();
   };
+  // Remember the choice while the lid is switched off.
+  let lastLid;
+  $("lidType").append(
+    ...Object.entries(lidTypes).map(([key, name]) => new Option(name, key)),
+  );
+  const syncLid = () => {
+    const { lid, stackable } = box;
+    $("lidToggle").checked = !!lid;
+    $("lidOptions").hidden = !lid;
+    if (!lid) return;
+    lastLid = lid;
+    $("lidType").value = lid.type;
+    // Don't replace a partially typed number.
+    if (document.activeElement !== $("lidGap")) $("lidGap").value = lid.gap;
+    $("lidNote").textContent =
+      (lidType(box) === lid.type
+        ? lidNotes[lid.type]
+        : stackable
+          ? "This lid needs a box without a stacking lip. You get a flat lid until you turn the lip off."
+          : "This lid needs a box with a stacking lip. You get a flat lid until you turn the lip on.") +
+      ` Adds ${lidOf(box).rise} mm to the height.`;
+  };
+  function changeLid(lid) {
+    box.lid = lid;
+    syncLid();
+    update();
+  }
+  $("lidToggle").onchange = (e) =>
+    changeLid(
+      e.target.checked
+        ? (lastLid ?? { type: "flat", gap: gaps.standard })
+        : null,
+    );
+  $("lidType").onchange = (e) =>
+    changeLid({ ...box.lid, type: e.target.value });
+  Object.assign($("lidGap"), { min: gaps.min, max: gaps.max });
+  $("lidGap").oninput = () => {
+    if ($("lidGap").validity.valid)
+      changeLid({ ...box.lid, gap: $("lidGap").valueAsNumber });
+  };
+  $("lidGap").onblur = () => ($("lidGap").value = box.lid?.gap ?? "");
   $("scoop").onchange = () => {
     box.scoop = $("scoop").checked;
     update();
@@ -268,6 +346,7 @@ export function boxInputs(box, update, units) {
     $("labelText").value = box.label ?? "";
     $("labelPicture").value = box.picture ?? "";
     syncLabel();
+    lastLid = undefined;
     syncHeight();
   }
   reset();

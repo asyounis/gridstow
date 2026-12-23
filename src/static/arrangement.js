@@ -1,6 +1,7 @@
 // Placement rules for the drawer view, free of any DOM or rendering.
 // Items are stored bottom to top as { part, x, y, turn }. Each one lands on the
 // highest thing already beneath it, so layers and heights never go out of sync.
+import { lidOf } from "./engine/lid.js";
 import { plateLayout } from "./baseplate.js";
 
 const tolerance = 0.1;
@@ -12,12 +13,16 @@ const directions = {
 };
 
 export const plateGrid = ({ design }) => plateLayout(design);
-export function boxSpec({ width, depth, bodyMM, stackable }) {
+export function boxSpec(design) {
+  const { width, depth, bodyMM, stackable } = design;
+  const lid = lidOf(design);
   return {
     width,
     depth,
-    height: bodyMM,
-    lip: stackable,
+    height: +(bodyMM + (lid?.rise ?? 0)).toFixed(3),
+    lip: lid ? lid.type === "stack" : stackable,
+    // A flat lid has nothing to hold the feet of a box.
+    ...(lid && lid.type !== "stack" ? { covered: true } : {}),
     // An open box holds feet only along its rim. A solid block has a flat top.
     hollow: true,
   };
@@ -121,7 +126,9 @@ function land(item, specs, grid, surface) {
     if (bare)
       return (
         quote(bare.spec.name) +
-        " has no stacking lip, so " +
+        (bare.spec.covered
+          ? " has a flat lid, so "
+          : " has no stacking lip, so ") +
         name +
         " can’t lock onto it."
       );

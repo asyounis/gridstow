@@ -19,6 +19,8 @@ export const defaultBox = {
   rows: 1,
   scoop: false,
   magnets: null,
+  // Null, or { type, gap } for a box with a lid.
+  lid: null,
   // Set once a box follows the project settings or gets its own values.
   ownMagnets: undefined,
   ownHeight: undefined,

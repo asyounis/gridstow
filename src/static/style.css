@@ -838,7 +838,9 @@ dialog p {
 }
 #heightUnit,
 #labelPicture,
-#labelText {
+#labelText,
+#lidType,
+#lidGap {
   width: 100%;
   min-width: 0;
   font-size: 13px;
@@ -856,8 +858,28 @@ dialog p {
   font-size: 12px;
   margin-top: 6px;
 }
-#labelOptions {
+#labelOptions,
+#lidOptions {
   margin-top: 12px;
+}
+#lidOptions label {
+  display: block;
+  margin-top: 12px;
+}
+#lidType {
+  margin-top: 6px;
+}
+#lidGap {
+  margin-top: 6px;
+  text-align: left;
+  font-weight: 400;
+}
+#lidGap:invalid {
+  border-color: var(--red);
+}
+#lidNote {
+  margin-top: 8px;
+  line-height: 1.45;
 }
 #labelText {
   margin-top: 6px;

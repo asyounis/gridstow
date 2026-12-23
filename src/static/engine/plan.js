@@ -1,6 +1,7 @@
 import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
 import { magnetHole } from "./magnets.js";
+import { changesBox, latchHeight, lidOf } from "./lid.js";
 
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
@@ -237,8 +238,14 @@ export function boxPlan(data) {
     throw Error(
       "The label shelf would cover the back row. Use fewer rows, a deeper box or no shelf.",
     );
-  return single(data, {
+  const lid = lidOf(c);
+  if (lid?.type === "snap" && stack && c.wall > 2)
+    throw Error("A snap-on lid needs walls up to 2 mm on a box with a lip.");
+  if (lid?.type === "latch" && height < latchHeight)
+    throw Error(`A latch needs a box at least ${latchHeight} mm (3 U) high.`);
+  const plan = single(data, {
     kind: "box",
+    ...(lid && changesBox(lid) ? { lid } : {}),
     pitch,
     nx,
     ny,
@@ -257,4 +264,33 @@ export function boxPlan(data) {
     magnets: magnetHole(c.magnets),
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
+  return lid ? withLid(plan, lid) : plan;
+}
+// The lid prints beside its box, as a second piece of the same footprint.
+function withLid(plan, lid) {
+  const [piece] = plan.pieces,
+    { spec: box } = piece,
+    { w, h } = box;
+  const spec = {
+    kind: "lid",
+    w,
+    h,
+    lid,
+    // Most lids have to clear whatever else reaches the rim.
+    box:
+      lid.seated && lid.type !== "snap"
+        ? null
+        : { ...box, lid: undefined, magnets: null, colors: null },
+    colors: box.colors && { ...box.colors, bandMM: 0 },
+  };
+  return {
+    ...plan,
+    columns: 2,
+    widthMM: 2 * w,
+    lid,
+    pieces: [
+      { ...piece, name: "Box" },
+      { ...piece, name: "Lid", x: w, col: 1, spec },
+    ],
+  };
 }

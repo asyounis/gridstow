@@ -37,14 +37,16 @@ export function fileName(name) {
 // macOS would otherwise overwrite one file with another when unzipping.
 export function nameFiles(models, format) {
   const used = new Set();
-  return models.flatMap(({ name, pieces }) => {
+  return models.flatMap(({ name, pieces, lid }) => {
     const names = (base) =>
       pieces.map(
         (_, i) =>
           base +
-          (pieces.length > 1
-            ? " - plate " + String(i + 1).padStart(2, "0")
-            : "") +
+          (lid
+            ? ["", " - lid"][i]
+            : pieces.length > 1
+              ? " - plate " + String(i + 1).padStart(2, "0")
+              : "") +
           "." +
           format,
       );
@@ -66,7 +68,11 @@ export async function buildModels(parts, format, run, progress, stopped) {
     progress(index);
     try {
       const pieces = await run("pieces", { ...modelRequest(part), format });
-      models.push({ name: part.name, pieces });
+      models.push({
+        name: part.name,
+        pieces,
+        lid: part.type === "Box" && !!part.design.lid,
+      });
     } catch (error) {
       errors.set(part, error.message);
     }
