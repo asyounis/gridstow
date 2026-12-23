@@ -63,7 +63,9 @@ export async function run(op, data) {
     const files = plan.pieces.map(({ spec }) =>
       serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
     );
-    return op === "pieces" ? files : archive(files, fmt);
+    return op === "pieces"
+      ? files
+      : archive(files, fmt, plan.lid && ["box", "lid"]);
   }
   if (op === "estimate") {
     // Most pieces of a split plate are alike. Measure each shape once.

@@ -3,7 +3,13 @@ import { previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
-import { overall, boxGeometry, boxInputs, compartmentSize } from "./box.js";
+import {
+  boxInputs,
+  compartmentSize,
+  editorGeometry,
+  overall,
+  previewHeight,
+} from "./box.js";
 import { defaultBox } from "./defaults.js";
 import { magnetInputs } from "./magnets.js";
 import {
@@ -191,7 +197,7 @@ function resize() {
   const span = Math.hypot(bounds.widthMM, bounds.depthMM);
   const flat = topView || bottomView;
   const horizontal = flat ? bounds.widthMM : span;
-  const height = isBox ? overall(box) : cutHeight;
+  const height = isBox ? previewHeight(box) : cutHeight;
   const vertical = flat ? bounds.depthMM : span * 0.72 + height * 0.8;
   const offset = (height / 2) * Math.sin(controls.getPolarAngle());
   const unit = Math.max(
@@ -276,7 +282,7 @@ function updateBox() {
   $("next").disabled = $("steps").children[1].disabled = true;
   pending = setTimeout(async () => {
     try {
-      const geo = await boxGeometry({ ...box });
+      const geo = await editorGeometry({ ...box });
       if (token !== generation) return geo.dispose();
       model.geometry.dispose();
       model.geometry = geo;
