@@ -54,15 +54,33 @@ try {
     await page.waitForSelector("#next:enabled");
     await page.waitForTimeout(600);
   };
-  // Outline the controls a step talks about and save a 4:3 picture.
+  // Outline the controls a step talks about and save a 4:3 picture. In the
+  // tutorial they also get the numbers of the step's list, in the same order.
   async function shoot(name, clip, ...targets) {
     await page.mouse.move(0, 0);
-    await page.evaluate((targets) => {
-      document.activeElement.blur();
-      for (const target of targets)
-        document.querySelector(target).style.cssText =
-          "outline:3px solid var(--red);outline-offset:3px;border-radius:8px";
-    }, targets);
+    await page.evaluate(
+      ({ targets, clip, numbered }) => {
+        document.activeElement.blur();
+        const size = clip.width / 34;
+        targets.forEach((target, i) => {
+          const control = document.querySelector(target);
+          control.style.cssText =
+            "outline:3px solid var(--red);outline-offset:3px;border-radius:8px";
+          if (!numbered) return;
+          const { left, top, height } = control.getBoundingClientRect();
+          // Beside the control, so that its label stays readable.
+          const x = Math.max(left - size * 0.95, clip.x + 2);
+          const y = top + Math.min(height / 2, size / 3) - size / 2;
+          const mark = document.createElement("b");
+          mark.className = "pictureMark";
+          mark.textContent = i + 1;
+          mark.style.cssText = `position:fixed;z-index:99;left:${x}px;top:${Math.max(y, clip.y + 2)}px;width:${size}px;font:600 ${size * 0.55}px/${size}px var(--mono);text-align:center;color:white;background:var(--red);border-radius:50%`;
+          // A window covers everything outside it.
+          (control.closest("dialog") ?? document.body).append(mark);
+        });
+      },
+      { targets, clip, numbered: name.startsWith(help) },
+    );
     await page.screenshot({
       path: "src/static/" + name + ".jpg",
       type: "jpeg",
@@ -72,6 +90,8 @@ try {
     await page.evaluate((targets) => {
       for (const target of targets)
         document.querySelector(target).style.cssText = "";
+      for (const mark of document.querySelectorAll(".pictureMark"))
+        mark.remove();
     }, targets);
   }
   // The side panel and the tray, scrolled so that one control is near the top.
@@ -86,16 +106,12 @@ try {
     await shoot(name, { x, y, width, height: width * 0.75 }, ...targets);
   }
   // A whole window with some of the page around it.
-  async function popup(name, id) {
+  async function popup(name, id, ...targets) {
     const box = await page.locator(id).boundingBox();
     const height = box.height + 24;
     const width = (height * 4) / 3;
-    await shoot(name, {
-      x: box.x + box.width / 2 - width / 2,
-      y: box.y - 12,
-      width,
-      height,
-    });
+    const x = box.x + box.width / 2 - width / 2;
+    await shoot(name, { x, y: box.y - 12, width, height }, ...targets);
   }
   const small = { width: 1060, height: 722 };
   const tall = { width: 1200, height: 880 };
@@ -189,7 +205,7 @@ try {
   await page.waitForTimeout(800);
   await editor(cutout + "10-preview", "#next", "#next");
 
-  // How to use Grid Stow. The tool tray above becomes one of the parts.
+  // The tutorial. The tool tray above becomes one of the parts.
   async function rename(name) {
     await page.click("#editPartName");
     await page.fill(".nameInput", name);
@@ -205,7 +221,7 @@ try {
     await settled();
   }
   await page.click("#cutView");
-  await editor(help + "5-cutout", "#openGuide", "#openGuide");
+  await editor(help + "cutout", "#openGuide", "#openGuide", "#addPocket");
   await rename("Tool tray");
 
   await page.click("#closePart");
@@ -216,7 +232,7 @@ try {
   await page.fill("#size1", "300");
   await settled();
   await editor(
-    help + "3-baseplate",
+    help + "baseplate",
     "#plateControls h2",
     "#mode",
     "#sizes",
@@ -227,7 +243,7 @@ try {
   await page.waitForSelector("#export:enabled");
   await page.waitForTimeout(800);
   await editor(
-    help + "9-print",
+    help + "print",
     "#printer",
     "label:has(> #printerModel)",
     "#export",
@@ -235,7 +251,7 @@ try {
   await page.click('#steps button:text("Design")');
   await page.check("#plateMagnets-on");
   await settled();
-  await editor(help + "6-magnets", "#plateStyle", "#plateMagnets");
+  await editor(help + "magnets", "#plateStyle", "#plateMagnets");
 
   await box("Bolts", 2, 1, 3);
   await box("Screws", 2, 3, 6);
@@ -247,25 +263,23 @@ try {
   await page.fill("#labelText", "Screws");
   await settled();
   await editor(
-    help + "4-box",
+    help + "box",
     "h2:has(+ #dividerStyle)",
     "#boxCompartments",
-    "label:has(> #scoop)",
+    "#notchSides",
     "label:has(> #stackable)",
     "label:has(> #labelToggle)",
   );
-  await editor(
-    help + "8-view",
-    "#design .title",
-    "#views",
-    "#measure",
-    "#zoom",
-  );
+  await editor(help + "view", "#design .title", "#views", "#measure", "#zoom");
 
   const wide = { x: 0, y: 78, width: 1060, height: 795 };
   await page.setViewportSize({ width: 1060, height: 873 });
   await page.click("#closePart");
-  await shoot(help + "2-parts", wide, ".choices");
+  // Folded settings leave room for the layouts and parts.
+  await page.evaluate(
+    () => (document.getElementById("projectSettings").open = false),
+  );
+  await shoot(help + "parts", wide, ".choices", "#addFromLibrary", "#parts");
 
   await page.click("#newArrangement");
   await page.click("#plateCards button");
@@ -279,7 +293,41 @@ try {
   }
   await page.waitForSelector('#layerName:text("2")');
   await page.waitForTimeout(800);
-  await shoot(help + "7-layout", wide, "#layers");
+  await shoot(
+    help + "layout",
+    wide,
+    "#newArrangement",
+    "#arrangeParts",
+    "#layers",
+  );
+
+  // Only the drawer, without the controls around it.
+  await page.focus("#arrangeView");
+  await page.keyboard.press("Escape");
+  const bare = await page.addStyleTag({
+    content:
+      "#rail, #arrange > aside, #arrangeView > :not(canvas) { display:none !important } #workspace, #arrange { display:block !important } #arrangeView { height:795px }",
+  });
+  await page.waitForTimeout(800);
+  await shoot(help + "drawer", wide);
+  await bare.evaluate((style) => style.remove());
+
+  await page.click("#closeArrangement");
+  await page.click("#addFromLibrary");
+  await page.fill("#librarySearch", "M3");
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".libraryCards li:not([hidden]) img")]
+      .slice(0, 6)
+      .every((img) => img.src.startsWith("data:")),
+  );
+  await popup(
+    help + "library",
+    "#partLibrary",
+    "#librarySearch",
+    "#libraryTree",
+    ".libraryCards li:not([hidden])",
+  );
+  await page.click("#libraryDone");
 
   await page.click("#projects");
   await page.waitForSelector(".projectRow");
@@ -289,7 +337,7 @@ try {
   );
   await page.setViewportSize({ width: 860, height: 645 });
   await shoot(
-    help + "1-projects",
+    help + "projects",
     { x: 0, y: 0, width: 860, height: 645 },
     "#newProject",
     "#importProject",
