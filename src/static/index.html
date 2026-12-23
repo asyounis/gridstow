@@ -27,7 +27,8 @@
       <span id="saveState" role="status"></span>
       <button id="help"><i data-icon="help"></i>How to use</button>
     </header>
-    <div id="home">
+    <p id="announcer" class="srOnly" role="status"></p>
+    <div id="home" role="main">
       <div id="dashboard">
         <p id="startupError" role="alert" hidden>Grid Stow couldn't start. <span></span> <a href="./">Reload Grid Stow</a></p>
         <div class="bar">
@@ -63,7 +64,7 @@
       </div>
     </div>
     <div id="workspace" hidden>
-      <div id="rail">
+      <div id="rail" role="region" aria-label="Project">
         <button id="projectTitle" title="Rename project"></button>
         <small id="locationName"></small>
         <div class="bar">
@@ -86,7 +87,7 @@
           <p></p><button id="retry">Retry save</button><button id="recover">Save local copy</button>
         </div>
       </div>
-      <div id="emptyParts">
+      <div id="emptyParts" role="main">
         <div class="picker">
           <h1>What would you like to make?</h1>
           <div class="choices">
@@ -107,7 +108,7 @@
           </div>
         </div>
       </div>
-      <div id="arrange" hidden>
+      <div id="arrange" role="main" hidden>
         <aside>
           <div class="title">
             <h1>
@@ -129,6 +130,7 @@
             <section>
               <h2>Printed parts <small>Click or drag</small></h2>
               <div id="arrangeParts"></div>
+              <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
               <p id="noParts">Close this arrangement and add a box or cutout to place it here.</p>
             </section>
             <section>
@@ -212,6 +214,7 @@
               </div>
               <label>Name<input id="cutName" maxlength="60" /></label>
               <div class="pair" id="cutNumbers"></div>
+              <div class="pair" id="cutPosition"></div>
               <fieldset id="cutAlign">
                 <legend>Position in tray</legend>
                 <button data-align="left">Left</button>
@@ -279,13 +282,17 @@
                 /></label>
               </div>
               <div class="pair">
+                <label>From left (mm)<input id="cutLabelX" type="number" min="0" max="504" step="any" /></label>
+                <label>From top (mm)<input id="cutLabelY" type="number" min="0" max="504" step="any" /></label>
+              </div>
+              <div class="pair">
                 <button id="placeLabel">Find space</button
                 ><button id="removeLabel">Delete label</button>
               </div>
               <button id="addLabelRow">+ Add a 42 mm row for this label</button>
               <p>
                 Drag the text to move it, the corner to resize or the circular
-                arrow to rotate.
+                arrow to rotate. Or type its center position above.
               </p>
             </div>
           </details>
@@ -548,7 +555,7 @@
       </aside>
       <aside id="setup" hidden>
         <div class="title">
-          <h1>Print setup</h1>
+          <h1 id="setupTitle">Print setup</h1>
           <button id="defaults">Reset</button>
         </div>
         <form id="printer">
@@ -720,7 +727,7 @@
               Photos stay on your device. Grid Stow detects outlines in your browser.
             </p>
           </div>
-          <svg id="layout" hidden></svg>
+          <svg id="layout" role="img" aria-label="Cutout layout" hidden></svg>
           <p id="dragHint" hidden>
             Drag the round handle to rotate · Snaps every 45° · Hold Alt/Option for
             free rotation
@@ -751,7 +758,7 @@
             <i data-icon="fit"></i>
           </button>
         </div>
-        <svg id="dims" width="100%" height="100%"></svg>
+        <svg id="dims" aria-hidden="true" width="100%" height="100%"></svg>
         <div id="hint">
           <i data-icon="mouse"></i>Drag to rotate <em>·</em> Scroll to zoom
           <em>·</em> Right-drag to pan
@@ -759,8 +766,8 @@
       </div>
     </main>
     </div>
-    <dialog>
-      <h2>How to use</h2>
+    <dialog aria-labelledby="helpTitle">
+      <h2 id="helpTitle">How to use</h2>
       <p>
         Create or open a project. Choose one of the three large cards to add a part, or select a saved part to edit it. Use <b>Close part</b> to return to the cards and add another. Edits autosave to the project’s chosen location.
       </p>
@@ -811,14 +818,15 @@
         <button value="cancel">Cancel</button>
       </form>
     </dialog>
-    <dialog id="calibrate">
+    <dialog id="calibrate" aria-labelledby="calibrateTitle">
       <div class="title">
-        <h1>Calibrate photo</h1>
+        <h1 id="calibrateTitle">Calibrate photo</h1>
         <button id="cancelPhoto">Cancel</button>
       </div>
       <p>
-        Drag the dots onto the paper corners. Match the sheet orientation shown
-        in the photo.
+        Drag the dots onto the paper corners, or press Tab to reach a dot and
+        move it with the arrow keys. Hold Shift for bigger steps. Match the sheet
+        orientation shown in the photo.
       </p>
       <div class="pair">
         <select id="paper" aria-label="Paper size">
@@ -836,11 +844,12 @@
           >Height (mm)<input id="paperY" type="number" step="any"
         /></label>
       </div>
-      <svg id="calImage">
-        <image />
+      <svg id="calImage" role="group" aria-label="Photo with the paper outline">
+        <image role="img" aria-label="Your photo" />
         <polygon />
-        <g />
+        <g role="application" aria-label="Paper corners"></g>
       </svg>
+      <p id="cornerStatus" class="srOnly" role="status"></p>
       <p id="photoStatus" role="status"></p>
       <button id="extract">Import objects</button>
     </dialog>

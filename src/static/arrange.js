@@ -1,6 +1,7 @@
 // The drawer view: drag printed parts around a baseplate and stack them.
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { cellText, drawerText, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { baseplate, pitch } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
@@ -47,6 +48,7 @@ function createView(container) {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 6000);
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.domElement.setAttribute("role", "img");
   container.prepend(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.maxPolarAngle = Math.PI / 2;
@@ -99,7 +101,9 @@ function createView(container) {
     );
     return raycaster;
   }
-  return { scene, controls, render, fit, aim };
+  const describe = (text) =>
+    renderer.domElement.setAttribute("aria-label", text);
+  return { scene, controls, render, fit, aim, describe };
 }
 
 export function arranger(changed, addPlate, openPart) {
@@ -300,7 +304,19 @@ export function arranger(changed, addPlate, openPart) {
       (spec.lip ? " · Lip" : "")
     );
   }
+  function pick(p) {
+    selected = p?.item ?? null;
+    if (p) showLayer(p.layer);
+    refresh();
+  }
   function panel() {
+    view.describe(drawerText(grid, placed));
+    $("placedPicker").hidden = !placed.length;
+    $("placedParts").replaceChildren(
+      new Option("None selected", -1),
+      ...placed.map((p, i) => new Option(p.spec.name + " · " + cellText(p), i)),
+    );
+    $("placedParts").value = placed.findIndex((p) => p.item === selected);
     const list = printList(arrangement, parts);
     const counts = new Map(list.map(({ part, count }) => [part.id, count]));
     for (const card of $("arrangeParts").children) {
@@ -317,7 +333,10 @@ export function arranger(changed, addPlate, openPart) {
         current.layer +
         " · Base at " +
         +current.z.toFixed(2) +
-        " mm" +
+        " mm · Column " +
+        (current.x + 1) +
+        ", row " +
+        (current.y + 1) +
         (above ? " · Carrying " + plural(above, "part") : "");
     }
     const issues = placed.filter((p) => p.error || p.slides.length);
@@ -341,9 +360,8 @@ export function arranger(changed, addPlate, openPart) {
           p.error ? "error" : "",
         );
         button.onclick = () => {
-          selected = p.item;
-          showLayer(p.layer);
-          refresh();
+          pick(p);
+          stage.focus();
         };
         return button;
       }),
@@ -467,6 +485,7 @@ export function arranger(changed, addPlate, openPart) {
     commit({ items });
     selected = null;
     refresh();
+    stage.focus({ preventScroll: true });
     say("Removed “" + current.spec.name + "”.");
   }
   function undo() {
@@ -491,7 +510,12 @@ export function arranger(changed, addPlate, openPart) {
       specs,
       grid,
     );
-    if (move.moved[0].x !== p.x || move.moved[0].y !== p.y) attempt(move);
+    if (move.moved[0].x === p.x && move.moved[0].y === p.y)
+      return say("Already at the edge of the baseplate.");
+    if (!attempt(move)) return;
+    const { x, y } = find(selected);
+    const text = $("arrangeStatus").textContent;
+    say(text + " Column " + (x + 1) + ", row " + (y + 1) + ".");
   }
 
   // Preview the landing spot while the pointer moves, then commit on release.
@@ -519,6 +543,7 @@ export function arranger(changed, addPlate, openPart) {
     const { move } = drag;
     drag = null;
     view.controls.enabled = true;
+    stage.focus({ preventScroll: true });
     if (!move || !attempt(move)) draw();
   }
   function cancelDrag() {
@@ -592,8 +617,11 @@ export function arranger(changed, addPlate, openPart) {
     button.append(thumbnail(part), label, element("b"));
     button.classList.toggle("unusable", !!spec.error);
     let dragged = false;
-    button.onclick = () => {
+    button.onclick = (e) => {
       if (!dragged) add(part.id);
+      // After a click, the drawer takes the shortcuts for the new part.
+      // Keyboard users stay in the list. Their click has no pointer count.
+      if (e.detail) stage.focus({ preventScroll: true });
       dragged = false;
     };
     // Touch scrolls the list instead, and a tap adds the part.
@@ -698,7 +726,10 @@ export function arranger(changed, addPlate, openPart) {
           const label = element("span", part.name);
           label.append(element("small", plateSize(part) + " cells"));
           button.append(thumbnail(part), label);
-          button.onclick = () => choosePlate(part.id);
+          button.onclick = () => {
+            choosePlate(part.id);
+            focusOn(stage);
+          };
           return button;
         }),
         create,
@@ -751,6 +782,7 @@ export function arranger(changed, addPlate, openPart) {
         : "",
     );
   }
+  $("placedParts").onchange = (e) => pick(placed[e.target.value]);
   $("turnItem").onclick = turn;
   $("copyItem").onclick = () => add(selected.part, selected.turn);
   $("removeItem").onclick = remove;
@@ -758,6 +790,7 @@ export function arranger(changed, addPlate, openPart) {
   $("arrange3d").onclick = () => fit(false);
   $("arrangeTop").onclick = () => fit(true);
   // Shortcuts work wherever the focus is, except in fields and dialogs.
+  // R needs the drawer focused, because speech input can type stray letters.
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, select") || drag) {
       if (drag && e.key === "Escape") cancelDrag();
@@ -781,6 +814,7 @@ export function arranger(changed, addPlate, openPart) {
       : (actions[e.key] ?? actions[e.key.toLowerCase()]);
     if (!run || (!command && !e.key.startsWith("Page") && !find(selected)))
       return;
+    if (run === turn && !stage.contains(e.target)) return;
     e.preventDefault();
     run();
   });

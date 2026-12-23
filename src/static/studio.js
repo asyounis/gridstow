@@ -1,4 +1,5 @@
 import { projects } from "./projects.js";
+import { previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
@@ -33,6 +34,7 @@ const viewer = $("viewer"),
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000);
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.domElement.setAttribute("role", "img");
 viewer.append(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.maxPolarAngle = Math.PI;
@@ -93,9 +95,29 @@ function select(id, index) {
     b.setAttribute("aria-pressed", i === index),
   );
 }
+function describe() {
+  const { widthMM, depthMM } = printView || plate;
+  const text = previewText({
+    type: printView
+      ? "Print layout"
+      : isCut
+        ? "Cutout"
+        : isBox
+          ? "Box"
+          : "Baseplate",
+    widthMM,
+    depthMM,
+    height: printView ? 0 : isBox ? overall(box) : cutHeight,
+    view: bottomView ? "underside" : topView ? "top" : "3D",
+  });
+  const canvas = renderer.domElement;
+  if (canvas.getAttribute("aria-label") !== text)
+    canvas.setAttribute("aria-label", text);
+}
 function render() {
   if (editor.hidden) return;
   renderer.render(scene, camera);
+  describe();
   if ($("dims").style.display === "none") return;
   const w = viewer.clientWidth,
     h = viewer.clientHeight;
