@@ -12,11 +12,15 @@ import {
   versionWith,
   versionsOf,
 } from "./catalog.js";
+import { cardTools, mine, myItems, openMine, setupMine } from "./mine.js";
 
 const $ = (id) => document.getElementById(id);
 const dialog = $("partLibrary");
 const open = new Set();
+// `list` is what the popup shows: the user's own parts and the ready-made ones.
 let choose,
+  own = [],
+  readyMade,
   finish,
   added = 0,
   list,
@@ -43,7 +47,7 @@ function makeCard(item) {
   const name = element("span", "", item.name);
   const info = element("small", "");
   const badge = element("strong", "added");
-  const card = { li, img, info, badge, part: null, picks: [], added: 0 };
+  const card = { li, img, name, info, badge, part: null, picks: [], added: 0 };
   img.alt = "";
   name.append(info);
   button.type = "button";
@@ -89,6 +93,7 @@ function makeCard(item) {
       card.picks.push(({ choice }) => (tick.checked = choice[id]));
     }
   }
+  if (item.category === mine) li.append(cardTools(item));
   cards.set(item, card);
   return li;
 }
@@ -119,9 +124,13 @@ function showPart(card, part) {
   card.img.dataset.fallback = partIcon(part.type);
   watchThumbnail(card.img, part);
 }
+const myCards = element("ul", "libraryCards");
+const mySection = element("section", "");
+mySection.append(element("h3", "", mine.name), myCards);
 function makeSections() {
-  cards.clear();
-  $("libraryResults").replaceChildren();
+  for (const item of cards.keys())
+    if (item.category !== mine) cards.delete(item);
+  $("libraryResults").replaceChildren(mySection);
   return categories.flatMap((category) =>
     category.groups.map((group) => {
       const section = element("section", "");
@@ -149,6 +158,7 @@ function makeFilter(filter) {
     box.type = "checkbox";
     box.name = id;
     box.value = value;
+    box.checked = chosen[id].has(value);
     box.onchange = () => {
       if (box.checked) chosen[id].add(value);
       else chosen[id].delete(value);
@@ -159,14 +169,58 @@ function makeFilter(filter) {
     return { filter, value, label, box, count };
   });
 }
-function show(next) {
-  if (next === list) return;
-  list = next;
-  sections = makeSections();
+// Make the checkboxes again if a value came or went.
+let shownValues;
+function showFilters() {
+  const values = filters.map((filter) => valuesOf(filter, list));
+  if (JSON.stringify(values) === shownValues) return;
+  shownValues = JSON.stringify(values);
+  filters.forEach(({ id }, i) => {
+    for (const value of chosen[id])
+      if (!values[i].includes(value)) chosen[id].delete(value);
+  });
   for (const old of $("libraryFilters").querySelectorAll("fieldset"))
     old.remove();
   boxes = filters.flatMap(makeFilter);
 }
+function show(next) {
+  if (next === readyMade) return;
+  readyMade = next;
+  list = [...own, ...readyMade];
+  sections = [mySection, ...makeSections()];
+  showFilters();
+}
+// The user's own parts change while the popup is open.
+async function showMine() {
+  own = await myItems();
+  list = [...own, ...readyMade];
+  for (const item of cards.keys())
+    if (item.category === mine && !own.includes(item)) cards.delete(item);
+  const rows = own.map((item) => cards.get(item)?.li ?? makeCard(item));
+  // Moving a card takes the focus away from it, so do it only when needed.
+  if (
+    rows.length !== myCards.children.length ||
+    rows.some((li, i) => li !== myCards.children[i])
+  ) {
+    const focused = document.activeElement;
+    const inside = myCards.contains(focused);
+    myCards.replaceChildren(...rows);
+    if (inside) focused.focus();
+  }
+  // Watch the pictures again, since the shared queue may have been reset.
+  for (const item of own) showPart(cards.get(item), item);
+  showFilters();
+  refresh(true);
+}
+setupMine(showMine, (old, item) => {
+  const card = cards.get(old);
+  cards.delete(old);
+  cards.set(item, card);
+  card.part = item;
+  card.name.firstChild.data = item.name;
+  own = own.map((other) => (other === old ? item : other));
+  list = [...own, ...readyMade];
+});
 $("clearFilters").onclick = () => {
   clearFilters();
   refresh();
@@ -208,6 +262,7 @@ function renderTree(found, searching) {
   const label = document.activeElement.firstChild?.data;
   tree.replaceChildren(
     treeButton("All parts", found.size, {}),
+    treeButton(mine.name, count("category", mine), { category: mine }),
     ...categories.flatMap((category) => {
       const expanded = open.has(category) || searching;
       const total = count("category", category);
@@ -247,7 +302,7 @@ function renderFilters(query) {
   $("clearFilters").hidden = !boxes.some(({ box }) => box.checked);
 }
 
-function refresh() {
+function refresh(stay) {
   const query = $("librarySearch").value;
   const found = search(list, query, chosen);
   renderTree(found, !!query.trim());
@@ -264,12 +319,20 @@ function refresh() {
   }
   for (const section of sections)
     section.hidden = !section.querySelector("li:not([hidden])");
+  const inMine = place.category === mine;
+  $("myLibrary").hidden = !inMine;
+  $("exportLibrary").disabled = !own.length;
+  if (!stay) $("libraryResults").scrollTop = 0;
+  if (inMine && !own.length) {
+    $("libraryCount").textContent =
+      "No parts yet. Open a part in a project and choose Save to my library.";
+    return;
+  }
   $("libraryCount").textContent = shown
     ? shown + (shown === 1 ? " part" : " parts")
     : (query.trim() ? "No parts match “" + query.trim() + "”" : "No parts") +
       ($("clearFilters").hidden ? "" : " with these filters") +
       ". Try another word, or make your own from a box or cutout.";
-  $("libraryResults").scrollTop = 0;
 }
 
 $("librarySearch").oninput = () => {
@@ -300,4 +363,8 @@ export function openLibrary(choice, done) {
   refresh();
   dialog.showModal();
   $("librarySearch").focus();
+  // The popup opens at once. The user's own parts come from storage.
+  showMine()
+    .then(openMine)
+    .catch((error) => ($("myLibraryStatus").textContent = error.message));
 }
