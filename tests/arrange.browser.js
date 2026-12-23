@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { assumptions } from "../src/static/estimate.js";
 
 const config = {
   build: { outDir: "../../output/browser/arrange" },
@@ -50,6 +51,8 @@ try {
     return { path, project: JSON.parse(await readFile(path, "utf8")) };
   }
 
+  // Creating a project works once the project list has loaded.
+  await page.waitForSelector("#emptyProjects");
   await click("#newProject");
   await page.fill("#projectName", "Kitchen");
   await click("#saveProject");
@@ -113,7 +116,7 @@ try {
     (await page.textContent("#layoutFilamentAmount")).slice(6),
   );
   assert(Math.abs(sum - total) <= 3, `${sum} g is far from ${total} g`);
-  assert.match(await page.textContent("#layoutFilamentNote"), /^Estimate/);
+  assert.equal(await page.textContent("#layoutFilamentNote"), assumptions);
   assert.equal(await page.textContent("#printTotal"), "4 total");
   await shot("stacked");
   await click("#layerDown");

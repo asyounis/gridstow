@@ -3,6 +3,7 @@ import { preview } from "vite";
 import { readdirSync, readFileSync, mkdirSync } from "node:fs";
 import { unzipSync } from "fflate";
 import assert from "node:assert/strict";
+import { assumptions } from "../src/static/estimate.js";
 import refs from "./fixtures/reference.json" with { type: "json" };
 const server = await preview({
   base: "/grid/",
@@ -110,6 +111,7 @@ try {
         return parseInt((await page.textContent("#filamentAmount")).slice(6));
       };
       const whole = await filament();
+      assert.equal(await page.textContent("#filamentNote"), assumptions);
       await page.selectOption("#maxX", "1");
       await page.waitForSelector(
         '#inspect:not([hidden]) option:text("Plate 2")',
