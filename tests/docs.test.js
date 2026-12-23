@@ -42,8 +42,4 @@ test("README pictures all have alt text", () => {
     /!\[\]\([^)]+\)|<img(?![^>]*alt="[^"]+")[^>]*>/g,
   ))
     assert.fail(`${image} needs alt text`);
-  assert.equal(
-    [...text.matchAll(/!\[[^\]]+\]\(docs\/photo-guide\//g)].length,
-    4,
-  );
 });

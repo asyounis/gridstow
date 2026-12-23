@@ -123,7 +123,7 @@ export const pictures = {
   button: {
     name: "Button head screw",
     paths: [
-      ...screw(5.2, dome(2.6, 2.1), [dome(2.6, 2.1, line)]),
+      ...screw(5.2, dome(2.6, 2.3), [dome(2.6, 2.3, line)]),
       ...topView(6.2, 5.6, allen),
     ],
   },

@@ -198,7 +198,7 @@ function shelfLabel(text, picture, w) {
   if (!picture) return lettering(text, { available: w - 10 });
   const gap = text ? 1.5 : 0,
     wide = pictureWidth(picture);
-  const drawing = keep(new CrossSection(pictures[picture].paths, "EvenOdd"));
+  const drawing = keep(CrossSection.evenOdd(pictures[picture].paths));
   if (!text) return move(drawing, -wide / 2, 0);
   const letters = lettering(text, { available: w - 6 - wide - gap });
   const { min, max } = letters.bounds();

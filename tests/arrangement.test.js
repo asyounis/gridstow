@@ -89,10 +89,7 @@ test("half of a lip leaves one side loose until a neighbor fills it", () => {
   const two = run(at("square", 0, 0), at("wide", 0, 0), at("wide", 0, 1));
   assert.deepEqual([two[1].slides, two[2].slides], [[], []]);
 });
-test("a taller neighbor on the plate also stops sliding", () => {
-  const placed = run(at("trio", 0, 0), at("tall", 3, 0), at("wide", 1, 0));
-  assert.deepEqual(placed[2].slides, ["left"]);
-  // Two loose bins next to each other don't hold each other.
+test("two loose bins next to each other don't hold each other", () => {
   const middle = run(at("big", 0, 0), at("trio", 0, 1), at("trio", 0, 0));
   assert.deepEqual(middle[1].slides, ["front"]);
 });
@@ -275,4 +272,32 @@ test("a layout's picture is redrawn only when it would look different", () => {
   layout.plate = null;
   assert.notEqual(layoutSubject(layout, parts), moved);
   assert.notEqual(layoutSubject(structuredClone(layout), parts), moved);
+});
+test("only an unbroken row of bins up to the lip stops sliding", () => {
+  const local = new Map(specs).set("long", box("Long", 5, 1, 3));
+  const slides = (...row) =>
+    settle(
+      [
+        at("long", 0, 0),
+        at("wide", 0, 0),
+        ...row.map((x) => at("small", x, 0)),
+      ],
+      local,
+      grid,
+    )[1].slides;
+  assert.deepEqual(slides(2, 3, 4), []);
+  assert.deepEqual(slides(4), ["right"]);
+  assert.deepEqual(slides(3, 4), ["right"]);
+});
+test("automatic placement falls back to a spot that can slide", () => {
+  const { item } = findSpot([at("square", 0, 0)], "wide", 2, specs, grid);
+  assert.deepEqual([item.x, item.y], [0, 0]);
+  assert.deepEqual(run(at("square", 0, 0), item)[1].slides, ["front"]);
+});
+test("a design with an error cannot be placed", () => {
+  const design = { lip: false, insert: false, labels: [] };
+  const layout = { cols: 1, rows: 1, height: 21, error: "Too close" };
+  const local = new Map([["tray", { ...cutSpec(design, layout), name: "T" }]]);
+  const [tray] = settle([at("tray", 0, 0)], local, grid);
+  assert.match(tray.error, /problem to fix in its design/);
 });

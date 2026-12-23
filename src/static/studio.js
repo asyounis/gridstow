@@ -3,12 +3,7 @@ import { previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
-import {
-  overall,
-  boxGeometry,
-  boxInputs,
-  compartmentSize,
-} from "./box.js";
+import { overall, boxGeometry, boxInputs, compartmentSize } from "./box.js";
 import { defaultBox } from "./defaults.js";
 import { magnetInputs } from "./magnets.js";
 import { setupPrint } from "./print.js";
@@ -27,6 +22,14 @@ const paths = {
   top: "M3 3h18v18H3ZM3 12h18M12 3v18",
   ruler: "M2 16 16 2l6 6-14 14ZM6 12l3 3m1-7 2 2m2-6 3 3",
   fit: "M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5",
+  image:
+    "M3 4h18v16H3ZM3 17l5-5 4 4 3-3 6 6M17.5 8.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
+  rectangle: "M2 6h20v12H2Z",
+  circle: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0",
+  hexagon: "M12 2l8.7 5v10L12 22l-8.7-5V7Z",
+  slot: "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7Z",
+  holes:
+    "M6.5 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M14.5 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22.5 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M6.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M14.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M22.5 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
   mouse: "M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v4",
 };
 document
@@ -35,8 +38,8 @@ document
     (i) =>
       (i.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i.dataset.icon]}"/></svg>`),
   );
-$("help").onclick = () => document.querySelector("dialog").showModal();
-pictureGuide();
+pictureGuide($("helpGuide"), $("help"));
+pictureGuide($("cutGuide"), $("openGuide"));
 
 const viewer = $("viewer"),
   scene = new T.Scene();

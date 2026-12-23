@@ -252,3 +252,36 @@ test("save files load, and unusable files say what is wrong", () => {
     /damaged/,
   );
 });
+test("designs at the size limits can be reopened", () => {
+  const part = cutout();
+  part.name = "x".repeat(80);
+  part.design.items = Array(64).fill(part.design.items[0]);
+  part.design.labels = Array(32).fill(part.design.labels[1]);
+  assert.deepEqual(readProject(part, colors), part);
+  const large = plate();
+  large.design.dimensions = [42, 504];
+  assert.deepEqual(readProject(large, colors), large);
+  const item = { part: "a", x: 11, y: 11, turn: 3 };
+  const file = {
+    version: 2,
+    name: "x".repeat(80),
+    parts: [{ ...plate(), id: "a" }],
+    arrangements: [
+      { name: "x".repeat(80), plate: "a", items: Array(500).fill(item) },
+    ],
+  };
+  assert.deepEqual(readCollection(file, colors), file);
+  file.arrangements[0].items.push(item);
+  assert.throws(() => readCollection(file, colors), invalid);
+});
+test("damaged part ids are refused", () => {
+  for (const id of ["", 5, {}, "x".repeat(65)])
+    assert.throws(
+      () =>
+        readCollection(
+          { version: 2, name: "Drawer", parts: [{ ...plate(), id }] },
+          colors,
+        ),
+      invalid,
+    );
+});

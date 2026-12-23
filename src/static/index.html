@@ -209,13 +209,13 @@
             />
             <input type="file" id="stlFile" hidden accept=".stl,model/stl" />
             <div class="pair" id="addPocket">
-              <button id="upload">Upload image</button
-              ><button data-stl-upload>Upload STL</button
-              ><button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button
-              ><button data-shape="hexagon">Add hexagon</button
-              ><button data-shape="slot">Add slot</button
-              ><button data-hole-grid>Add hole grid</button>
+              <button id="upload"><i data-icon="image"></i>Upload image</button
+              ><button data-stl-upload><i data-icon="cube"></i>Upload STL</button
+              ><button data-shape="rectangle"><i data-icon="rectangle"></i>Add rectangle</button
+              ><button data-shape="circle"><i data-icon="circle"></i>Add circle</button
+              ><button data-shape="hexagon"><i data-icon="hexagon"></i>Add hexagon</button
+              ><button data-shape="slot"><i data-icon="slot"></i>Add slot</button
+              ><button data-hole-grid><i data-icon="holes"></i>Add hole grid</button>
             </div>
             <fieldset id="cutArrange" hidden>
               <legend>Arrange</legend>
@@ -753,16 +753,16 @@
               Place separate objects on blank paper against a dark surface.
               Leave all four corners visible.
             </p>
-            <button id="startCut">Upload image</button>
+            <button id="startCut"><i data-icon="image"></i>Upload image</button>
             <p>Have a 3D model? Upload it for a pocket shaped to the part.</p>
-            <button data-stl-upload>Upload STL</button>
+            <button data-stl-upload><i data-icon="cube"></i>Upload STL</button>
             <p>Hard to photograph? Measure it and add a pocket by hand.</p>
             <div class="pair">
-              <button data-shape="rectangle">Add rectangle</button
-              ><button data-shape="circle">Add circle</button
-              ><button data-shape="hexagon">Add hexagon</button
-              ><button data-shape="slot">Add slot</button
-              ><button data-hole-grid>Add hole grid</button>
+              <button data-shape="rectangle"><i data-icon="rectangle"></i>Add rectangle</button
+              ><button data-shape="circle"><i data-icon="circle"></i>Add circle</button
+              ><button data-shape="hexagon"><i data-icon="hexagon"></i>Add hexagon</button
+              ><button data-shape="slot"><i data-icon="slot"></i>Add slot</button
+              ><button data-hole-grid><i data-icon="holes"></i>Add hole grid</button>
             </div>
             <p class="photoPrivacy">
               Photos and STL files stay on your device. Grid Stow detects outlines in your browser.
@@ -807,65 +807,90 @@
       </div>
     </main>
     </div>
-    <dialog aria-labelledby="helpTitle">
-      <h2 id="helpTitle">How to use</h2>
-      <p>
-        Create or open a project. Choose one of the three large cards to add a part, or select a saved part to edit it. Use <b>Close part</b> to return to the cards and add another. Edits autosave to the project’s chosen location.
-      </p>
-      <p>
-        <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter
-        the size of your drawer (42–504 mm per side). Align the grid to put
-        extra space along one edge or center it to split the space evenly.
-        In Top view, the front is at the bottom. Ultralight uses less material
-        than Lightweight and has a shallower rim. Color affects only the preview.
-      </p>
-      <p>
-        <b>Magnets</b> · Turn on Magnet holes in any baseplate, box or solid
-        cutout block. 6 × 2 mm is the Gridfinity standard. Choose Other to enter
-        your own magnet size and clearance. Use the same setting on the baseplate
-        and the parts that sit on it.
-      </p>
-      <p>
-        <b>Box</b> · Set the width and length in cells. Each height unit
-        (U) is 7 mm. A stacking lip adds 3.8 mm. Switch to millimeters to
-        set the total height including the lip. Add a back shelf for a
-        sticker, engraved text or raised text.
-      </p>
-      <p>
-        <b>Cutout</b> · Photograph your tools spaced apart on blank paper.
-        Set the paper size and check all four corners. Choose Auto arrange
-        to fit the tools together. For parts that are hard to photograph, add
-        a rectangle, circle, hexagon or slot and enter its size. Use a hole
-        grid for bits, sockets or batteries. Upload an STL file for a pocket
-        whose floor follows the part. Select a tool to adjust depth, clearance
-        and rotation. Finger offsets start at the tool’s center and follow
-        it as it rotates. Use a straight-sided box without a shelf for an insert.
-      </p>
-      <p>
-        <b>Layout</b> · Choose a baseplate, then click or drag parts
-        onto it. Drop a part on a bin with a stacking lip to stack it. The layer
-        slider looks inside the stack. Red parts don’t fit. The fit check also
-        lists parts that can slide.
-      </p>
-      <p>
-        <b>3D preview</b> · Drag to rotate, right-drag to pan and scroll to
-        zoom. On a touchscreen, pan or pinch with two fingers. Use Fit to
-        view to recenter the part and the ruler to toggle measurements.
-      </p>
-      <p>
-        <b>Print setup</b> · Baseplates split between cells. Each piece gets
-        a separate file, numbered left to right from the back. Printer profiles
-        are experimental. Check each piece and any keep-out areas in your slicer.
-      </p>
-      <form method="dialog"><button>Got it</button></form>
+    <dialog id="helpGuide" class="guide" aria-labelledby="helpTitle">
+      <div class="title">
+        <h1 id="helpTitle">How to use Grid Stow</h1>
+        <button class="closeGuide" aria-label="Close guide">×</button>
+      </div>
+      <ol class="guideList"></ol>
+      <div class="guideSteps" aria-live="polite">
+        <figure>
+          <img src="help/1-projects.jpg" width="1200" height="900" loading="lazy" alt="Projects page with New project and Open file outlined" />
+          <figcaption>
+            <h2>Start a project</h2>
+            <p>Choose <b>New project</b> and give it a name. Changes save by themselves, in this browser or in Google Drive if you connect it. For a backup, use <b>Save to file</b>. <b>Open file</b> loads it again.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/2-parts.jpg" width="1200" height="900" loading="lazy" alt="Project sidebar with a list of parts, next to the Baseplate, Box and Cutout cards" />
+          <figcaption>
+            <h2>Add parts</h2>
+            <p>Choose <b>Baseplate</b>, <b>Box</b> or <b>Cutout</b> to add a part. Select a part in the sidebar to edit it. To add another, choose <b>Close part</b> and the three cards come back.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/3-baseplate.jpg" width="1200" height="900" loading="lazy" alt="Baseplate size, alignment and plate style outlined" />
+          <figcaption>
+            <h2>Fit a baseplate</h2>
+            <p>Count 42 mm cells, or choose <b>Dimensions</b> and type the size of your drawer, up to 504 mm per side. Any extra space goes around the grid where you want it. <b>Ultralight</b> uses the least filament but has a lower rim.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/4-box.jpg" width="1200" height="900" loading="lazy" alt="Box compartments, scooped front, stacking lip and label shelf outlined, with a two-compartment box" />
+          <figcaption>
+            <h2>Make a box</h2>
+            <p>Set the width and length in cells. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/5-cutout.jpg" width="1200" height="900" loading="lazy" alt="Tool outlines in a tray, with the How to make a cutout button outlined" />
+          <figcaption>
+            <h2>Trace your tools</h2>
+            <p>A cutout is a tray with pockets shaped like your tools. Make them from a photo or an STL file, or type a size. <b>How to make a cutout</b> at the top of the panel has pictures for every step.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/6-magnets.jpg" width="1200" height="900" loading="lazy" alt="Magnet holes turned on for a baseplate, with four holes in every cell" />
+          <figcaption>
+            <h2>Add magnets</h2>
+            <p>Turn on magnet holes for a baseplate, box or solid cutout block. The standard size is 6 × 2 mm. Use the same setting on the baseplate and on the parts that sit on it.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/7-layout.jpg" width="1200" height="900" loading="lazy" alt="Boxes and a tool tray arranged and stacked on a baseplate, with the layer slider outlined" />
+          <figcaption>
+            <h2>Try a layout</h2>
+            <p>Choose <b>+ New layout</b> and pick a baseplate. Click parts or drag them into place. Drop one on a part with a stacking lip to stack it. The layer slider looks inside a stack, and parts that don’t fit turn red.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/8-view.jpg" width="1200" height="900" loading="lazy" alt="Box in the 3D preview with the view, ruler and zoom buttons outlined" />
+          <figcaption>
+            <h2>Look around in 3D</h2>
+            <p>Drag to rotate, scroll to zoom and right-drag to pan. On a touchscreen, use two fingers to zoom and pan. The ruler shows or hides the measurements. The button under + and − centers the part again.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/9-print.jpg" width="1200" height="900" loading="lazy" alt="Print setup with the printer and the download button outlined, and a baseplate split into two pieces" />
+          <figcaption>
+            <h2>Print your parts</h2>
+            <p>In <b>Print setup</b>, pick your printer and choose <b>Generate and download</b>. Large baseplates split into pieces that fit the bed. <b>Download models</b> in the sidebar gets several parts at once. Check each file in your slicer.</p>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="bar">
+        <span class="guideCount"></span>
+        <button class="guideBack">Back</button>
+        <button class="guideNext primary" autofocus>Next</button>
+      </div>
     </dialog>
-    <dialog id="cutGuide" aria-labelledby="guideTitle">
+    <dialog id="cutGuide" class="guide" aria-labelledby="guideTitle">
       <div class="title">
         <h1 id="guideTitle">How to make a cutout</h1>
-        <button id="closeGuide" aria-label="Close guide">×</button>
+        <button class="closeGuide" aria-label="Close guide">×</button>
       </div>
-      <ol id="guideList"></ol>
-      <div id="guideSteps" aria-live="polite">
+      <ol class="guideList"></ol>
+      <div class="guideSteps" aria-live="polite">
         <figure>
           <img src="guide/1-photo.jpg" width="1200" height="900" loading="lazy" alt="A screwdriver, wrench, hex key, socket and pocket knife spaced apart on a sheet of white paper" />
           <figcaption>
@@ -938,9 +963,9 @@
         </figure>
       </div>
       <div class="bar">
-        <span id="guideCount"></span>
-        <button id="guideBack">Back</button>
-        <button id="guideNext" class="primary" autofocus>Next</button>
+        <span class="guideCount"></span>
+        <button class="guideBack">Back</button>
+        <button class="guideNext primary" autofocus>Next</button>
       </div>
     </dialog>
     <dialog id="formatPicker" aria-labelledby="formatTitle">

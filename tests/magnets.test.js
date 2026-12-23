@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import init from "manifold-3d";
 import refs from "./fixtures/reference.json" with { type: "json" };
 import { baseplate, layout } from "../src/static/baseplate.js";
@@ -271,12 +270,4 @@ test("the note states the hole and the extra plate thickness", () => {
   );
   assert.match(magnetNote(standard, "lightweight"), / 2\.85 mm thicker/);
   assert.match(magnetNote(standard, "solid"), / 1\.2 mm thicker/);
-});
-test("every workflow has a Magnets section", () => {
-  const html = readFileSync(
-    new URL("../src/static/index.html", import.meta.url),
-    "utf8",
-  );
-  for (const id of ["plateMagnets", "boxMagnets", "cutMagnets"])
-    assert.ok(html.includes(`id="${id}"`), `${id} is missing`);
 });

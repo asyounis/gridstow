@@ -43,7 +43,7 @@ for (const [key, { name, paths }] of Object.entries(pictures))
     assert(Math.max(...ys) <= 3.25 && Math.min(...ys) >= -3.25);
     assert(Math.abs(Math.max(...ys) + Math.min(...ys)) < 0.1, "centered");
 
-    const drawing = new CrossSection(paths, "EvenOdd");
+    const drawing = CrossSection.evenOdd(paths);
     const area = drawing.area();
     assert(area > 5);
     // Lines and gaps under 0.45 mm vanish in these two passes. Only slivers at
@@ -58,5 +58,9 @@ for (const [key, { name, paths }] of Object.entries(pictures))
     // Engraving the picture removes material that the text alone leaves.
     const engraved = total(volumes({ ...box, labelMode: "engrave" }));
     assert(plain - engraved > 1);
+    // On its own, the engraving is exactly the drawing, 0.6 mm deep.
+    const alone = total(volumes({ ...box, label: "", labelMode: "engrave" }));
+    const blank = total(volumes({ label: "", labelMode: "engrave" }));
+    assert(Math.abs(blank - alone - 0.6 * area) < 0.05, "whole drawing");
     assert(volumes({ ...box, labelMode: "raised" }).every((v) => v > 0));
   });

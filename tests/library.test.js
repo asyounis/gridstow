@@ -69,3 +69,75 @@ for (const item of items.filter((i) => !only || i.category.id === only))
       body.delete();
     }
   });
+
+test("library: ids, names and files stay unique", () => {
+  const names = items.map((item) => item.name.toLowerCase());
+  assert.equal(new Set(names).size, names.length);
+  const groups = categories.flatMap(({ id, groups }) =>
+    groups.map((group) => id + "/" + group.id),
+  );
+  assert.equal(new Set(groups).size, groups.length);
+});
+test("library search finds words in any order and ignores inch marks", () => {
+  const names = (query) => search(query).map((item) => item.name);
+  assert.equal(search("").length, items.length);
+  assert.deepEqual(names("m3x12 socket"), ["M3x12 socket head screws"]);
+  assert.deepEqual(names("SOCKET  M3×12"), ["M3x12 socket head screws"]);
+  const quarter = names('1/4" bit');
+  assert(quarter.length);
+  assert.deepEqual(names("1/4 inch bit"), quarter);
+  assert.deepEqual(names("bit 1/4-in"), quarter);
+  // Category names count too, and AA does not have to be typed in full.
+  assert(names("batteries lithium").includes("18650 battery holder"));
+  assert(names("P1S").every((name) => name.startsWith("X1/P1")));
+  assert.deepEqual(names("teapot"), []);
+});
+test("library cards say how much a part holds and takes up", () => {
+  const part = { cells: [1, 1], detail: "M3 × 12 mm" };
+  assert.equal(summary(part), "1 × 1 cell · M3 × 12 mm");
+  assert.equal(
+    summary({ ...part, holds: 8, cells: [2, 1] }),
+    "Holds 8 · 2 × 1 cells · M3 × 12 mm",
+  );
+});
+test("a part added twice gets a new name", () => {
+  const parts = [{ name: "D battery holder" }, { name: "Box 1" }];
+  assert.equal(freeName("C battery holder", parts), "C battery holder");
+  assert.equal(freeName("D battery holder", parts), "D battery holder 2");
+  parts.push({ name: "D battery holder 2" });
+  assert.equal(freeName("D battery holder", parts), "D battery holder 3");
+});
+test("hole grids fill their cells and keep the wall asked for", () => {
+  const cell = { name: "Pin", shape: "circle", units: 3, cells: [1, 1] };
+  const { holds, design } = grid({ ...cell, width: 9.5, gap: 0.25, wall: 2 });
+  // 3 holes of 10 mm with 2.875 mm around them, across 41.5 mm.
+  assert.equal(holds, 9);
+  assert.equal(design.items[0].grid.wall, 2.87);
+  assert.throws(() => grid({ ...cell, width: 50 }), /needs more cells/);
+});
+test("boards add rows as needed and reject pockets that are too wide", () => {
+  const pocket = (width) => ({
+    name: "Pin",
+    shape: "circle",
+    width,
+    label: "A",
+  });
+  const pins = (n) =>
+    board({ pockets: Array(n).fill(pocket(18)), columns: 1, units: 3 });
+  assert.deepEqual(pins(1).cells, [1, 1]);
+  assert.deepEqual(pins(4).cells, [1, 3]);
+  assert.throws(
+    () => board({ pockets: [pocket(40)], columns: 1, units: 3 }),
+    /needs more columns/,
+  );
+});
+test("a box picture needs lettering to be on and has to exist", () => {
+  const { design } = box({ cells: [1, 1], units: 4, label: "M3" });
+  const plan = (change) =>
+    boxPlan({ ...bed, box: { ...design, ...change } }).pieces[0].spec.picture;
+  assert.equal(plan({ picture: "nut" }), "nut");
+  assert.equal(plan({ picture: "nut", labelMode: "blank" }), null);
+  assert.equal(plan({ picture: "nut", label: null }), null);
+  assert.equal(plan({}), null);
+  assert.throws(() => plan({ picture: "toString" }), /Choose a picture/);
+});
