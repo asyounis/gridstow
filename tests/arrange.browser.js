@@ -51,6 +51,8 @@ try {
     return { path, project: JSON.parse(await readFile(path, "utf8")) };
   }
 
+  // Creating a project works once the project list has loaded.
+  await page.waitForSelector("#emptyProjects");
   await click("#newProject");
   await page.fill("#projectName", "Kitchen");
   await click("#saveProject");
