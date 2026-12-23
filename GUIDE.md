@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Share links](#share-links) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Share links](#share-links) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Fit test prints](#fit-test-prints) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -109,6 +109,16 @@ Choose **Project settings** in the project sidebar to set magnets, height and gr
 When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer, up to 12 cells per side. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
 
 Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
+
+## Fit test prints
+
+Choose **Print a fit test** in the project sidebar to check your printer and filament before a big print. It makes up to three small pieces that print together. Switch off the ones you don't need. Print them with the same filament and slicer settings as the final part.
+
+- **Magnet holes** has up to seven widths for your magnet size, numbered 0.1 to 0.7. The number is how much wider the hole is than the magnet. Holes on top match a baseplate and holes underneath match the feet of a box. Push a magnet into both. Then choose **Other** as the magnet size in [Project settings](#project-settings) and enter the best number as **Extra width**.
+- **Pockets** has five pockets, 5 mm deep and numbered 0.1 to 0.5, for a screwdriver bit, a battery, or a round or hexagonal object of 4 to 20 mm. The number is the clearance on each side. Enter the best one as **Clearance** for objects in a cutout.
+- **Label** shows your text and picture raised and engraved, at the size they get on a box one cell wide. It prints in one color.
+
+To check the outlines of a whole tray, use the [flat test sheet](#fit-test) in the cutout's print setup. Dovetails have their own fit test under [Print setup](#print-setup).
 
 ## Layouts
 

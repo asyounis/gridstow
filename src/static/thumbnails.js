@@ -15,7 +15,6 @@ function geometry(part) {
 // One small offscreen renderer for the entire list, independent of the editor camera.
 function createRenderer() {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
-  renderer.setSize(156, 138);
   const scene = new T.Scene();
   const light = new T.DirectionalLight(0xffffff, 2.1);
   light.position.set(-3, 7, 4);
@@ -28,14 +27,15 @@ function createRenderer() {
     vertexColors: true,
     roughness: 0.64,
   });
-  return (geo, part) => {
+  return (geo, part, width = 156, height = 138) => {
+    renderer.setSize(width, height);
     geo.center();
     const bounds = geo.boundingBox
       .clone()
       .applyMatrix4(camera.matrixWorldInverse);
     const size = bounds.getSize(new T.Vector3());
-    const h = Math.max((size.x * 138) / 156, size.y) * 0.54;
-    const w = (h * 156) / 138;
+    const h = Math.max((size.x * height) / width, size.y) * 0.54;
+    const w = (h * width) / height;
     Object.assign(camera, { left: -w, right: w, top: h, bottom: -h });
     camera.updateProjectionMatrix();
     material.color.set(part.design.color ?? 0xffffff);
@@ -52,13 +52,19 @@ function createRenderer() {
   };
 }
 
+let draw;
+// A picture of any shape at the given size in pixels.
+export function picture(geo, color, width, height) {
+  draw ??= createRenderer();
+  return draw(geo, { design: { color } }, width, height);
+}
+
 // Part snapshots are replaced on edit. Cache only the current snapshots and
 // render visible rows serially so long lists don't flood the geometry worker.
 const cache = new WeakMap(),
   parts = new WeakMap(),
   queue = new Map();
-let draw,
-  running = false;
+let running = false;
 async function processQueue() {
   if (running) return;
   running = true;

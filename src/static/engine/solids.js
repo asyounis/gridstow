@@ -466,3 +466,85 @@ export function fitPair([a, b]) {
     extract(union([plate(a), move(plate(b), a.w + 7, 0, 0)])),
   ]);
 }
+
+// Small separate pieces for checking magnets, pockets and labels, laid out
+// from front to back so they print together.
+const testGap = 4,
+  testEdge = 2,
+  testText = 4;
+const block = (w, h, z) =>
+  extrude(
+    section([ring(w, h, 2, 0, w / 2, h / 2).map(([x, y]) => [x, y])]),
+    z,
+  );
+const engraved = (text, x, y, z) =>
+  move(extrude(lettering(text, { size: testText }), 1), x, y, z - 0.6);
+// Holes open upward like a baseplate's in the back row, and downward like a
+// foot's in the front row. The number between them is on both faces.
+function magnetTest({ depth, holes }) {
+  const widestHole = Math.max(...holes.map(([, across]) => across));
+  const pitch = Math.max(10, widestHole + testEdge),
+    w = holes.length * pitch + testEdge,
+    h = 2 * widestHole + testText + 4 * testEdge,
+    top = depth + 0.8;
+  const front = testEdge + widestHole / 2;
+  const cuts = holes.flatMap(([side, across], i) => {
+    const x = testEdge / 2 + (i + 0.5) * pitch;
+    const magnet = keep(
+      M.cylinder(depth + 1, across / 2, across / 2, 48, false),
+    );
+    const below = keep(
+      lettering(side.toFixed(1), { size: testText }).mirror([1, 0]),
+    );
+    return [
+      move(magnet, x, front, -1),
+      move(magnet, x, h - front, top - depth),
+      engraved(side.toFixed(1), x, h / 2, top),
+      move(extrude(below, 1), x, h / 2, -0.4),
+    ];
+  });
+  return { h, solid: subtract(block(w, h, top), cuts) };
+}
+function pocketTest({ points, steps }) {
+  const shape = section([points]);
+  const shapes = steps.map((gap) => keep(shape.offset(gap, "Round")));
+  const { min, max } = shapes.at(-1).bounds();
+  const deep = max[1] - min[1],
+    pitch = Math.max(10, max[0] - min[0] + testEdge),
+    w = steps.length * pitch + testEdge,
+    h = deep + testText + 3 * testEdge;
+  const cuts = shapes.flatMap((outline, i) => {
+    const x = testEdge / 2 + (i + 0.5) * pitch;
+    return [
+      move(extrude(outline, 6), x, h - testEdge - deep / 2, 1),
+      engraved(steps[i].toFixed(1), x, testEdge + testText / 2, 6),
+    ];
+  });
+  return { h, solid: subtract(block(w, h, 6), cuts) };
+}
+// Both label styles at the size they get on a one-cell box.
+function labelTest({ text, picture, w }) {
+  const h = 26,
+    top = 1.6,
+    glyphs = shelfLabel(text, picture, w);
+  const raised = move(extrude(glyphs, 1), w / 2, 19, top - 0.4),
+    cut = move(extrude(glyphs, 1), w / 2, 7, top - 0.6);
+  return { h, solid: subtract(union([block(w, h, top), raised]), [cut]) };
+}
+export function fitTest({ magnets, pocket, label }) {
+  return scoped(() => {
+    let y = 0;
+    const pieces = [
+      label && labelTest(label),
+      pocket && pocketTest(pocket),
+      magnets && magnetTest(magnets),
+    ]
+      .filter(Boolean)
+      .map(({ h, solid }) => {
+        const placed = move(solid, 0, y, 0);
+        y += h + testGap;
+        return placed;
+      });
+    return [extract(union(pieces), "fit test")];
+  });
+}

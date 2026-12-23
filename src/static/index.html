@@ -75,6 +75,7 @@
           <button id="downloadProject">Save to file</button>
         </div>
         <button id="openSettings">Project settings</button>
+        <button id="openFitTest">Print a fit test</button>
         <h2>Layouts</h2>
         <div id="arrangements"></div>
         <button id="newArrangement">+ New layout</button>
@@ -1195,6 +1196,46 @@
       <form method="dialog" class="bar">
         <button value="">Not now</button>
         <button value="open" id="openCopy" class="primary" autofocus>Open a copy</button>
+      </form>
+    </dialog>
+    <dialog id="fitTest" aria-labelledby="fitTestTitle">
+      <form id="fitTestForm">
+        <h1 id="fitTestTitle">Print a fit test</h1>
+        <p>Check the fit on your printer before a big print. The pieces print together. Use the same filament and settings as the final part.</p>
+        <img id="fitTestPicture" width="480" height="240" alt="Preview of the test pieces" />
+        <section>
+          <label class="line">Magnet holes<input id="testMagnets" type="checkbox" checked /></label>
+          <div>
+            <label>Magnet size<select id="testMagnetSize"></select></label>
+            <p>Holes on top fit like a baseplate, holes underneath like a box. In the <b>Magnets</b> settings choose <b>Other</b> as the size, then enter the best number as <b>Extra width</b>.</p>
+          </div>
+        </section>
+        <section>
+          <label class="line">Pockets<input id="testPocket" type="checkbox" checked /></label>
+          <div>
+            <div class="pair">
+              <label>Try it with<select id="testObject"></select></label>
+              <label id="testSizeLabel">Size (mm)<input id="testSize" type="number" step="any" required /></label>
+            </div>
+            <p>Enter the best number as <b>Clearance</b> for the objects in your cutout.</p>
+          </div>
+        </section>
+        <section>
+          <label class="line">Label<input id="testLabel" type="checkbox" checked /></label>
+          <div>
+            <div class="pair">
+              <label>Text<input id="testText" maxlength="40" value="M3x12" autocomplete="off" /></label>
+              <label>Picture<select id="testPicture"><option value="">None</option></select></label>
+            </div>
+            <p>Shows raised and engraved lettering at the size it gets on a box one cell wide.</p>
+          </div>
+        </section>
+        <label>File format<select id="testFormat"><option value="3mf">3MF</option><option value="stl">STL</option></select></label>
+        <p id="fitTestStatus" role="status"></p>
+        <div class="bar">
+          <button type="button" id="closeFitTest">Close</button>
+          <button id="saveFitTest" class="primary">Download</button>
+        </div>
       </form>
     </dialog>
     <dialog id="confirm" role="alertdialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
