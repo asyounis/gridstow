@@ -1,28 +1,10 @@
 import { job } from "./api.js";
-import { filamentPicker, pla } from "./filaments.js";
+import { filamentPicker } from "./filaments.js";
+import { pictures } from "./engine/labelPictures.js";
 import { magnetInputs } from "./magnets.js";
 import * as T from "three";
 import { geometry } from "./print.js";
 import { compartment } from "./engine/plan.js";
-
-export const defaultBox = {
-  width: 3,
-  depth: 2,
-  bodyMM: 42,
-  stackable: false,
-  bodyColor: pla.Orange,
-  textColor: pla.Black,
-  bandColor: pla.Brown,
-  bandMM: 0,
-  label: null,
-  labelMode: "blank",
-  wall: 1.2,
-  floor: 1.2,
-  columns: 1,
-  rows: 1,
-  scoop: false,
-  magnets: null,
-};
 
 export async function boxGeometry(box, channel = "box") {
   // The design preview has no printer constraint. Print setup checks the selected bed.
@@ -205,6 +187,13 @@ export function boxInputs(box, update, units) {
   }
   $("labelToggle").onchange = changeLabel;
   $("labelText").oninput = changeLabel;
+  $("labelPicture").append(
+    ...Object.entries(pictures).map(([key, { name }]) => new Option(name, key)),
+  );
+  $("labelPicture").onchange = (e) => {
+    box.picture = e.target.value || null;
+    update();
+  };
   for (const button of $("labelMode").children) {
     button.onclick = () => {
       box.labelMode = button.dataset.mode;
@@ -253,6 +242,7 @@ export function boxInputs(box, update, units) {
     $("scoop").checked = box.scoop;
     $("labelToggle").checked = box.label !== null;
     $("labelText").value = box.label ?? "";
+    $("labelPicture").value = box.picture ?? "";
     syncLabel();
     syncHeight();
   }

@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -16,6 +16,12 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 **Download models** in the sidebar exports several parts for your slicer at once. Tick the parts you want, choose **3MF** or **STL**, then download. Each part uses its own print setup, including the bed size and any baseplate split. Files are named after their parts and arrive in one ZIP, or as a single file when there is only one. A part that cannot be generated is marked with the reason, and the rest still download.
 
 **Save to file**, in the sidebar and beside each project in the list, saves the entire editable project as a `.gridstow` file. **Open file** on the Projects page opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
+
+## Parts library
+
+Choose **Add from library** under the three large cards for ready-made batteries, bits and sockets, screw bins, memory card and nozzle holders. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Click a part to add it to the project.
+
+Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. The A1 hotend trays use sizes from a third-party hotend. Bambu Lab publishes only the length of its X1, P1, H2 and P2S hotends, so those lie flat in roomy bins.
 
 ## Baseplates
 
@@ -33,7 +39,7 @@ Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. I
 - **Stacking lip** adds a 3.8 mm rim for another box of the same footprint. In U mode, 6 U gives a 42 mm body and a 45.8 mm overall height with the lip. Physical units specify the overall height including the lip. Toggling the lip in physical units adjusts the body within its limits. The seating profile follows the [Gridfinity community reference](https://gridfinity-docs.securedev.codes/reference/specification.html).
 - **Compartments** splits the box into up to 12 columns and 12 rows of equal size. Dividers are as thick as the walls. The size next to the heading is the inside of each compartment, which must be at least 10 mm each way. Dividers reach the rim, or stop just below it to leave room for a stacked box or a label shelf.
 - **Scooped front** curves the floor up to the front of every row, so you can slide small parts out with a finger. With a stacking lip, it also thickens the front wall so parts don’t catch under the lip.
-- **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
+- **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Pick a **Picture** to print a small outline to the right of the text, such as a bolt from the side and the top. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
 
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
 

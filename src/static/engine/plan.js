@@ -1,3 +1,4 @@
+import { pictures } from "./labelPictures.js";
 import { magnetHole } from "./magnets.js";
 
 export function num(n, min, max) {
@@ -206,6 +207,10 @@ export function boxPlan(data) {
   )
     throw Error("Use up to 40 printable characters.");
   const label = c.label == null ? null : mode === "blank" ? "" : c.label.trim();
+  // A blank shelf stays blank, for a sticker.
+  const picture = (label != null && mode !== "blank" && c.picture) || null;
+  if (picture && !Object.hasOwn(pictures, picture))
+    throw Error("Choose a picture from the list.");
   const columns = num(c.columns ?? 1, 1, 12),
     rows = num(c.rows ?? 1, 1, 12);
   if (!Number.isInteger(columns) || !Number.isInteger(rows))
@@ -231,6 +236,7 @@ export function boxPlan(data) {
     floor: num(c.floor, 0.8, 3),
     stack,
     label,
+    picture,
     mode,
     columns,
     rows,

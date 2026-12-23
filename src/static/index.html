@@ -115,6 +115,10 @@
               ><small>Trace your tools from a photo.</small>
             </button>
           </div>
+          <button id="addFromLibrary" aria-haspopup="dialog">
+            <span>Add from library</span>
+            <small>Ready-made holders for batteries, bits, screws, SD cards and nozzles.</small>
+          </button>
         </div>
       </div>
       <div id="arrange" role="main" hidden>
@@ -462,6 +466,8 @@
             <div id="lettering" hidden>
               <label for="labelText">Label text</label>
               <input id="labelText" placeholder="M3 Bolts" maxlength="40" />
+              <label for="labelPicture">Picture</label>
+              <select id="labelPicture"><option value="">None</option></select>
             </div>
           </div>
           <div id="boxMagnets"></div>
@@ -1086,6 +1092,22 @@
           <button id="saveProject" class="primary">Create project</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="partLibrary" aria-labelledby="partLibraryTitle">
+      <div class="title">
+        <h2 id="partLibraryTitle">Add from library</h2>
+        <button id="closePartLibrary" aria-label="Close library">×</button>
+      </div>
+      <label class="srOnly" for="librarySearch">Search the library</label>
+      <input id="librarySearch" type="search" placeholder="Search for AA, M3x12, 1/4 bits…" autocomplete="off" spellcheck="false" />
+      <div id="libraryBody">
+        <nav id="libraryTree" aria-label="Categories"></nav>
+        <div>
+          <p id="libraryCount" role="status"></p>
+          <div id="libraryResults" role="region" aria-label="Parts" tabindex="0"></div>
+        </div>
+      </div>
+      <p id="libraryNote">Every part can be edited after you add it. Check the fit with one print before making a full set.</p>
     </dialog>
     <dialog id="modelPicker" aria-labelledby="modelTitle">
       <form id="modelForm">

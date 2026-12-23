@@ -1,0 +1,196 @@
+import { board, grid } from "./holders.js";
+
+const INCH = 25.4;
+const inches = (fraction) => {
+  const [top, bottom = 1] = fraction.split("/").map(Number);
+  return (top / bottom) * INCH;
+};
+
+// Hex bits: ISO 1173 1/4" drive is 6.35 mm across flats. The 4 mm drive is
+// 28 mm long: wihatools.com, System 4 MicroBits.
+const bits = [
+  ["1/4 inch bit holder, small", 6.35, 25, [1, 1], 3],
+  ["1/4 inch bit holder, large", 6.35, 25, [3, 2], 3],
+  ["Long 1/4 inch bit holder", 6.35, 50, [2, 1], 5],
+  ["Precision bit holder", 4, 28, [2, 1], 3],
+].map(([name, width, long, cells, units]) => ({
+  name,
+  detail: `${width} mm hex, ${long} mm long`,
+  keywords: [
+    "screwdriver",
+    "driver",
+    "Phillips",
+    "Torx",
+    "hex",
+    "insert",
+  ].concat(width === 4 ? ["micro", "electronics", "4mm"] : ["impact", "PH2"]),
+  ...grid({ name, shape: "hexagon", width, wall: 2.5, cells, units }),
+}));
+
+const range = (from, to, step) =>
+  Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+const lowest = (n, d) => (n % 2 ? `${n}/${d}` : lowest(n / 2, d / 2));
+const metricDrill = (d) => [String(d), d];
+const inchDrill = (d) => (n) => {
+  const label = lowest(n, d);
+  return [label, inches(label)];
+};
+// Flutes are only 9 to 14 diameters long (Wikipedia, Drill bit sizes), so thin
+// drills are short and get shallower holes.
+const drills = [
+  [
+    "Drill bit holder, 1–10 mm",
+    "1 to 10 mm by 0.5",
+    range(1, 10, 0.5).map(metricDrill),
+    3,
+    5,
+  ],
+  [
+    "Drill bit holder, 1–6 mm",
+    "1 to 6 mm by 0.5",
+    range(1, 6, 0.5).map(metricDrill),
+    2,
+    4,
+  ],
+  [
+    "Inch drill bit holder, 1/16–1/2",
+    "1/16 to 1/2 inch by 1/32",
+    range(2, 16, 1).map(inchDrill(32)),
+    3,
+    5,
+  ],
+  [
+    "Inch drill bit holder, 1/16–1/2 by 64ths",
+    "1/16 to 1/2 inch by 1/64",
+    range(4, 32, 1).map(inchDrill(64)),
+    4,
+    5,
+  ],
+].map(([name, detail, sizes, columns, units]) => ({
+  name,
+  detail,
+  keywords: ["twist drill", "HSS", "jobber", "index"],
+  ...board({
+    columns,
+    units,
+    pockets: sizes.map(([label, d]) => ({
+      name: `Drill ${label}`,
+      label,
+      shape: "circle",
+      // The app needs an outline of at least 1 mm².
+      width: Math.max(d, 1.2),
+      depth: Math.min(7 * units - 6.75, 10 + 4 * d),
+    })),
+  }),
+}));
+
+// ISO 2725-1:2017 tables 1 to 3, the larger of the maximum outside diameters at
+// the two ends, so a socket fits either way up. [largest size, diameter]
+const drives = {
+  "1/4": {
+    units: 3,
+    limits: [
+      [8, 12.5],
+      [9, 13.5],
+      [10, 14.7],
+      [11, 16],
+      [12, 17.2],
+      [13, 18.5],
+      [14, 19.7],
+    ],
+    metric: [4, 4.5, 5, 5.5, ...range(6, 14, 1)],
+    inch: [
+      "5/32",
+      "3/16",
+      "7/32",
+      "1/4",
+      "9/32",
+      "5/16",
+      "11/32",
+      "3/8",
+      "7/16",
+      "1/2",
+    ],
+    columns: 3,
+  },
+  "3/8": {
+    units: 4,
+    limits: [
+      [13, 20],
+      [17, 24],
+      [18, 24.7],
+      [19, 26],
+      [20, 27.8],
+    ],
+    metric: range(8, 19, 1),
+    inch: ["1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "11/16", "3/4"],
+    columns: 4,
+  },
+  "1/2": {
+    units: 4,
+    limits: [
+      [15, 24],
+      [18, 25.5],
+      [19, 26.7],
+      [20, 28],
+      [21, 29.2],
+      [22, 30.5],
+      [24, 33],
+    ],
+    metric: [...range(10, 19, 1), 21, 22, 24],
+    inch: [
+      "3/8",
+      "7/16",
+      "1/2",
+      "9/16",
+      "5/8",
+      "11/16",
+      "3/4",
+      "13/16",
+      "7/8",
+      "15/16",
+    ],
+    columns: 4,
+  },
+};
+// The standard has no inch sizes. They use the next metric size up.
+const outside = (limits, size) => limits.find(([most]) => size <= most)[1];
+const sockets = (system, title, unit, toSize) =>
+  Object.entries(drives).map(([drive, { units, limits, columns, ...sets }]) => {
+    const sizes = sets[system];
+    return {
+      name: `${title} socket holder, ${drive} inch drive`,
+      detail: `${sizes[0]} to ${sizes.at(-1)} ${unit}`,
+      keywords: ["ratchet", "wrench", "nut", system === "inch" ? "SAE" : "mm"],
+      ...board({
+        columns,
+        units,
+        wall: 2.2,
+        pockets: sizes.map((size) => ({
+          name: `Socket ${size} ${unit}`,
+          label: String(size),
+          shape: "circle",
+          width: outside(limits, toSize(size)),
+        })),
+      }),
+    };
+  });
+
+export default {
+  id: "bits",
+  name: "Bits and sockets",
+  groups: [
+    { id: "screwdriver-bits", name: "Screwdriver bits", items: bits },
+    { id: "drill-bits", name: "Drill bits", items: drills },
+    {
+      id: "metric-sockets",
+      name: "Metric sockets",
+      items: sockets("metric", "Metric", "mm", Number),
+    },
+    {
+      id: "inch-sockets",
+      name: "Inch sockets",
+      items: sockets("inch", "Inch", "inch", inches),
+    },
+  ],
+};

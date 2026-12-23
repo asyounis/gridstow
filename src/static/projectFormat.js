@@ -1,4 +1,5 @@
 import { magnetHole, measures } from "./engine/magnets.js";
+import { pictures } from "./engine/labelPictures.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -89,6 +90,10 @@ export function readProject(data, colors) {
       bodyMM: number(d.bodyMM, 14, 168),
       stackable: bool(d.stackable),
       label: d.label === null ? null : text(d.label),
+      // Boxes saved before label pictures existed have no entry.
+      ...(d.picture === undefined
+        ? {}
+        : { picture: choice(d.picture, [null, ...Object.keys(pictures)]) }),
       labelMode: choice(d.labelMode, ["blank", "engrave", "raised"]),
       // Boxes saved before dividers existed have one plain compartment.
       columns: cell(d.columns ?? 1),

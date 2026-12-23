@@ -1,6 +1,7 @@
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
 import { arm, ledge, offset, plateBase } from "./magnets.js";
+import { pictures, pictureWidth } from "./labelPictures.js";
 import { range } from "./plan.js";
 import { floorMesh } from "./relief.js";
 const wasm = await init();
@@ -192,6 +193,22 @@ export function lettering(text, { size, available }) {
   return keep(move(letters, -(a + c) / 2, -(b + d) / 2).scale([scale, scale]));
 }
 
+// Text on a box's label shelf, with an optional picture to its right.
+function shelfLabel(text, picture, w) {
+  if (!picture) return lettering(text, { available: w - 10 });
+  const gap = text ? 1.5 : 0,
+    wide = pictureWidth(picture);
+  const drawing = keep(CrossSection.evenOdd(pictures[picture].paths));
+  if (!text) return move(drawing, -wide / 2, 0);
+  const letters = lettering(text, { available: w - 6 - wide - gap });
+  const { min, max } = letters.bounds();
+  const across = max[0] - min[0];
+  const left = -(across + gap + wide) / 2;
+  return keep(
+    move(letters, left - min[0], 0).add(move(drawing, left + across + gap, 0)),
+  );
+}
+
 // Dividers and scooped fronts, added inside the walls of an open box.
 function compartments(
   { w, h, height, stack, wall, floor, label, mode, columns, rows, scoop },
@@ -291,8 +308,8 @@ function box(spec, solid = false, colored = false) {
     );
     const clip = move(keep(M.cube([w, h, z - 4.75])), 0, 0, 4.75);
     shell = union([shell, keep(keep(shelf.intersect(clip)).intersect(outer))]);
-    if (label) {
-      const glyphs = lettering(label, { available: w - 10 });
+    if (label || spec.picture) {
+      const glyphs = shelfLabel(label, spec.picture, w);
       const text = move(
         extrude(glyphs, 1),
         w / 2,
