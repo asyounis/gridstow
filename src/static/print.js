@@ -1,6 +1,6 @@
 import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
-import { amount } from "./estimate.js";
+import { amount, assumptions } from "./estimate.js";
 import { printSettings } from "./models.js";
 import * as T from "three";
 
@@ -139,6 +139,7 @@ export function setupPrint(scene, model, design, view) {
   }
   const sizeLabel = (piece) =>
     piece.size.map((n) => +n.toFixed(4)).join(" × ") + " mm";
+  $("filamentNote").textContent = assumptions;
   inspect.onchange = () => {
     show();
     showFilament();

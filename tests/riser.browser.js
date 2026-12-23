@@ -86,6 +86,13 @@ try {
   assert.equal(await height(), "4");
   assert(await page.isHidden("#riserFollow"));
 
+  // Undo and redo cover a riser's settings.
+  await page.click("#undo");
+  assert.equal(await height(), "2");
+  await page.click("#redo");
+  assert.equal(await height(), "4");
+  assert(await page.isHidden("#riserFollow"));
+
   // It downloads, and survives a reload.
   await ready();
   await page.click("#next");
