@@ -1,5 +1,6 @@
 import { defaultBox, defaultCutout, pocket } from "../defaults.js";
 import { standard } from "../engine/grid.js";
+import { inRows, tiltPlan } from "../engine/tilt.js";
 import { hole } from "../shapes.js";
 
 // Builders for library parts. Each returns `{ options, build }`, and
@@ -438,6 +439,28 @@ export function box({
       cutouts: cutouts ? [true, false] : [false],
     },
     { cells: usual, units: usualUnits },
+  );
+}
+
+// Holes on a sloped top with a label in front of each. This is a special box,
+// so its size can't be edited afterwards. `holes` is in reading order, from the
+// back left.
+export function sloped({ holes, rows, depth }) {
+  return parametric(
+    (pitch, { labeled }) => {
+      const list = labeled ? holes : holes.map(({ text, ...rest }) => rest);
+      const tilt = { depth, rows: inRows(list, rows).reverse() };
+      const { width, depth: long, bodyMM } = tiltPlan(tilt, pitch);
+      return {
+        type: "Box",
+        holds: holes.length,
+        cells: [width, long],
+        units: bodyMM / 7,
+        stackable: false,
+        design: { ...defaultBox, width, depth: long, bodyMM, tilt },
+      };
+    },
+    { ...labeling(true) },
   );
 }
 

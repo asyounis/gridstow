@@ -84,7 +84,11 @@ function labelOf({ type, design }) {
   if (type === "Cutout")
     return design.labels.length ? "Labeled" : "Not labeled";
   if (type !== "Box") return null;
-  const { label, picture, labelMode } = design;
+  const { label, picture, labelMode, tilt } = design;
+  if (tilt)
+    return tilt.rows.flat().some((hole) => hole.text)
+      ? "Labeled"
+      : "Not labeled";
   if (label == null) return "Not labeled";
   return labelMode !== "blank" && (label.trim() || picture)
     ? "Labeled"

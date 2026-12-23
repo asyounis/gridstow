@@ -4,6 +4,7 @@ import { largest, longest, smallest } from "./engine/grid.js";
 import { pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
 import { notch } from "./engine/notch.js";
+import { tilt } from "./engine/tilt.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -75,6 +76,24 @@ export function readProject(data, colors) {
     type: choice(type, Object.keys(lidTypes)),
     gap: number(gap, gaps.min, gaps.max),
   });
+  const sloped = ({ depth, rows }) => {
+    const list = (value, most) => {
+      check(Array.isArray(value) && value.length && value.length <= most);
+      return value;
+    };
+    return {
+      depth: number(depth, tilt.depth.min, tilt.depth.max),
+      rows: list(rows, tilt.rows).map((row) =>
+        list(row, tilt.holes).map((hole) => ({
+          shape: choice(hole.shape, tilt.shapes),
+          width: number(hole.width, tilt.width.min, tilt.width.max),
+          ...(hole.text === undefined
+            ? {}
+            : { text: text(hole.text).slice(0, tilt.text) }),
+        })),
+      ),
+    };
+  };
   // Whether the part keeps its own value instead of the project's.
   const own = (key) => (d[key] === undefined ? {} : { [key]: bool(d[key]) });
   check(data?.version === 1 && data.design && data.print);
@@ -162,6 +181,7 @@ export function readProject(data, colors) {
       notchSides: notchSides(d.notchSides ?? []),
       notchWidth: number(d.notchWidth ?? 25, notch.width.min, notch.width.max),
       notchDepth: number(d.notchDepth ?? 20, notch.depth.min, notch.depth.max),
+      ...(d.tilt == null ? {} : { tilt: sloped(d.tilt) }),
     });
     return project;
   }

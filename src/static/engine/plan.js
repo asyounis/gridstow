@@ -3,6 +3,7 @@ import { largest, smallest, standard } from "./grid.js";
 import { fitsHalf, magnetHole } from "./magnets.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
 import { notchesOf } from "./notch.js";
+import { tiltPlan } from "./tilt.js";
 
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
@@ -247,7 +248,31 @@ function diagonals(c, shelf) {
     );
   return { slots, angle, lean: c.lean };
 }
+// A holder with a sloped top is solid and as large as its holes need.
+function slopedPlan(data) {
+  const c = data.box,
+    pitch = pitchOf(c);
+  const size = tiltPlan(c.tilt, pitch);
+  if (size.width > 12 || size.depth > 12 || size.bodyMM > 168)
+    throw Error("This holder is too large. Use fewer or smaller holes.");
+  return single(data, {
+    kind: "box",
+    pitch,
+    foot: 1,
+    nx: size.width,
+    ny: size.depth,
+    w: size.width * pitch - 0.5,
+    h: size.depth * pitch - 0.5,
+    height: size.bodyMM,
+    stack: false,
+    label: null,
+    tilt: size,
+    magnets: magnetHole(c.magnets),
+    colors: c.bodyColor ? colors(c, size.bodyMM) : null,
+  });
+}
 export function boxPlan(data) {
+  if (data.box.tilt) return slopedPlan(data);
   const c = data.box,
     pitch = pitchOf(c),
     foot = c.halfCells ? 0.5 : 1,

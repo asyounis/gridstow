@@ -1,4 +1,4 @@
-import { bins, board, grid } from "./holders.js";
+import { bins, board, grid, sloped } from "./holders.js";
 
 const INCH = 25.4;
 const inches = (fraction) => {
@@ -221,6 +221,59 @@ const sockets = (system, title, unit, toSize, from = drives) =>
     };
   });
 
+// Sizes face the front, for tall drawers and shelves.
+const common = {
+  "Angled bit holder, common types": [
+    ["PH1", "PH2", "PH3", "PZ1", "PZ2"],
+    ["T10", "T15", "T20", "T25", "T30"],
+    ["H3", "H4", "H5", "H6", "SL5"],
+  ],
+  "Angled Torx bit holder": [
+    ["T6", "T7", "T8", "T9", "T10"],
+    ["T15", "T20", "T25", "T27", "T30"],
+  ],
+  "Angled hex bit holder": [
+    ["H1.5", "H2", "H2.5", "H3"],
+    ["H4", "H5", "H6", "H8"],
+  ],
+};
+const angledBits = Object.entries(common).map(([name, rows]) => ({
+  name,
+  detail: "6.35 mm hex, 25 mm long",
+  keywords: ["screwdriver", "driver", "insert", "tilted", "sloped", '1/4"'],
+  ...sloped({
+    rows: rows.length,
+    depth: 14,
+    holes: rows.flat().map((text) => ({ text, shape: "hexagon", width: 6.35 })),
+  }),
+}));
+const angledSockets = [
+  ["metric", "Metric", "mm", Number],
+  ["inch", "Inch", "inch", inches],
+].flatMap(([system, title, unit, toSize]) =>
+  Object.entries(drives).map(([drive, { limits, ...sets }]) => {
+    const sizes = sets[system];
+    return {
+      name: `Angled ${title.toLowerCase()} socket holder, ${drive} inch drive`,
+      detail: `${sizes[0]} to ${sizes.at(-1)} ${unit}`,
+      keywords: [
+        "ratchet",
+        "tilted",
+        "sloped",
+        system === "inch" ? "SAE" : "mm",
+      ],
+      ...sloped({
+        rows: 2,
+        depth: drive === "1/4" ? 13 : 16,
+        holes: sizes.map((size) => ({
+          text: String(size),
+          shape: "circle",
+          width: outside(limits, toSize(size)),
+        })),
+      }),
+    };
+  }),
+);
 const impactBins = [
   ["1/2 inch impact socket bin", '1/2"'],
   ["3/4 inch impact socket bin", '3/4"'],
@@ -231,6 +284,11 @@ export default {
   name: "Bits and sockets",
   groups: [
     { id: "screwdriver-bits", name: "Screwdriver bits", items: bits },
+    {
+      id: "angled",
+      name: "Angled holders",
+      items: [...angledBits, ...angledSockets],
+    },
     { id: "drill-bits", name: "Drill bits", items: drills },
     {
       id: "metric-sockets",

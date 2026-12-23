@@ -363,6 +363,28 @@ function compartments(spec, outer) {
     }
   return added;
 }
+// Cut the slope, its holes and its labels into a solid block. Everything is
+// drawn flat and then turned.
+function sloped({ w, h, tilt }, block, colored) {
+  const { front, slope, holes, letters, deep } = tilt;
+  const turn = (s) =>
+    move(keep(s.rotate([(slope * 180) / Math.PI, 0, 0])), 0, 0, front);
+  const flat = move(keep(M.cube([w + 2, 3 * h, 3 * h])), -1, -h, 0);
+  const texts = holes.filter((o) => o.text);
+  const glyphs = (bottom, tall) =>
+    texts.map(({ text, x, label }) =>
+      move(extrude(lettering(text, { size: letters }), tall), x, label, bottom),
+    );
+  const pockets = holes.map(({ points, x, v }) =>
+    move(extrude(section([points]), deep + 1), x, v, -deep),
+  );
+  const body = subtract(block, [
+    turn(union([flat, ...pockets, ...glyphs(-0.6, 1)])),
+  ]);
+  if (!colored || !texts.length) return [body];
+  const [text, rest] = body.split(turn(union(glyphs(-1.2, 0.6)))).map(keep);
+  return [rest, text];
+}
 function box(spec, solid = false, colored = false) {
   const { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets } =
     spec;
@@ -382,6 +404,8 @@ function box(spec, solid = false, colored = false) {
       );
     profile.push(...lipRings(height), [0.6, top + 1]);
   } else if (!solid) profile.push([wall, top + 1]);
+  if (spec.tilt)
+    return sloped(spec, box({ ...spec, tilt: null }, true)[0], colored);
   let shell = profile.length
     ? subtract(outer, [loft(profile.map((p) => level(...p)))])
     : outer;
