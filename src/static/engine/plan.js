@@ -2,6 +2,7 @@ import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
 import { magnetHole } from "./magnets.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
+import { notchesOf } from "./notch.js";
 
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
@@ -269,6 +270,9 @@ export function boxPlan(data) {
   const straight = diagonal ? { ...c, columns: 1, rows: 1 } : c;
   const columns = num(straight.columns ?? 1, 1, 12),
     rows = num(straight.rows ?? 1, 1, 12);
+  const texts = label?.split("|").length ?? 1;
+  if (columns > 1 && texts > 1 && texts !== columns)
+    throw Error(`Use one label per column: ${columns} texts separated by |.`);
   if (!Number.isInteger(columns) || !Number.isInteger(rows))
     throw Error("Columns and rows must be whole numbers.");
   const [across, along] = compartment(straight);
@@ -314,6 +318,7 @@ export function boxPlan(data) {
     rows,
     diagonal,
     scoop: !!c.scoop,
+    notches: notchesOf(c),
     magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
@@ -333,7 +338,7 @@ function withLid(plan, lid) {
     box:
       lid.seated && lid.type !== "snap"
         ? null
-        : { ...box, lid: undefined, magnets: null, colors: null },
+        : { ...box, lid: undefined, magnets: null, notches: [], colors: null },
     colors: box.colors && { ...box.colors, bandMM: 0 },
   };
   return {

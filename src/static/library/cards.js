@@ -2,8 +2,20 @@ import { board, grid } from "./holders.js";
 
 // Wikipedia, "Comparison of memory cards": SD 24 × 32 × 2.1 mm,
 // microSD 11 × 15 × 1.0 mm. Upright cards stand on their short edge.
-const SD = { shape: "rectangle", width: 24, length: 2.1 };
-const microSD = { shape: "rectangle", width: 11, length: 1 };
+const SD = {
+  name: "SD card",
+  label: "SD",
+  shape: "rectangle",
+  width: 24,
+  length: 2.1,
+};
+const microSD = {
+  name: "microSD card",
+  label: "microSD",
+  shape: "rectangle",
+  width: 11,
+  length: 1,
+};
 const sdDetail = "24 × 32 × 2.1 mm each";
 const microDetail = "11 × 15 × 1 mm each";
 const sdWords = ["SDHC", "SDXC", "camera", "memory"];
@@ -14,7 +26,7 @@ const upright = (name, detail, keywords, options) => ({
   name,
   detail,
   keywords,
-  ...grid({ name, gap: 0.3, wall: 4.5, ...options }),
+  ...grid({ gap: 0.3, wall: 4.5, ...options }),
 });
 const repeat = (n, pocket) => Array.from({ length: n }, () => ({ ...pocket }));
 
@@ -46,6 +58,7 @@ export default {
             depth: 2.1,
             pockets: repeat(6, {
               name: "SD card",
+              label: "SD",
               shape: "rectangle",
               width: 24,
               length: 32,
@@ -55,15 +68,16 @@ export default {
         },
         {
           name: "SD and microSD card holder",
-          detail: "8 SD and 14 microSD",
+          detail: "SD on the left, microSD on the right",
           keywords: ["mixed", "combo", ...sdWords, ...microWords],
-          ...board({
-            columns: 3,
+          ...grid({
+            cells: [3, 2],
             units: 3,
-            wall: 5,
-            pockets: [
-              ...repeat(8, { ...SD, name: "SD card" }),
-              ...repeat(14, { ...microSD, name: "microSD card", depth: 7.25 }),
+            gap: 0.3,
+            wall: 4.5,
+            sections: [
+              { ...SD, share: 0.6 },
+              { ...microSD, depth: 7.25, share: 0.4 },
             ],
           }),
         },

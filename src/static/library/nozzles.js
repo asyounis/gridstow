@@ -91,10 +91,11 @@ const standard = {
       }),
     },
     {
-      name: "M6 nozzle tray, upright, no labels",
+      name: "M6 nozzle tray, upright, one size",
       ...m6,
       ...grid({
         name: "M6 nozzle",
+        label: "M6",
         ...thread,
         gap: 0.3,
         wall: 5,

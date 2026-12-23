@@ -25,11 +25,11 @@ test("the privacy page loads nothing from other sites", () => {
 });
 
 // If one of these fails, update privacy.html to match what the app now does.
-test("the app sets no cookies and stores only projects", () => {
+test("the app sets no cookies and stores only projects and saved parts", () => {
   assert.doesNotMatch(code, /document\.cookie|localStorage|sessionStorage/);
   assert.deepEqual(
     [...code.matchAll(/indexedDB\.open\("([^"]+)"/g)].map((m) => m[1]),
-    ["gridstow"],
+    ["gridstow", "gridstow-library"],
   );
 });
 
