@@ -49,6 +49,19 @@ export function hole(shape, width, length) {
   if (shape === "slot") return slot(width, length, 48);
   return shapes[shape].outline(width, length);
 }
+// Where another object ends up when it moves and turns along with one that goes
+// from one place to another.
+export function carry(from, to, other) {
+  const turn = to.angle - from.angle,
+    t = (turn * Math.PI) / 180,
+    x = other.x - from.x,
+    y = other.y - from.y;
+  return {
+    x: to.x + x * Math.cos(t) - y * Math.sin(t),
+    y: to.y + x * Math.sin(t) + y * Math.cos(t),
+    angle: (((other.angle + turn) % 360) + 360) % 360,
+  };
+}
 export function size(points) {
   return [0, 1].map((axis) => {
     const values = points.map((p) => p[axis]);

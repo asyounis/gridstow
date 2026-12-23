@@ -20,6 +20,6 @@
     "dev": "vite",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "test:browser": "npm run build && node tests/browser.js && node tests/projects.browser.js && node tests/arrange.browser.js && node tests/autofill.browser.js && node tests/access.browser.js && node tests/magnets.browser.js && node tests/library.browser.js && node tests/myLibrary.browser.js && node tests/projectSettings.browser.js && node tests/fitTest.browser.js && node tests/riser.browser.js && node tests/share.browser.js && node tests/lids.browser.js && node tests/history.browser.js && node tests/walls.browser.js && node tests/tips.browser.js && node tests/phone.browser.js"
+    "test:browser": "npm run build && node tests/browser.js && node tests/projects.browser.js && node tests/arrange.browser.js && node tests/autofill.browser.js && node tests/access.browser.js && node tests/magnets.browser.js && node tests/library.browser.js && node tests/myLibrary.browser.js && node tests/projectSettings.browser.js && node tests/fitTest.browser.js && node tests/riser.browser.js && node tests/share.browser.js && node tests/lids.browser.js && node tests/history.browser.js && node tests/walls.browser.js && node tests/tips.browser.js && node tests/phone.browser.js && node tests/joined.browser.js"
   }
 }

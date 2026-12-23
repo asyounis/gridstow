@@ -101,6 +101,8 @@ test("a full tray reports a conflict and leaves the layout alone", () => {
   const kept = item(rectangle(490, 490), 251.75, 251.75);
   const result = add(design([kept, item(rectangle(20, 20))], 12, 12), 1);
   assert.deepEqual(result.bad, [0, 1]);
+  assert.match(result.error, /No room/);
+  assert.deepEqual([result.unplaced, result.joined], [true, []]);
   assert.equal(
     place([[0, 0, 500, 500]], [[20, 20]], 2, { cols: 12, rows: 12 }, () => [
       0, 0, 500, 500,

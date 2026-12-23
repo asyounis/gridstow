@@ -40,7 +40,7 @@ import {
   ownsMagnets,
 } from "./projectSettings.js";
 import { stlImporter } from "./stl.js";
-import { hasLength, hole, resize, shapes, size } from "./shapes.js";
+import { carry, hasLength, hole, resize, shapes, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -297,6 +297,8 @@ export function cutEditor(units, change) {
   let config = defaultCutout(),
     selected = 0,
     showRing = false,
+    // Whether joined objects move as one.
+    together = false,
     layout,
     revision = 0,
     serial = 0,
@@ -397,27 +399,48 @@ export function cutEditor(units, change) {
       input,
       () => source()?.[key],
       (value) => {
-        source()[key] = value;
         if (key === "angle") {
+          moveTo({ angle: value });
           pinLayout();
-          previewRotation(value);
-        }
+          previewMove();
+        } else source()[key] = value;
       },
     );
   }
   field("cutNumbers", "depth", "Depth (mm)", 0.2, 160);
   field("cutNumbers", "gap", "Clearance (mm)", 0, 10);
+  // The objects that overlap the selected one, including itself.
+  const joined = () =>
+    layout?.joined?.find(({ items }) => items.includes(selected))?.items ?? [
+      selected,
+    ];
+  // Where a move of the selected object takes it and any objects that go along.
+  function moved(next) {
+    const { x, y, angle } = current(),
+      from = { x, y, angle },
+      to = { ...from, ...next };
+    return (together ? joined() : [selected]).map((i) => [
+      i,
+      i === selected ? to : carry(from, to, config.items[i]),
+    ]);
+  }
+  function moveTo(next) {
+    for (const [i, place] of moved(next)) Object.assign(config.items[i], place);
+  }
   // The worker already rotated the polygons to the last confirmed angle.
   // Apply just the difference locally until the new layout arrives.
-  function previewRotation(angle) {
+  function previewMove(next) {
     if (!layout) return;
-    const { x, y } = current();
-    const delta = angle - layout.positions[selected].angle;
-    board
-      .querySelector(`g[data-index="${selected}"]`)
-      ?.setAttribute("transform", `translate(${x} ${y}) rotate(${delta})`);
-    if (showRing)
-      $("turnHandle")?.setAttribute("transform", `rotate(${angle})`);
+    // The outline around joined objects no longer fits.
+    for (const path of board.querySelectorAll(".joined")) path.remove();
+    for (const [i, { x, y, angle }] of moved(next)) {
+      const delta = angle - layout.positions[i].angle;
+      board
+        .querySelector(`g[data-index="${i}"]`)
+        ?.setAttribute("transform", `translate(${x} ${y}) rotate(${delta})`);
+      if (i === selected && showRing)
+        $("turnHandle")?.setAttribute("transform", `rotate(${angle})`);
+    }
   }
   const [width, length] = ["cutWidth", "cutLength"].map((id, axis) => {
     const label = document.createElement("label");
@@ -528,7 +551,7 @@ export function cutEditor(units, change) {
     positionField(
       input,
       () => current()?.[key],
-      (value) => (current()[key] = value),
+      (value) => moveTo({ [key]: value }),
     );
   }
   field("cutPosition", "angle", "Rotation (°)", -360, 360);
@@ -620,6 +643,7 @@ export function cutEditor(units, change) {
         : "Rescale both axes before rotation and clearance";
       length.title = "Size before clearance";
       length.parentElement.hidden = !hasLength(shape);
+      $("cutJoined").hidden = joined().length < 2;
       $("reorientCut").hidden = !sources.has(item);
       $("finger").value = item.finger;
       $("fingerNumbers").hidden = !!grid || item.finger === "off";
@@ -697,7 +721,7 @@ export function cutEditor(units, change) {
   // Find space for the items from this index on and leave earlier ones alone,
   // unless those are still waiting for a place themselves.
   function placeFrom(keep) {
-    if (pending !== true)
+    if (!pending || "keep" in pending)
       pending = { keep: Math.min(keep, pending ? pending.keep : keep) };
   }
   function drawRing() {
@@ -766,7 +790,12 @@ export function cutEditor(units, change) {
   // Draw the tray and its pockets. Conflicts are red.
   function draw() {
     if (!layout) return;
-    const { widthMM: w, depthMM: h, paths, bad, radius } = layout;
+    const { widthMM: w, depthMM: h, paths, bad, joined, radius } = layout;
+    const inGroup = new Set(joined.flatMap(({ items }) => items));
+    const span = (i) => {
+      const [u, v] = size(paths[i].flat());
+      return inGroup.has(i) ? u * v : Infinity;
+    };
     board.setAttribute("viewBox", `-6 -6 ${w + 12} ${h + 12}`);
     board.innerHTML =
       `<rect width="${w}" height="${h}" rx="${radius}" fill="white" stroke="var(--muted)" stroke-width=".5"/>` +
@@ -778,8 +807,20 @@ export function cutEditor(units, change) {
             : i === selected
               ? "var(--ink)"
               : "var(--muted)";
-          return `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${grid ? gridArea(polys, grid) : ""}${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${j && !grid ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`;
+          return [
+            i,
+            `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${grid ? gridArea(polys, grid) : ""}${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${inGroup.has(i) || (j && !grid) ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`,
+          ];
         })
+        // Keep small shapes within reach on top of the ones they join.
+        .sort(([a], [b]) => (span(a) === span(b) ? a - b : span(b) - span(a)))
+        .map(([, group]) => group)
+        .join("") +
+      joined
+        .map(
+          ({ items, paths }) =>
+            `<path class="joined" d="${paths.map((ring) => `M${ring.join("L")}Z`).join("")}" fill="none" stroke="var(${items.some((i) => bad.includes(i)) ? "--red" : "--ink"})" stroke-width=".9"/>`,
+        )
         .join("");
     board.setAttribute("aria-label", layoutText(layout, config));
     drawRing();
@@ -810,7 +851,8 @@ export function cutEditor(units, change) {
     try {
       const result = await job("layout", { cutout: config, pack }, "layout");
       if (token !== revision) return;
-      pending = false;
+      // Try again after the next change if there was no room.
+      pending = result.unplaced && pack;
       if (config.bodyMM != null && result.height !== config.bodyMM)
         throw Error(
           "Unable to apply these changes. Please refresh and try again.",
@@ -885,8 +927,10 @@ export function cutEditor(units, change) {
         "Unable to apply these changes. Please refresh and try again.";
       return;
     }
-    const points = layout.paths[selected].flat();
     const item = current();
+    const points = moved({}).flatMap(([i, { x, y }]) =>
+      layout.paths[i].flat().map(([u, v]) => [u + x - item.x, v + y - item.y]),
+    );
     // Include finger recesses and clearance in the aligned extents.
     function position(axis, size, side) {
       const coords = points.map((p) => p[axis]);
@@ -898,10 +942,12 @@ export function cutEditor(units, change) {
     }
     const horizontal = ["left", "right", "middleX", "center"];
     const vertical = ["top", "bottom", "middle", "center"];
+    const next = {};
     if (horizontal.includes(align))
-      item.x = position(0, layout.widthMM, horizontal.indexOf(align));
+      next.x = position(0, layout.widthMM, horizontal.indexOf(align));
     if (vertical.includes(align))
-      item.y = position(1, layout.depthMM, vertical.indexOf(align));
+      next.y = position(1, layout.depthMM, vertical.indexOf(align));
+    moveTo(next);
     pinLayout();
     refresh();
   };
@@ -969,7 +1015,6 @@ export function cutEditor(units, change) {
       if (drag.next.x != null) moveRing(drag.next.x, drag.next.y);
       return;
     }
-    const group = board.querySelector(`g[data-index="${selected}"]`);
     if (drag.rotating) {
       const angle = dragAngle(p, e.altKey);
       drag.next = { angle };
@@ -979,13 +1024,13 @@ export function cutEditor(units, change) {
         labels.previewRotation(angle);
       } else {
         rotation.value = angle;
-        previewRotation(angle);
+        previewMove({ angle });
       }
     } else {
       const x = drag.x + p.x - drag.start.x,
         y = drag.y + p.y - drag.start.y;
       drag.next = { x, y };
-      group.setAttribute("transform", `translate(${x} ${y})`);
+      previewMove({ x, y });
       moveRing(x, y);
     }
   };
@@ -994,7 +1039,8 @@ export function cutEditor(units, change) {
     const { next, moveLabel, label } = drag;
     drag = null;
     if (next) {
-      Object.assign(moveLabel || label ? labels.current() : current(), next);
+      if (moveLabel || label) Object.assign(labels.current(), next);
+      else moveTo(next);
       pinLayout();
       refresh();
     }
@@ -1026,12 +1072,17 @@ export function cutEditor(units, change) {
   };
   $("pack").onclick = () => {
     fresh = null;
-    refresh(true);
+    // New objects without a place yet don't belong to a joined pocket.
+    refresh({
+      joined: pending ? (pending.keep ?? pending.joined) : config.items.length,
+    });
   };
+  $("cutTogether").onchange = (e) => (together = e.target.checked);
   $("deleteCut").onclick = () => {
     config.items.splice(selected, 1);
     fresh = null;
-    if (pending?.keep > selected) pending.keep--;
+    for (const key of ["keep", "joined"])
+      if (pending?.[key] > selected) pending[key]--;
     if (!config.items.length) {
       config.labels = [];
       labels.reset();

@@ -316,6 +316,10 @@
                 <button id="copyCut">Duplicate</button
                 ><button id="deleteCut">Delete</button>
               </div>
+              <label class="line" id="cutJoined" hidden
+                ><span>Move joined shapes together</span
+                ><input type="checkbox" id="cutTogether"
+              /></label>
               <button id="reorientCut" hidden>Change orientation</button>
               <label>Name<input id="cutName" maxlength="60" /></label>
               <div class="pair" id="holeFields" hidden>
@@ -1203,7 +1207,7 @@
           <img src="guide/7-arrange.jpg" width="1200" height="900" loading="lazy" alt="Tool outlines packed into a tray, with the Auto arrange button outlined" />
           <figcaption>
             <h2>Arrange the tray</h2>
-            <p>Drag pockets into place and turn them with the round handle, or let <b>Auto arrange</b> pack them into the smallest tray. Red outlines are too close together.</p>
+            <p>Drag pockets into place and turn them with the round handle, or let <b>Auto arrange</b> pack them into the smallest tray. Overlap shapes to join them into one pocket. Red outlines are too close together.</p>
           </figcaption>
         </figure>
         <figure>

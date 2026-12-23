@@ -74,7 +74,9 @@ export const tips = {
   cutLip: lip,
   "cut-floor": "The least material to leave under the deepest pocket.",
   "cut-spacing":
-    "The least material to leave between two pockets. Pockets that are closer turn red.",
+    "The least material to leave between two pockets. Pockets that are closer turn red. Pockets that overlap join into one.",
+  cutTogether:
+    "These shapes overlap and make one pocket. Turn this on to move and turn the whole pocket. Turn it off to adjust one shape.",
   cutBandEnabled: band,
 
   // Magnets, in every editor and the project settings

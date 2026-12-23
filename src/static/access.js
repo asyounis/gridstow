@@ -59,14 +59,21 @@ export function fieldName(input) {
 
 export function layoutText(layout, { items, labels }) {
   if (!layout) return "Cutout layout";
-  const { cols, rows, widthMM, depthMM, bad = [] } = layout;
+  const { cols, rows, widthMM, depthMM, bad = [], joined = [] } = layout;
   const at = ({ x, y }) =>
     `centered ${round(x)} mm from the left and ${round(y)} mm from the top`;
+  const partners = (i) =>
+    (joined.find((group) => group.items.includes(i))?.items ?? [])
+      .filter((j) => j !== i)
+      .map((j) => items[j].name);
   return [
     `Cutout layout, ${cols} × ${rows} cells, ${size(widthMM, depthMM)}`,
     ...items.map(
       (item, i) =>
         `${item.name}, ${at(item)}, rotated ${round(item.angle)}°` +
+        (partners(i).length
+          ? `, joined with ${partners(i).join(" and ")}`
+          : "") +
         (bad.includes(i) ? ", too close to another cutout" : ""),
     ),
     ...labels

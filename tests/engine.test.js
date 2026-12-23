@@ -5,6 +5,7 @@ import init from "manifold-3d";
 import refs from "./fixtures/reference.json" with { type: "json" };
 import { platePlan, boxPlan } from "../src/static/engine/plan.js";
 import { layout, cutPlan } from "../src/static/engine/layout.js";
+import { size as spanOf } from "../src/static/shapes.js";
 import { parts, run } from "../src/static/engine/engine.js";
 import { capture } from "../src/static/engine/photos.js";
 const wasm = await init();
@@ -200,7 +201,12 @@ test("box validation and physical heights", async () => {
 });
 test("pack, collision and manual positioning", () => {
   const config = design([item(), item()]);
-  assert.match(layout(config).error, /too close/);
+  const near = [item({ x: 0 }), item({ x: 0 })];
+  const [width] = spanOf(layout(design([item()])).paths[0].flat());
+  near[1].x = width + config.spacing - 0.1;
+  assert.match(layout(design(near)).error, /too close/);
+  near[1].x += 0.2;
+  assert.equal(layout(design(near)).error, "");
   const result = layout(config, true);
   assert.deepEqual([result.cols, result.rows, result.error], [1, 1, ""]);
   const manual = layout(

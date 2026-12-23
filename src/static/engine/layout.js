@@ -227,9 +227,47 @@ function automatic(minimum, baseMM) {
   const base = baseMM == null ? 14 : num(baseMM, 14, 168);
   return minimum <= base + 1e-8 ? base : 7 * Math.ceil(minimum / 7);
 }
-// Lay out a whole tray. `pack` is true to arrange everything from scratch,
-// { keep } to find room only for the items after the first `keep`, and false to
-// leave everything in place. `sheet` skips the labels for the paper-thin fit
+// Pockets join when they really overlap. Ones that only touch would leave a
+// wall without any thickness.
+const overlaps = (p, q) => g.GEOSIntersects(p, q) && !g.GEOSTouches(p, q);
+// Number the pockets so that ones joined directly or through others share a
+// number. Items after the first `count` have no place yet and stay alone.
+function connect(placed, count = placed.length) {
+  const group = placed.map((_, i) => i);
+  for (let i = 0; i < count; i++)
+    for (let j = 0; j < i; j++)
+      if (
+        group[i] !== group[j] &&
+        placed[i].some(({ p }) => placed[j].some((q) => overlaps(p, q.p)))
+      ) {
+        const old = group[i];
+        group.forEach((n, k) => {
+          if (n === old) group[k] = group[j];
+        });
+      }
+  return group;
+}
+const members = (group) =>
+  [...new Set(group)].map((n) =>
+    range(group.length).filter((i) => group[i] === n),
+  );
+// The outer and inner edges of joined pockets.
+function outlines(parts) {
+  const union = keep(
+    g.GEOSUnaryUnion(
+      geometry(
+        "MultiPolygon",
+        parts.map(({ points }) => [[...points, points[0]]]),
+      ),
+    ),
+  );
+  const shape = coords(union);
+  return (g.GEOSGeomTypeId(union) === 3 ? [shape] : shape).flat();
+}
+// Lay out a whole tray. `pack` is true to arrange every item from scratch,
+// { joined } to do so but keep overlapping ones among the first `joined`
+// together, { keep } to find room only for the items after the first `keep`,
+// and false to leave everything in place. `sheet` skips the labels for the paper-thin fit
 // test.
 function calculate(config, pack, sheet) {
   const items = config.items.map((o) => ({ ...o }));
@@ -287,7 +325,26 @@ function calculate(config, pack, sheet) {
       dy: shift(h, b, d, from?.h),
     };
   }
-  let frame = pack ? null : config.frame;
+  const put = () =>
+    shapes.map((parts, i) =>
+      parts.map(({ points, z, contour }) => {
+        const { x, y } = items[i],
+          path = translate(
+            points,
+            num(x, -10000, 10000),
+            num(y, -10000, 10000),
+          );
+        return {
+          points: path,
+          z,
+          contour: contour && { ...contour, x, y },
+          p: polygon(path),
+        };
+      }),
+    );
+  let frame = pack ? null : config.frame,
+    // How many items have a place of their own.
+    settled = items.length;
   if (pack?.keep) {
     // Leave the first items where they are and only place the ones after them.
     const { keep } = pack;
@@ -319,6 +376,7 @@ function calculate(config, pack, sheet) {
       pitch * cols - 0.5 - 2 * inset - marginMM,
       pitch * rows - 0.5 - 2 * inset - marginMM,
     ]);
+    if (!found) settled = keep;
     added.forEach(([a, b], i) => {
       // Without room, show the new item over the middle as a conflict.
       const [x, y] =
@@ -332,34 +390,43 @@ function calculate(config, pack, sheet) {
     const { cols, rows } = found ?? tray;
     frame = { cols: Math.min(12, cols), rows: Math.min(12, rows) };
   } else if (pack) {
+    // Joined pockets move and turn as one, around their first item.
+    const units = members(
+      pack.joined ? connect(put(), pack.joined) : range(settled),
+    );
+    const offsets = units.map(([first, ...rest]) =>
+      [first, ...rest].map((i) => [
+        items[i].x - items[first].x,
+        items[i].y - items[first].y,
+      ]),
+    );
+    const outline = (u) =>
+      units[u].flatMap((i, n) =>
+        shapes[i].map((part) => ({
+          points: translate(part.points, ...offsets[u][n]),
+        })),
+      );
     const positions = arrange(
-      shapes,
+      units.map((_, u) => outline(u)),
       gap,
       edge,
-      pack === true ? alignment : null,
+      pack === true || pack.joined != null ? alignment : null,
       pitch,
     );
-    positions.forEach(({ x, y, t }, i) => {
-      const item = items[i];
-      item.angle = (((item.angle + t) % 360) + 360) % 360;
-      shapes[i] = object(item);
-      const [a, b] = bounds(shapes[i].flatMap((p) => p.points));
-      item.x = x - a;
-      item.y = y - b;
+    positions.forEach(({ x, y, t }, u) => {
+      offsets[u] = rotate(offsets[u], t);
+      for (const i of units[u]) {
+        items[i].angle = (((items[i].angle + t) % 360) + 360) % 360;
+        shapes[i] = object(items[i]);
+      }
+      const [a, b] = bounds(outline(u).flatMap((p) => p.points));
+      units[u].forEach((i, n) => {
+        items[i].x = x - a + offsets[u][n][0];
+        items[i].y = y - b + offsets[u][n][1];
+      });
     });
   }
-  const placed = shapes.map((parts, i) =>
-    parts.map(({ points, z, contour }) => {
-      const { x, y } = items[i],
-        path = translate(points, num(x, -10000, 10000), num(y, -10000, 10000));
-      return {
-        points: path,
-        z,
-        contour: contour && { ...contour, x, y },
-        p: polygon(path),
-      };
-    }),
-  );
+  const placed = put();
   const all = placed.flat();
   const outline = all.flatMap((p) => p.points);
   let list = config.labels ?? [];
@@ -385,11 +452,14 @@ function calculate(config, pack, sheet) {
     list = list.map((label) =>
       label.x == null ? label : { ...label, x: label.x + dx, y: label.y + dy },
     );
-  // Mark both objects of every pair that is closer than the spacing.
-  const bad = new Set();
+  // Mark both objects of every pair that is closer than the spacing, unless
+  // they are part of the same joined pocket.
+  const bad = new Set(),
+    group = connect(placed, settled);
   placed.forEach((parts, i) => {
     for (let j = 0; j < i; j++)
       if (
+        group[i] !== group[j] &&
         parts.some((p) =>
           placed[j].some((q) => g.GEOSDistanceWithin(p.p, q.p, gap - 1e-6)),
         )
@@ -415,7 +485,11 @@ function calculate(config, pack, sheet) {
   if (height + 1e-8 < minimum)
     error = `Set overall height to at least ${Math.ceil((minimum + (lip ? lipHeight : 0)) * 1000 - 1e-7) / 1000} mm to keep the minimum floor, or enable automatic height.`;
   if (bad.size)
-    error = "Cutouts too close. Move the red objects apart or auto arrange.";
+    error =
+      "Cutouts too close. Move the red objects apart, overlap them to join them, or auto arrange.";
+  if (settled < items.length)
+    error =
+      "No room for the new object. Make space for it or drag it onto another object to join them.";
   if (Math.max(cols, rows) > 12 || height > 168)
     error = "Design exceeds 12 × 12 cells or 168 mm height.";
   const result = {
@@ -429,6 +503,15 @@ function calculate(config, pack, sheet) {
     radius: Math.max(0.5, 3.75 - inset),
     error,
     bad: [...bad].sort((a, b) => a - b),
+    unplaced: settled < items.length,
+    joined: members(group)
+      .filter((list) => list.length > 1)
+      .map((list) => ({
+        items: list,
+        paths: outlines(list.flatMap((i) => placed[i])).map((ring) =>
+          translate(ring, dx, dy),
+        ),
+      })),
     positions: items.map((o) => ({ x: o.x + dx, y: o.y + dy, angle: o.angle })),
     paths: shapes.map((parts) => parts.map((p) => p.points)),
     cuts: all.map(({ points, z, contour }) => [
