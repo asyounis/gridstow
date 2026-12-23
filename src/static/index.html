@@ -74,8 +74,33 @@
           <button id="renameProject">Rename</button>
           <button id="downloadProject">Save to file</button>
         </div>
-        <button id="openSettings">Project settings</button>
         <button id="openFitTest">Print a fit test</button>
+        <details id="projectSettings">
+          <summary>Project settings</summary>
+          <p>Every part follows these unless you change it on that part.</p>
+          <div id="projectMagnets"></div>
+          <button id="allMagnets" class="follow" hidden></button>
+          <h2>Height</h2>
+          <label class="line">One height for all<input id="sharedHeight" type="checkbox" /></label>
+          <div id="sharedHeightOptions" hidden>
+            <div class="pair">
+              <input id="sharedHeightValue" type="number" step="any" aria-label="Project height" />
+              <select id="sharedHeightUnit" aria-label="Project height unit">
+                <option value="7">U</option>
+                <option value="1">mm</option>
+              </select>
+            </div>
+            <p>Without the stacking lip. Cutouts with deeper pockets grow to fit.</p>
+          </div>
+          <button id="allHeight" class="follow" hidden></button>
+          <h2>Grid size</h2>
+          <label class="line">Cell width (mm)<input id="gridSize" type="number" step="any" required aria-describedby="gridWarning" /></label>
+          <p id="gridWarning" role="status"></p>
+          <div class="bar" id="gridButtons" hidden>
+            <button id="applyGrid">Change grid size</button>
+            <button id="cancelGrid">Cancel</button>
+          </div>
+        </details>
         <h2>Layouts</h2>
         <div id="arrangements"></div>
         <button id="newArrangement">+ New layout</button>
@@ -1022,38 +1047,6 @@
         <button class="guideBack">Back</button>
         <button class="guideNext primary" autofocus>Next</button>
       </div>
-    </dialog>
-    <dialog id="projectSettings" aria-labelledby="settingsTitle">
-      <form method="dialog">
-        <h1 id="settingsTitle">Project settings</h1>
-        <p>Every part follows these. You can still change magnets and height on a single part.</p>
-        <section id="projectMagnets"></section>
-        <label class="line" id="allMagnetsLine"><span></span><input id="allMagnets" type="checkbox" /></label>
-        <section id="projectHeights">
-          <h2>Height</h2>
-          <label class="line">Same height for all parts<input id="sharedHeight" type="checkbox" /></label>
-          <div id="sharedHeightOptions" hidden>
-            <div class="pair">
-              <input id="sharedHeightValue" type="number" step="any" aria-label="Project height" required />
-              <select id="sharedHeightUnit" aria-label="Project height unit">
-                <option value="7">Grid units (U)</option>
-                <option value="1">Millimeters</option>
-              </select>
-            </div>
-            <p>For boxes and solid cutout blocks. Includes the feet but not the 3.8 mm stacking lip. A cutout with deeper pockets grows to fit them.</p>
-          </div>
-        </section>
-        <label class="line" id="allHeightLine"><span></span><input id="allHeight" type="checkbox" /></label>
-        <section id="projectGrid">
-          <h2>Grid size</h2>
-          <label>Width of one cell (mm)<input id="gridSize" type="number" step="any" required /></label>
-          <p id="gridWarning" role="status"></p>
-        </section>
-        <div class="bar">
-          <button type="button" id="cancelSettings">Cancel</button>
-          <button value="save" class="primary">Save settings</button>
-        </div>
-      </form>
     </dialog>
     <dialog id="formatPicker" aria-labelledby="formatTitle">
       <h2 id="formatTitle">Choose a file format</h2>
