@@ -505,7 +505,8 @@ try {
     /changed in another tab/,
   );
   await other.click("#recover");
-  await other.waitForSelector('#saveState:text("Saved")');
+  // "Unsaved" also contains "saved", so wait for the error to clear instead.
+  await other.waitForSelector("#saveError", { state: "hidden" });
   await other.close();
   await page.goto(url);
   const widths = await page.evaluate(
