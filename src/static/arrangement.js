@@ -49,7 +49,7 @@ const mm = (n) => +n.toFixed(2) + " mm";
 export function footprint({ turn }, { width, depth }) {
   return turn % 2 ? [depth, width] : [width, depth];
 }
-function* cells({ x, y, w, d }) {
+export function* cells({ x, y, w, d }) {
   for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) yield [i, j];
 }
 const covers = (p, x, y) =>
@@ -70,7 +70,7 @@ function balanced({ x, y, w, d }, points) {
   );
 }
 
-function land(item, specs, grid, surface) {
+export function land(item, specs, grid, surface) {
   const spec = specs.get(item.part);
   const [w, d] = footprint(item, spec);
   const p = {
@@ -203,7 +203,7 @@ function lock(placed) {
     p.slides = Object.keys(directions).filter((name) => !p.held.has(name));
 }
 
-function stack(items, specs, grid) {
+export function stack(items, specs, grid) {
   const surface = new Map();
   const placed = items.map((item) => {
     const p = land(item, specs, grid, surface);

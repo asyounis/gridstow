@@ -138,6 +138,7 @@
             </section>
             <section>
               <h2>Printed parts <small>Click or drag</small></h2>
+              <button id="fillDrawer" aria-haspopup="dialog">Auto-fill drawer</button>
               <div id="arrangeParts"></div>
               <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
               <p id="noParts">Close this layout and add a box or cutout to place it here.</p>
@@ -161,6 +162,10 @@
             <h1>Choose a baseplate</h1>
             <p id="plateChoiceHint"></p>
             <div id="plateCards"></div>
+            <button id="fillNew" aria-haspopup="dialog">
+              <span>Auto-fill a drawer</span>
+              <small>Enter the drawer’s size, pick your parts and get a layout that fits.</small>
+            </button>
           </div>
           <div class="toolbar" id="arrangeCamera">
             <button id="arrange3d"><i data-icon="cube"></i>3D</button
@@ -881,7 +886,7 @@
           <img src="help/7-layout.jpg" width="1200" height="900" loading="lazy" alt="Boxes and a tool tray arranged and stacked on a baseplate, with the layer slider outlined" />
           <figcaption>
             <h2>Try a layout</h2>
-            <p>Choose <b>+ New layout</b> and pick a baseplate. Click parts or drag them into place. Drop one on a part with a stacking lip to stack it. Press <b>R</b> to rotate, even while dragging, and open <b>Hotkeys</b> for more. The layer slider looks inside a stack, and parts that don’t fit turn red.</p>
+            <p>Choose <b>+ New layout</b> and pick a baseplate. Click parts or drag them into place, or let <b>Auto-fill drawer</b> suggest a layout. Drop one on a part with a stacking lip to stack it. Press <b>R</b> to rotate, even while dragging, and open <b>Hotkeys</b> for more. The layer slider looks inside a stack, and parts that don’t fit turn red.</p>
           </figcaption>
         </figure>
         <figure>
@@ -1146,6 +1151,47 @@
         </div>
       </div>
       <p id="libraryNote">Every part can be edited after you add it. Check the fit with one print before making a full set.</p>
+    </dialog>
+    <dialog id="autofill" aria-labelledby="autofillTitle">
+      <form id="fillForm" novalidate>
+        <h2 id="autofillTitle">Auto-fill a drawer</h2>
+        <div id="fillBody">
+          <div>
+            <label>Drawer<select id="fillPlate"></select></label>
+            <div class="pair" id="fillMeasures">
+              <label>Inside width<input id="fillWidth" type="number" step="any" required /></label>
+              <label>Inside depth<input id="fillDepth" type="number" step="any" required /></label>
+            </div>
+            <div class="pair">
+              <label>Inside height<input id="fillHeight" type="number" min="0" step="any" placeholder="Optional" /></label>
+              <label>Unit<select id="fillUnit">
+                <option value="mm">Millimeters</option>
+                <option value="cm">Centimeters</option>
+                <option value="in">Inches</option>
+              </select></label>
+            </div>
+            <label class="line">Stack parts that don’t fit side by side<input id="fillStack" type="checkbox" /></label>
+            <h3>Parts</h3>
+            <ul id="fillParts"></ul>
+            <p id="fillNoParts">This project has no boxes or cutouts yet. Add some first, then come back.</p>
+          </div>
+          <div>
+            <div class="title"><h3 id="fillResult" role="status"></h3><small id="fillCells"></small></div>
+            <div id="fillMap" role="img"></div>
+            <p id="fillFront">Front of the drawer</p>
+            <div id="fillLeft">
+              <h3>Left out</h3>
+              <ul></ul>
+              <p id="fillTip"></p>
+            </div>
+          </div>
+        </div>
+        <div class="bar">
+          <small id="fillReplaces">This replaces the parts in the layout. You can undo it.</small>
+          <button type="button" id="cancelFill">Cancel</button>
+          <button id="useFill" class="primary">Use this layout</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="modelPicker" aria-labelledby="modelTitle">
       <form id="modelForm">
