@@ -54,6 +54,9 @@ const box = () => ({
     slots: 4,
     angle: 60,
     lean: "left",
+    notchSides: ["front", "right"],
+    notchWidth: 40,
+    notchDepth: 12,
   },
 });
 const cutout = () => ({
@@ -200,6 +203,10 @@ test("box fields are validated", () => {
     (p) => (p.design.slots = 2.5),
     (p) => (p.design.angle = 80),
     (p) => (p.design.lean = "up"),
+    (p) => (p.design.notchSides = "front"),
+    (p) => (p.design.notchSides = ["top"]),
+    (p) => (p.design.notchWidth = 5),
+    (p) => (p.design.notchDepth = 500),
     (p) => (p.design.wall = NaN),
     (p) => (p.design.bandColor = "#123456"),
   ])
@@ -213,6 +220,16 @@ test("boxes saved before dividers existed open with one compartment", () => {
     { columns, rows, scoop },
     { columns: 1, rows: 1, scoop: false },
   );
+});
+test("boxes saved before finger cutouts existed keep whole walls", () => {
+  const old = box();
+  for (const key of ["notchSides", "notchWidth", "notchDepth"])
+    delete old.design[key];
+  const { notchSides, notchWidth, notchDepth } = readProject(
+    old,
+    colors,
+  ).design;
+  assert.deepEqual([notchSides, notchWidth, notchDepth], [[], 25, 20]);
 });
 test("boxes saved before diagonal dividers existed keep straight ones", () => {
   const old = box();
