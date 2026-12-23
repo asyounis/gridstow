@@ -75,7 +75,11 @@ try {
 
   // The size buttons on a card set what it adds.
   await page.fill("#librarySearch", "m3x12 socket");
-  await page.click('.sizes button:visible:text-is("1 × 2")');
+  await page.click('.picks button:visible:text-is("1 × 2")');
+  assert.match(await shown.textContent(), /1 × 2 cells/);
+  // Without its lip it leaves the stackable parts.
+  await page.click('.picks label:visible:has-text("Stacking lip")');
+  await tick("stacking", "Not stackable");
   assert.match(await shown.textContent(), /1 × 2 cells/);
   await shown.click();
 
@@ -86,6 +90,7 @@ try {
   assert.equal(await page.inputValue("#labelPicture"), "socket");
   assert.equal(await page.inputValue("#box-width"), "1");
   assert.equal(await page.inputValue("#box-depth"), "2");
+  assert.equal(await page.isChecked("#stackable"), false);
   await page.selectOption("#labelPicture", "button");
   await page.waitForSelector("#next:enabled");
 

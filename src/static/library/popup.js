@@ -4,12 +4,12 @@ import { partIcon } from "../partCards.js";
 import {
   categories,
   filters,
-  items,
-  onGrid,
+  itemsFor,
   search,
-  setGrid,
   sizeName,
   summary,
+  valuesOf,
+  versionWith,
   versionsOf,
 } from "./catalog.js";
 
@@ -17,6 +17,9 @@ const $ = (id) => document.getElementById(id);
 const dialog = $("partLibrary");
 const open = new Set();
 let choose,
+  list,
+  boxes = [],
+  sections = [],
   place = {};
 // The ticked values of each filter.
 const chosen = Object.fromEntries(filters.map(({ id }) => [id, new Set()]));
@@ -28,73 +31,99 @@ function element(tag, className, text = "") {
   return el;
 }
 
-// Cards are made once. Searching only hides and shows them.
+// Cards are made once per list. Searching only hides and shows them.
 const cards = new Map();
+const toggles = { stackable: "Stacking lip", scoop: "Scooped front" };
 function makeCard(item) {
   const li = document.createElement("li");
   const button = element("button", "add");
   const img = new Image();
   const name = element("span", "", item.name);
   const info = element("small", "");
-  const card = { li, img, info, part: null, sizes: [] };
+  const card = { li, img, info, part: null, picks: [] };
   img.alt = "";
   name.append(info);
   button.type = "button";
   button.append(img, name);
   button.onclick = () => {
     dialog.close();
-    choose(onGrid(card.part));
+    choose(card.part);
   };
   li.append(button);
-  if (item.sizes) {
-    const row = element("div", "sizes");
-    row.setAttribute("role", "group");
-    row.setAttribute("aria-label", "Size of " + item.name);
-    card.sizes = versionsOf(item).map((part) => {
-      const pick = element("button", "", sizeName(part.cells));
-      pick.type = "button";
-      pick.onclick = () => showPart(card, part);
-      row.append(pick);
-      return { pick, part };
-    });
-    li.append(row);
+  const { cells, ...others } = item.options ?? {};
+  const change = (id, value) =>
+    showPart(card, versionWith(item, card.part, id, value));
+  const row = (label) => {
+    const div = element("div", "picks");
+    div.setAttribute("role", "group");
+    div.setAttribute("aria-label", label + " of " + item.name);
+    li.append(div);
+    return div;
+  };
+  if (cells) {
+    const sizes = row("Size");
+    for (const value of cells) {
+      // Counts can differ on the project's grid.
+      const version = versionWith(item, item, "cells", value);
+      const size = element("button", "", sizeName(version.cells));
+      size.type = "button";
+      size.onclick = () => change("cells", value);
+      sizes.append(size);
+      card.picks.push(({ choice }) =>
+        size.setAttribute(
+          "aria-pressed",
+          String(choice.cells) === String(value),
+        ),
+      );
+    }
+  }
+  if (Object.keys(others).length) {
+    const options = row("Options");
+    for (const id in others) {
+      const label = element("label", "");
+      const tick = document.createElement("input");
+      tick.type = "checkbox";
+      tick.onchange = () => change(id, tick.checked);
+      label.append(tick, toggles[id]);
+      options.append(label);
+      card.picks.push(({ choice }) => (tick.checked = choice[id]));
+    }
   }
   cards.set(item, card);
   return li;
 }
-// Put one size of a part on its card. That is also the size it adds.
+// Put one version of a part on its card. That is also the one it adds.
 function showPart(card, part) {
-  // Cards and filters keep track of the standard part, and show it as it comes
-  // out on the project's grid.
-  const built = onGrid(part);
   card.part = part;
-  card.info.textContent = summary(built);
-  for (const size of card.sizes) {
-    size.pick.textContent = sizeName(onGrid(size.part).cells);
-    size.pick.setAttribute("aria-pressed", size.part === part);
-  }
-  card.img.dataset.fallback = partIcon(built.type);
-  watchThumbnail(card.img, built);
+  card.info.textContent = summary(part);
+  for (const update of card.picks) update(part);
+  card.img.dataset.fallback = partIcon(part.type);
+  watchThumbnail(card.img, part);
 }
-const sections = categories.flatMap((category) =>
-  category.groups.map((group) => {
-    const section = element("section", "");
-    const list = element("ul", "libraryCards");
-    section.append(element("h3", "", category.name + " · " + group.name), list);
-    list.append(...items.filter((i) => i.group === group).map(makeCard));
-    $("libraryResults").append(section);
-    return section;
-  }),
-);
+function makeSections() {
+  cards.clear();
+  $("libraryResults").replaceChildren();
+  return categories.flatMap((category) =>
+    category.groups.map((group) => {
+      const section = element("section", "");
+      const ul = element("ul", "libraryCards");
+      const title = category.name + " · " + group.name;
+      section.append(element("h3", "", title), ul);
+      ul.append(...list.filter((i) => i.group === group).map(makeCard));
+      $("libraryResults").append(section);
+      return section;
+    }),
+  );
+}
 
-const boxes = filters.flatMap((filter) => {
-  const { id, name, unit, options } = filter;
+function makeFilter(filter) {
+  const { id, name, unit } = filter;
   const group = element("fieldset", "");
   const legend = element("legend", "", name + " ");
   legend.append(element("small", "", unit));
   group.append(legend);
   $("libraryFilters").append(group);
-  return options.map((value) => {
+  return valuesOf(filter, list).map((value) => {
     const label = element("label", "");
     const box = document.createElement("input");
     const count = element("small", "");
@@ -110,7 +139,15 @@ const boxes = filters.flatMap((filter) => {
     group.append(label);
     return { filter, value, label, box, count };
   });
-});
+}
+function show(next) {
+  if (next === list) return;
+  list = next;
+  sections = makeSections();
+  for (const old of $("libraryFilters").querySelectorAll("fieldset"))
+    old.remove();
+  boxes = filters.flatMap(makeFilter);
+}
 $("clearFilters").onclick = () => {
   clearFilters();
   refresh();
@@ -183,7 +220,7 @@ const here = (item) =>
 function renderFilters(query) {
   for (const { filter, value, label, box, count } of boxes) {
     const only = { ...chosen, [filter.id]: new Set([value]) };
-    const n = [...search(query, only).keys()].filter(here).length;
+    const n = [...search(list, query, only).keys()].filter(here).length;
     count.textContent = n;
     box.disabled = !n && !box.checked;
     label.classList.toggle("none", !n);
@@ -193,18 +230,18 @@ function renderFilters(query) {
 
 function refresh() {
   const query = $("librarySearch").value;
-  const found = search(query, chosen);
+  const found = search(list, query, chosen);
   renderTree(found, !!query.trim());
   renderFilters(query);
   let shown = 0;
   for (const [item, card] of cards) {
-    const sizes = here(item) && found.get(item);
-    card.li.hidden = !sizes;
-    if (!sizes) continue;
+    const versions = here(item) && found.get(item);
+    card.li.hidden = !versions;
+    if (!versions) continue;
     shown++;
-    // Keep the size on the card if it passes, or else prefer the usual one.
-    if (!sizes.includes(card.part))
-      showPart(card, sizes.includes(item) ? item : sizes[0]);
+    // Keep the version on the card if it passes, or else prefer the usual one.
+    if (!versions.includes(card.part))
+      showPart(card, versions.includes(item) ? item : versions[0]);
   }
   for (const section of sections)
     section.hidden = !section.querySelector("li:not([hidden])");
@@ -226,10 +263,10 @@ $("closePartLibrary").onclick = () => dialog.close();
 // Let the user pick a part, then hand its design to `add`.
 export function openLibrary(add) {
   choose = add;
+  show(itemsFor(current.pitch));
   place = {};
   $("librarySearch").value = "";
   clearFilters();
-  setGrid(current.pitch);
   // The project list resets the shared thumbnail queue, so watch again.
   for (const [item, card] of cards) showPart(card, item);
   refresh();

@@ -11,7 +11,9 @@ import {
   freeName,
   items,
   search,
+  itemsFor,
   summary,
+  valuesOf,
   versionsOf,
 } from "../src/static/library/catalog.js";
 import { board, box, grid } from "../src/static/library/holders.js";
@@ -24,9 +26,18 @@ const bed = { bedX: 504, bedY: 504, margin: 0, rotate: false };
 // Set LIBRARY=batteries to check one category.
 const only = process.env.LIBRARY;
 
-for (const item of items.filter((i) => !only || i.category.id === only))
-  test(`library: ${item.category.name} / ${item.name}`, () => {
-    const { type, design, cells, units } = item;
+const chosenItems = items.filter((i) => !only || i.category.id === only);
+// The bins for small parts only differ in their label, so one of each group
+// stands for the versions of the rest.
+const checked = chosenItems.flatMap((item) =>
+  item.category.id !== "screws" || item.name === item.group.items[0].name
+    ? versionsOf(item)
+    : [item],
+);
+for (const item of checked)
+  test(`library: ${item.category.name} / ${item.name} ${Object.values(item.choice).join(" ")}`, () => {
+    const { type, design, cells, units, stackable } = item;
+    assert.equal(type === "Box" ? design.stackable : design.lip, stackable);
     assert(item.name.length <= 70 && item.detail, "name and detail");
     // It has to survive being saved and reopened unchanged.
     const saved = readProject(
@@ -85,8 +96,9 @@ test("library: ids, names and files stay unique", () => {
   assert.equal(new Set(groups).size, groups.length);
 });
 test("library search finds words in any order and ignores inch marks", () => {
-  const names = (query) => [...search(query).keys()].map((item) => item.name);
-  assert.equal(search("").size, items.length);
+  const names = (query) =>
+    [...search(items, query).keys()].map((item) => item.name);
+  assert.equal(search(items, "").size, items.length);
   assert.deepEqual(names("m3x12 socket"), ["M3x12 socket head screws"]);
   assert.deepEqual(names("SOCKET  M3×12"), ["M3x12 socket head screws"]);
   const quarter = names('1/4" bit');
@@ -109,7 +121,7 @@ test("library cards say how much a part holds and takes up", () => {
 test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
   for (const item of items.filter((i) => i.category.id === "screws")) {
     // Only screws too long to lie in a 1 × 1 skip that size.
-    const sizes = item.sizes.join(" ");
+    const sizes = item.options.cells.join(" ");
     const length = +(item.design.label.split("x")[1] ?? 0);
     assert(length > 30 || sizes === "1,1 1,2 2,1", item.name);
     assert(length < 39 || sizes === "1,2 2,1", item.name);
@@ -125,6 +137,7 @@ test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
 test("library filters widen within one filter and narrow across filters", () => {
   const pick = (query, picked) =>
     search(
+      items,
       query,
       Object.fromEntries(
         Object.entries(picked).map(([id, values]) => [id, new Set(values)]),
@@ -138,7 +151,7 @@ test("library filters widen within one filter and narrow across filters", () => 
   assert(two.size && both.size === two.size);
   // Only the sizes of a bin that pass are offered.
   const sizes = (picked) =>
-    [...pick("m3x12 socket", picked).values()]
+    [...pick("m3x12 socket", { stacking: ["Stackable"], ...picked }).values()]
       .flat()
       .map((part) => String(part.cells));
   assert.deepEqual(sizes({}), ["1,1", "1,2", "2,1"]);
@@ -149,8 +162,61 @@ test("library filters widen within one filter and narrow across filters", () => 
   assert.deepEqual(sizes({ height: [4] }).length, 3);
   assert.deepEqual(sizes({ height: [5] }), []);
   // Every listed value finds something.
-  for (const { id, options } of filters)
-    for (const value of options) assert(pick("", { [id]: [value] }).size);
+  for (const filter of filters)
+    for (const value of valuesOf(filter, items))
+      assert(pick("", { [filter.id]: [value] }).size);
+});
+test("boxes come with and without a stacking lip, memory cards only without", () => {
+  const stacking = (item) =>
+    versionsOf(item)
+      .map((part) => part.stackable)
+      .sort();
+  const of = (id) => items.filter((item) => item.category.id === id);
+  for (const item of items.filter((i) => i.type === "Box"))
+    assert.deepEqual([...new Set(stacking(item))], [false, true], item.name);
+  for (const item of of("cards")) assert.deepEqual(stacking(item), [false]);
+  const cards = (value) =>
+    search(items, "sd card", { stacking: new Set([value]) }).size;
+  assert.equal(cards("Stackable"), 0);
+  assert(cards("Not stackable") > 0);
+});
+test("general boxes cover every size from 1 × 1 to 6 × 6", () => {
+  const [plain, blank] = items
+    .find((item) => item.category.id === "boxes")
+    .category.groups.map((group) => items.filter((i) => i.group === group));
+  for (const list of [plain, blank])
+    assert.equal(new Set(list.map((item) => String(item.cells))).size, 36);
+  assert(plain.every(({ design }) => design.label === null));
+  assert(blank.every(({ design }) => design.label === ""));
+});
+test("divided boxes have as many compartments as they say", () => {
+  const divided = items.filter((item) => item.group.id === "divided");
+  assert.equal(divided.length, 4);
+  for (const { name, design } of divided.flatMap(versionsOf))
+    assert.equal(design.columns * design.rows, +name.match(/\d/)[0]);
+});
+test("the library is built once for each grid size", () => {
+  assert.equal(itemsFor(42), items);
+  assert.equal(itemsFor(50), itemsFor(50));
+  const [box] = itemsFor(63.5).filter((item) => item.name === "Box 6 × 6");
+  assert.deepEqual(box.cells, [4, 4]);
+  assert(versionsOf(box).every((part) => String(part.cells) === "4,4"));
+});
+test("a tray that can be stacked gets deeper pockets and a wider edge", () => {
+  const { options, build } = grid({
+    name: "Pin",
+    shape: "circle",
+    width: 9.5,
+    units: 3,
+    cells: [1, 1],
+    stackDepth: 20,
+  });
+  assert.deepEqual(options, { stackable: [false, true] });
+  const { design, units } = build({ stackable: true });
+  assert.equal(design.lip, true);
+  assert.equal(design.items[0].depth, 20);
+  assert.equal(units, 4);
+  assert(design.items[0].grid.wall >= 3.8);
 });
 test("a part added twice gets a new name", () => {
   const parts = [{ name: "D battery holder" }, { name: "Box 1" }];
@@ -224,8 +290,8 @@ function holes({ design }) {
 }
 for (const pitch of [25, 36, 50, 63.5])
   test(`library parts adapt to a ${pitch} mm grid`, () => {
-    for (const item of items) {
-      const part = item.build({ pitch });
+    for (const item of items.flatMap(versionsOf)) {
+      const part = item.build({ ...item.choice, pitch });
       const [w, h] = part.cells.map((n) => n * pitch - 0.5);
       assert(Math.max(...part.cells) <= 12, item.name);
       if (part.type === "Box") {
@@ -243,7 +309,10 @@ for (const pitch of [25, 36, 50, 63.5])
       const all = holes(part);
       assert.equal(all.length, part.holds, item.name);
       all.forEach(([a, b, c, d], i) => {
-        assert(Math.min(a, b, w - c, h - d) > 1.99, item.name + " edge");
+        assert(
+          Math.min(a, b, w - c, h - d) > (part.stackable ? 3.79 : 1.99),
+          item.name + " edge",
+        );
         for (const [e, f, g, k] of all.slice(0, i))
           assert(
             Math.max(a - g, e - c, b - k, f - d) > 1.9,
