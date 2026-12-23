@@ -98,10 +98,10 @@ export function footprint({ turn }, { width, depth }) {
   return turn % 2 ? [depth, width] : [width, depth];
 }
 // Parts are compared in quarters of a cell, the size of the smallest foot.
-const half = 0.5;
+export const half = 0.5;
 // Sockets have walls along the grid lines, and at the end of a half cell.
 const isWall = (n, end) => Number.isInteger(n) || n === end;
-function* quarters({ x, y, w, d }) {
+export function* quarters({ x, y, w, d }) {
   for (let j = y; j < y + d; j += half)
     for (let i = x; i < x + w; i += half) yield [i, j];
 }
@@ -137,7 +137,7 @@ function balanced({ x, y, w, d }, points) {
   );
 }
 
-function land(item, specs, grid, surface) {
+export function land(item, specs, grid, surface) {
   const spec = specs.get(item.part);
   const [w, d] = footprint(item, spec);
   const p = {
@@ -309,7 +309,7 @@ function lock(placed) {
     p.slides = Object.keys(directions).filter((name) => !p.held.has(name));
 }
 
-function stack(items, specs, grid) {
+export function stack(items, specs, grid) {
   const surface = new Map();
   const placed = items.map((item) => {
     const p = land(item, specs, grid, surface);

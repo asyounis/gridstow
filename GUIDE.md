@@ -225,6 +225,19 @@ A part can’t be dropped where it won’t seat. Every cell needs support from p
 
 **Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its layouts update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
 
+### Auto-fill a drawer
+
+Choose **Auto-fill a drawer** when you start a layout, or **Auto-fill drawer** above its parts later. Pick one of the project’s baseplates, or enter the inside width and depth of a new drawer. Then set how many of each part you want. The preview updates as you type and lists what was left out and why.
+
+- **Inside height** is optional. With it, nothing ends up taller than the drawer, counting the baseplate and stacking lips.
+- Parts go side by side first. Turn on **Stack parts that don’t fit side by side** to put the rest on parts with a stacking lip.
+- Half-size boxes go side by side where they can, so they hold each other in place.
+- Parts keep the direction you designed them in when they can, so labels face the front.
+
+**Use this layout** places the parts. A new drawer also adds its baseplate to the project, centered in the drawer. The result is a normal layout, so you can move, add or remove parts. Filling a layout again replaces its parts, and **Undo** brings them back.
+
+When not everything fits, Auto-fill covers as much of the baseplate as it can. It may not find the best answer for a very full, large drawer.
+
 ## Filament palette
 
 Click a color swatch to choose from 53 generically named colors. The palette combines [PLA Basic](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf) and [PLA Matte](https://bambulab-us.myshopify.com/products/pla-matte?variant=41078280159368) hex values, with duplicate colors shown once. The palette is bundled locally. Box and Cutout use the chosen hex values in their previews and 3MF color metadata. Baseplate uses the selection for preview only. Screen colors are approximate. Check filament assignments in the slicer before printing.
