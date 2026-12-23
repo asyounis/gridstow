@@ -25,6 +25,10 @@ try {
   page.setDefaultTimeout(6000);
   const url = server.resolvedUrls.local[0];
   const errors = [];
+  page.on("dialog", (d) => {
+    errors.push("Browser popup: " + d.message());
+    d.dismiss();
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   let folder,
     file,
@@ -162,11 +166,15 @@ try {
   await page.fill(".nameInput", "Drawer");
   await click('.projectRow button:text("Duplicate")');
   await page.waitForSelector('.openProject:text("Drawer copy")');
-  page.once("dialog", (d) => d.accept());
   await page
     .locator(".projectRow", { hasText: "Drawer copy" })
     .getByText("Delete")
     .click();
+  assert.equal(
+    await page.textContent("#confirmTitle"),
+    'Delete "Drawer copy"?',
+  );
+  await click("#confirmAction");
   await page.waitForFunction(
     () => document.querySelectorAll(".projectRow").length === 1,
   );
@@ -178,8 +186,8 @@ try {
   await page.waitForSelector("#disconnectDrive");
   assert(!file);
   const move = async (label) => {
-    page.once("dialog", (d) => d.accept());
-    await page.getByText(label, { exact: true }).click();
+    await page.locator(".projectRow").getByText(label, { exact: true }).click();
+    await click("#confirmAction");
   };
   await move("Move to Drive");
   await page.waitForSelector('.badge:text("Google Drive")');
@@ -237,9 +245,22 @@ try {
   await click(".partRow:first-child .partButton");
   await click("#copyPart");
   assert.equal(await page.locator(".partButton").count(), 3);
-  page.once("dialog", (d) => d.accept());
+  // Only the action button deletes, even after an earlier yes.
+  for (const cancel of [
+    () => page.keyboard.press("Escape"),
+    () => page.keyboard.press("Enter"),
+    () => click("#confirm .cancel"),
+  ]) {
+    await click("#deletePart");
+    await cancel();
+    await page.waitForSelector("#confirm", { state: "hidden" });
+    assert.equal(await page.locator(".partButton").count(), 3);
+  }
   await click("#deletePart");
-  assert.equal(await page.locator(".partButton").count(), 2);
+  await click("#confirmAction");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".partButton").length === 2,
+  );
   await click("#projects");
   await page.waitForSelector("#home:not([inert])");
   await page.setInputFiles("#projectFile", {

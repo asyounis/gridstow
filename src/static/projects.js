@@ -8,6 +8,7 @@ import { readCollection } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
 import { pickModels } from "./modelPicker.js";
 import { pla } from "./filaments.js";
+import { confirmAction } from "./confirm.js";
 import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
 
@@ -153,11 +154,13 @@ export function projects(snapshot, restore) {
   async function move(entry) {
     const remote = !!entry.link;
     if (
-      !confirm(
-        remote
-          ? "Move this project to this browser and put the Drive file in Trash?"
-          : "Move this project to Google Drive and remove the browser copy?",
-      )
+      !(await confirmAction({
+        title: 'Move "' + entry.name + (remote ? '" to local?' : '" to Drive?'),
+        message: remote
+          ? "The project is saved in this browser and the Drive file goes to Trash."
+          : "The project is saved to Google Drive and the browser copy is removed.",
+        action: remote ? "Move to local" : "Move to Drive",
+      }))
     )
       return;
     const { project } = await load(entry);
@@ -226,11 +229,13 @@ export function projects(snapshot, restore) {
       action("Delete", () =>
         run(async () => {
           if (
-            !confirm(
-              entry.link
-                ? 'Move "' + entry.name + '" to Drive Trash?'
-                : 'Delete "' + entry.name + '" from this browser?',
-            )
+            !(await confirmAction({
+              title: 'Delete "' + entry.name + '"?',
+              message: entry.link
+                ? "The file moves to Trash in Google Drive."
+                : "The project is removed from this browser. This can't be undone.",
+              action: "Delete project",
+            }))
           )
             return;
           if (entry.link) await drive.trash(entry.link);
@@ -461,14 +466,14 @@ export function projects(snapshot, restore) {
     copy.name = copy.name.slice(0, 75) + " copy";
     addArrangement(copy);
   };
-  $("deleteArrangement").onclick = () => {
+  $("deleteArrangement").onclick = async () => {
     const { arrangements } = active.project;
     if (
-      !confirm(
-        'Delete "' +
-          arrangements[arranging].name +
-          '"? Its parts stay in the project.',
-      )
+      !(await confirmAction({
+        title: 'Delete "' + arrangements[arranging].name + '"?',
+        message: "Its parts stay in the project.",
+        action: "Delete arrangement",
+      }))
     )
       return;
     arrangements.splice(arranging, 1);
@@ -613,23 +618,23 @@ export function projects(snapshot, restore) {
     select(parts.length - 1);
     save();
   };
-  $("deletePart").onclick = () => {
+  $("deletePart").onclick = async () => {
     const { parts, arrangements } = active.project;
     const { id, name } = parts[selected];
     const used = arrangements.filter(
       (a) => a.plate === id || a.items.some((item) => item.part === id),
     );
     if (
-      !confirm(
-        'Delete "' +
-          name +
-          '" from this project?' +
+      !(await confirmAction({
+        title: 'Delete "' + name + '"?',
+        message:
+          "The part is removed from this project" +
           (used.length
-            ? " It will also be removed from " +
-              used.map((a) => '"' + a.name + '"').join(", ") +
-              "."
-            : ""),
-      )
+            ? " and from " + used.map((a) => '"' + a.name + '"').join(", ")
+            : "") +
+          ". This can't be undone.",
+        action: "Delete part",
+      }))
     )
       return;
     parts.splice(selected, 1);
