@@ -24,9 +24,7 @@ export const needsSelection = new Set([
 // Letters count only while the drawer has focus, because speech input can type
 // stray letters. Holding a key repeats moves but nothing else.
 export function hotkey(e, focused) {
-  if (e.altKey) return;
-  if (e.ctrlKey || e.metaKey)
-    return e.key.toLowerCase() === "z" && !e.shiftKey ? "undo" : undefined;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (arrows[e.key]) {
     if (!e.shiftKey) return arrows[e.key];
     return { ArrowUp: "layerUp", ArrowDown: "layerDown" }[e.key];

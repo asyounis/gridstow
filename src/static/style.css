@@ -1471,6 +1471,11 @@ input[type="number"], #setup input[type="number"],
 
 header:has(#steps[hidden]) #help { margin-left:auto; }
 #saveState { color:var(--muted); font-size:12px; }
+#historyTools { display:flex; gap:2px; }
+#historyTools[hidden] { display:none; }
+#historyTools button { display:grid; place-items:center; width:34px; height:34px; padding:0; border-radius:8px; background:transparent; color:var(--ink); }
+#historyTools button:hover { background:var(--concrete); }
+#historyTools button:disabled { background:transparent; color:var(--muted); opacity:.45; cursor:default; }
 #home { align-items:start; padding-top:clamp(30px,7vh,85px); }
 #dashboard { width:min(100%,980px); min-width:0; }
 .bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
