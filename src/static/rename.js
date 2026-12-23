@@ -36,3 +36,9 @@ export function rename(target, label, name, commit) {
   input.focus();
   input.select();
 }
+// Rename a saved project. The entry only changes once the write succeeds.
+export async function renameEntry(entry, name, load, write) {
+  const project = { ...(await load(entry)).project, name };
+  await write(entry, project);
+  Object.assign(entry, { name, project });
+}
