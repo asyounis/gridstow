@@ -34,7 +34,7 @@ const object = (points, name) => ({
   fy: 0,
 });
 
-export async function cutGeometry(cutout) {
+export async function cutGeometry(cutout, channel = "cutout") {
   const result = await job(
     "plan",
     {
@@ -45,7 +45,7 @@ export async function cutGeometry(cutout) {
       margin: 0,
       rotate: false,
     },
-    "cutout",
+    channel,
   );
   const {
     size: [w, h],

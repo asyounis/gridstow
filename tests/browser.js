@@ -74,19 +74,28 @@ try {
       await page.click("#newProject");
       await page.fill("#projectName", "Workshop");
       await page.click("#saveProject");
-      await page.click("#choosePlate");
+      await page.click("#cardPlate");
       await page.fill("#size1", "5");
       await page.goBack();
       await page.waitForSelector("#home");
       await page.goForward();
+      await page.waitForSelector(".choices");
+      await page.click(".partButton");
       await page.waitForSelector("#size1");
       assert.equal(await page.inputValue("#size1"), "5");
       async function reopen(type) {
         await page.waitForSelector('#saveState:text("Saved")');
         await page.reload();
         await page.click(".openProject");
+        await page.waitForSelector(".choices");
         await page
-          .locator("#parts button")
+          .locator(".partButton")
+          .filter({ hasText: type })
+          .last()
+          .locator('img[src^="data:image/png"]')
+          .waitFor();
+        await page
+          .locator(".partButton")
           .filter({ hasText: type })
           .last()
           .click();
@@ -108,13 +117,13 @@ try {
         await page.click(".openProject");
         try {
           if (mode === "Box") {
-            await page.click("#chooseBox");
+            await page.click("#cardBox");
             await page.click("#labelToggle");
             await page.click('#labelMode [data-mode="raised"]');
             await page.fill("#labelText", "M3 Bolts");
             await page.check("#bandEnabled");
           } else {
-            await page.click("#chooseCutout");
+            await page.click("#cardCutout");
             await page.setInputFiles("#photo", "tests/fixtures/paper." + mode);
             await page.selectOption("#paper", "210,297");
             await page.click("#extract");

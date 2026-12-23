@@ -87,15 +87,29 @@ try {
     await page.waitForSelector("#workspace");
   }
   await create("Drawer", "local");
-  await click("#choosePlate");
+  await click("#cardPlate");
   await page.fill("#size0", "9");
   await click("#next");
   await page.fill("#bedX", "222");
   await click("#choosePlate");
   assert.equal(await page.inputValue("#size0"), "5");
   await page.fill("#size0", "7");
-  await click("#parts button:first-child");
+  await click("#closePart");
+  await page.waitForSelector(".choices");
+  assert.equal(await page.locator(".choices button").count(), 3);
+  assert(await page.isHidden("main"));
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('.partButton img[src^="data:image/png"]')
+        .length === 2,
+  );
+  const images = await page
+    .locator(".partButton img")
+    .evaluateAll((imgs) => imgs.map((img) => img.src));
+  assert.notEqual(images[0], images[1]);
+  await click(".partRow:first-child .partButton");
   assert.equal(await page.inputValue("#size0"), "9");
+  assert(await page.isVisible(".partRow:first-child #partTools"));
   await click("#next");
   assert.equal(await page.inputValue("#bedX"), "222");
   await saved();
@@ -122,7 +136,7 @@ try {
     [378, 294],
   );
   await click(".openProject");
-  await click("#parts button:last-child");
+  await click(".partRow:last-child .partButton");
   await page.fill("#size0", "8");
   await saved();
   assert.equal(project.parts[1].design.dimensions[0], 336);
@@ -146,12 +160,13 @@ try {
   assert.equal(await page.locator(".projectRow").count(), 2);
   await page.setInputFiles("#projectFile", await backup.path());
   await page.waitForSelector("#workspace");
-  assert.equal(await page.locator("#parts button").count(), 2);
+  assert.equal(await page.locator(".partButton").count(), 2);
+  await click(".partRow:first-child .partButton");
   await click("#copyPart");
-  assert.equal(await page.locator("#parts button").count(), 3);
+  assert.equal(await page.locator(".partButton").count(), 3);
   page.once("dialog", (d) => d.accept());
   await click("#deletePart");
-  assert.equal(await page.locator("#parts button").count(), 2);
+  assert.equal(await page.locator(".partButton").count(), 2);
   await click("#projects");
   await page.waitForSelector("#home:not([inert])");
   await page.setInputFiles("#projectFile", {
@@ -160,7 +175,7 @@ try {
     buffer: Buffer.from(JSON.stringify(project.parts[0])),
   });
   await page.waitForSelector("#workspace");
-  assert.equal(await page.locator("#parts button").count(), 1);
+  assert.equal(await page.locator(".partButton").count(), 1);
   assert.deepEqual(errors, []);
   console.log(
     "Multi-part editing, migration, moves and simulated Drive recovery passed.",

@@ -57,7 +57,8 @@ function start() {
       };
     }
     const { id, op, data } = active;
-    indicator = setTimeout(() => notify(labels[op]), 600);
+    if (active.channel !== "thumbnail")
+      indicator = setTimeout(() => notify(labels[op]), 600);
     deadline = setTimeout(
       () => reset("Processing timed out. Try a smaller design or photo."),
       60000,

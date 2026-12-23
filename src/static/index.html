@@ -82,15 +82,32 @@
           <button id="renamePart">Rename</button>
           <button id="copyPart">Duplicate</button>
           <button id="deletePart">Delete</button>
+          <button id="closePart">Close part <span aria-hidden="true">×</span></button>
         </div>
         <div id="saveError" role="alert" hidden>
           <p></p><button id="retry">Retry save</button><button id="recover">Save local copy</button>
         </div>
       </div>
       <div id="emptyParts">
-        <img src="brand/part_box.png" alt=""/>
-        <h1>Add your first part</h1>
-        <p>Choose a baseplate, box or cutout to start designing.</p>
+        <div class="picker">
+          <h1>What would you like to make?</h1>
+          <div class="choices">
+            <button id="cardPlate">
+              <img src="brand/part_baseplate.png" alt="" />
+              <span>Baseplate <b>→</b></span>
+              <small>Fit a grid to your drawer.</small>
+            </button>
+            <button id="cardBox">
+              <img src="brand/part_box.png" alt="" />
+              <span>Box <b>→</b></span>
+              <small>Make a bin that fits the grid.</small>
+            </button>
+            <button id="cardCutout">
+              <img src="brand/part_cutout.png" alt="" /><span>Cutout <b>→</b></span
+              ><small>Trace your tools from a photo.</small>
+            </button>
+          </div>
+        </div>
       </div>
     <main hidden>
       <aside id="design">
@@ -665,7 +682,7 @@
     <dialog>
       <h2>How to use</h2>
       <p>
-        Create or open a project. Choose a part type to add a design, or select a saved part to edit it. Edits autosave to the project’s chosen location.
+        Create or open a project. Choose a part type to add a design, or select a saved part to edit it. Use <b>Close part</b> to return to the three large cards. Edits autosave to the project’s chosen location.
       </p>
       <p>
         <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter

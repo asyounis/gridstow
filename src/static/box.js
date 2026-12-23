@@ -18,7 +18,7 @@ export const defaultBox = {
   floor: 1.2,
 };
 
-export async function boxGeometry(box) {
+export async function boxGeometry(box, channel = "box") {
   // The design preview has no printer constraint. Print setup checks the selected bed.
   const result = await job(
     "plan",
@@ -30,7 +30,7 @@ export async function boxGeometry(box) {
       margin: 0,
       rotate: false,
     },
-    "box",
+    channel,
   );
   const geo = geometry(result.meshes[result.pieces[0].key], box);
   return geo.translate(

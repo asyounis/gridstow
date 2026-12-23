@@ -1,0 +1,122 @@
+import * as T from "three";
+import { baseplate, layout, pitch } from "./baseplate.js";
+import { boxGeometry } from "./box.js";
+import { cutGeometry } from "./cutout.js";
+
+function geometry({ type, design }) {
+  if (type === "Box") return boxGeometry(design, "thumbnail");
+  if (type === "Cutout") return cutGeometry(design, "thumbnail");
+  const size = design.custom
+    ? design.dimensions
+    : design.dimensions.map((mm) => Math.floor(mm / pitch) * pitch);
+  return baseplate(layout(...size, design.alignX, design.alignY), design.style);
+}
+
+// One small offscreen renderer for the entire list, independent of the editor camera.
+function createRenderer() {
+  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setSize(156, 138);
+  const scene = new T.Scene();
+  const light = new T.DirectionalLight(0xffffff, 2.1);
+  light.position.set(-3, 7, 4);
+  scene.add(light, new T.HemisphereLight(0xffffff, 0xcfdcff, 1.8));
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000);
+  camera.position.set(340, 560, 515).setLength(1200);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const material = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.64,
+  });
+  return (geo, part) => {
+    geo.center();
+    const bounds = geo.boundingBox
+      .clone()
+      .applyMatrix4(camera.matrixWorldInverse);
+    const size = bounds.getSize(new T.Vector3());
+    const h = Math.max((size.x * 138) / 156, size.y) * 0.54;
+    const w = (h * 156) / 138;
+    Object.assign(camera, { left: -w, right: w, top: h, bottom: -h });
+    camera.updateProjectionMatrix();
+    material.color.set(part.design.color ?? 0xffffff);
+    material.flatShading = part.type !== "Baseplate";
+    material.needsUpdate = true;
+    const mesh = new T.Mesh(geo, material);
+    scene.add(mesh);
+    try {
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL();
+    } finally {
+      scene.remove(mesh);
+    }
+  };
+}
+
+// Part snapshots are replaced on edit. Cache only the current snapshots and
+// render visible rows serially so long lists don't flood the geometry worker.
+const cache = new WeakMap(),
+  parts = new WeakMap(),
+  queue = new Map();
+let draw,
+  running = false;
+async function processQueue() {
+  if (running) return;
+  running = true;
+  try {
+    while (queue.size) {
+      const [img, part] = queue.entries().next().value;
+      queue.delete(img);
+      if (!img.isConnected) continue;
+      let geo;
+      try {
+        if (!cache.has(part)) {
+          geo = await geometry(part);
+          draw ??= createRenderer();
+          cache.set(part, draw(geo, part));
+        }
+        if (parts.get(img) === part) img.src = cache.get(part);
+      } catch {
+        // Incomplete or invalid designs still have their type illustration.
+        if (parts.get(img) === part) img.src = img.dataset.fallback;
+      } finally {
+        geo?.dispose();
+      }
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  } finally {
+    running = false;
+  }
+}
+const observer = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) queue.delete(target);
+    else enqueue(target);
+  }
+});
+function enqueue(img) {
+  const part = parts.get(img);
+  if (!part) return;
+  if (part.type === "Cutout" && !part.design.items.length) {
+    img.src = img.dataset.fallback;
+    return;
+  }
+  queue.set(img, part);
+  processQueue();
+}
+export function watchThumbnail(img, part) {
+  parts.set(img, part);
+  img.src = cache.get(part) ?? img.dataset.fallback;
+  observer.observe(img);
+}
+let timer;
+export function updateThumbnail(img, part) {
+  parts.set(img, part);
+  queue.delete(img);
+  clearTimeout(timer);
+  timer = setTimeout(() => enqueue(img), 300);
+}
+export function resetThumbnails() {
+  clearTimeout(timer);
+  observer.disconnect();
+  queue.clear();
+}

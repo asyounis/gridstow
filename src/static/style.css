@@ -1302,23 +1302,22 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #rail .bar button { background:transparent; padding:4px; font-size:12px; }
 #rail button:hover { color:var(--red); }
 #addParts, #parts { display:grid; gap:6px; }
-#addParts button, #parts button { justify-content:flex-start; padding:8px 12px; gap:10px; }
+#addParts button, #parts .partButton { justify-content:flex-start; padding:8px 12px; gap:10px; }
 #addParts img { width:38px; height:29px; object-fit:contain; }
 #addParts button::after { content:"+"; margin-left:auto; color:var(--red); font-size:18px; }
-#parts button { display:block; text-align:left; overflow-wrap:anywhere; min-width:0; border:1px solid transparent; }
-#parts button[aria-pressed=true] { background:white; border-color:var(--red); }
+#parts .partButton { display:block; text-align:left; overflow-wrap:anywhere; min-width:0; border:1px solid transparent; }
+#parts .partButton[aria-pressed=true] { background:white; border-color:var(--red); }
 #saveError { margin-top:16px; }
 #saveError button { margin-top:8px; }
-#emptyParts { align-self:center; }
-#emptyParts img { width:min(260px,80%); }
+
 @media(max-width:1000px) {
   #workspace { display:block; }
   #rail { height:auto; padding:12px 18px; border-bottom:1px solid var(--line); }
   #rail h2 { margin:10px 0 5px; }
   #projectTitle, #rail .bar { display:inline-flex; margin:0 6px 0 0; max-width:100%; }
   #addParts,#parts { display:flex; overflow:auto; }
-  #addParts button,#parts button { flex:none; max-width:220px; }
-  #parts { max-height:130px; }
+  #addParts button,#parts .partButton { flex:none; max-width:220px; }
+  #parts { max-height:170px; }
 }
 @media(max-width:840px) {
   header #help { font-size:0; gap:0; }
@@ -1336,4 +1335,88 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #saveState { font-size:11px; }
   header:has(#projects:not([hidden])) .logo { display:none; }
   header #help { margin-left:auto; }
+}
+
+.picker {
+  width: min(1080px, 100%);
+}
+.picker h1 {
+  font-size: clamp(26px, 3.4vw, 40px);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  margin-bottom: 36px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+}
+.choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0 clamp(14px, 2vw, 24px) 26px;
+  border-radius: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px #1414140a;
+  transition:
+    transform 0.18s,
+    border-color 0.18s;
+}
+.choices button:hover {
+  background: white;
+  border-color: var(--red);
+  transform: translateY(-3px);
+}
+.choices img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 5px #14141430);
+}
+.choices span {
+  font-size: 24px;
+}
+.choices b {
+  float: right;
+  color: var(--red);
+}
+.choices small { font:400 16px/1.55 Inter,sans-serif; }
+#emptyParts {
+  display:grid;
+  place-items:center;
+  min-width:0;
+  background:radial-gradient(var(--border) .85px, transparent 1px) center / 20px 20px, var(--concrete);
+}
+#parts .partButton {
+  display:flex;
+  align-items:center;
+  padding:8px;
+  width:100%;
+}
+.partButton img { width:52px; height:46px; object-fit:contain; flex:none; }
+.partButton span,.partRow { min-width:0; }
+#rail #partTools { margin:3px 0 7px; justify-content:space-between; }
+#rail #partTools button { padding:4px 2px; }
+#rail #closePart {
+  width:100%;
+  background:white;
+  border:1px solid var(--border);
+  font-size:13px;
+  padding:6px;
+}
+@media(max-width:1000px) {
+  #parts .partRow { flex:0 0 185px; }
+  #emptyParts { min-height:50vh; }
+  #rail #partTools { display:flex; }
+}
+@media(max-width:700px) {
+  .choices { grid-template-columns:1fr; gap:14px; }
+  .picker { max-width:370px; }
+  .picker h1 { margin-bottom:20px; }
+  .choices button { padding:0 18px 18px; }
+  .choices img { height:135px; }
 }

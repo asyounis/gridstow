@@ -1,3 +1,8 @@
+import {
+  watchThumbnail,
+  updateThumbnail,
+  resetThumbnails,
+} from "./thumbnails.js";
 import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
@@ -290,6 +295,10 @@ export function projects(snapshot, restore) {
     if (json === last) return;
     last = json;
     parts[selected] = structuredClone(part);
+    updateThumbnail(
+      $("parts").children[selected].querySelector("img"),
+      parts[selected],
+    );
     save();
   }
   function render() {
@@ -298,16 +307,35 @@ export function projects(snapshot, restore) {
     $("locationName").textContent = locationName(active);
     document.title = name + " · Grid Stow";
     $("partsTitle").textContent = "Parts (" + parts.length + ")";
+    resetThumbnails();
+    const tools = $("partTools");
+    tools.hidden = selected < 0;
+    $("rail").append(tools);
     $("parts").replaceChildren(
       ...parts.map((part, index) => {
-        const button = action(part.name, () => select(index));
-        button.append(element("small", part.type));
+        const row = element("div", "", "partRow");
+        const button = action("", () => select(index));
+        button.className = "partButton";
+        const img = new Image();
+        img.alt = "";
+        img.dataset.fallback = $(
+          part.type === "Baseplate" ? "choosePlate" : "choose" + part.type,
+        ).querySelector("img").src;
+        watchThumbnail(img, part);
+        const label = element("span", part.name);
+        label.append(element("small", part.type));
+        button.append(img, label);
         button.setAttribute("aria-pressed", index === selected);
-        return button;
+        row.append(button);
+        if (index === selected) row.append(tools);
+        return row;
       }),
     );
-
-    $("partTools").hidden = selected < 0;
+    if (selected >= 0)
+      tools.parentElement.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
   }
   function select(index, newType) {
     changed();
@@ -332,7 +360,8 @@ export function projects(snapshot, restore) {
     dialog.close();
     $("home").hidden = true;
     $("workspace").hidden = $("projects").hidden = false;
-    select(record.project.parts.length ? 0 : -1);
+    select(-1);
+    $("rail").scrollTop = 0;
     saved();
   }
   async function leave() {
@@ -341,6 +370,7 @@ export function projects(snapshot, restore) {
       history.pushState({ project: active.id, drive: !!active.link }, "");
       return;
     }
+    resetThumbnails();
     active = null;
     selected = -1;
     restore(null);
@@ -401,7 +431,9 @@ export function projects(snapshot, restore) {
     chooseBox: "Box",
     chooseCutout: "Cutout",
   }))
-    $(id).onclick = () => select(active.project.parts.length, type);
+    $(id).onclick = $(id.replace("choose", "card")).onclick = () =>
+      select(active.project.parts.length, type);
+  $("closePart").onclick = () => select(-1);
   $("renameProject").onclick = () => {
     const name = rename(active.project.name);
     if (name) {
