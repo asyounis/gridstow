@@ -30,6 +30,12 @@ try {
       type,
       touchPoints: points.map(([x, y], id) => ({ x, y, id })),
     });
+  // Rest before lifting, as when placing something. A finger that lifts while it
+  // moves is a flick, and the browser ignores a tap that stops a flick.
+  async function lift() {
+    await page.waitForTimeout(150);
+    await touch("touchEnd");
+  }
   async function drag(from, to) {
     await touch("touchStart", from);
     for (let i = 1; i <= 6; i++)
@@ -37,7 +43,7 @@ try {
         "touchMove",
         from.map((n, axis) => n + ((to[axis] - n) * i) / 6),
       );
-    await touch("touchEnd");
+    await lift();
   }
   const middle = async (selector) => {
     const { x, y, width, height } = await page.locator(selector).boundingBox();
@@ -153,7 +159,7 @@ try {
   await touch("touchStart", part, [part[0] + 60, part[1]]);
   await touch("touchMove", part, [part[0] + 90, part[1]]);
   await touch("touchMove", part, [part[0] + 120, part[1]]);
-  await touch("touchEnd");
+  await lift();
   assert.match(await spot(), /column 2, row 2/);
   // It zoomed in, so the same distance is now less than a whole cell.
   await page.screenshot({ path: `${output}/pinched.png` });
