@@ -10,6 +10,7 @@ import { baseplate, layout, pitch } from "./baseplate.js";
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+  pencil: "M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1",
   reset: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
@@ -430,8 +431,6 @@ function showPart(type) {
   isCut = type === "Cutout";
   cutHeight = 0;
   $("cutControls").hidden = !isCut;
-  $("partName").textContent = type;
-  document.title = "Grid Stow · " + $("partName").textContent;
   $("cellLabel").textContent = isCut
     ? "Overall height"
     : isBox
@@ -491,7 +490,7 @@ function snapshot(name) {
         };
   return {
     version: 1,
-    type: $("partName").textContent,
+    type: isCut ? "Cutout" : isBox ? "Box" : "Baseplate",
     name,
     design,
     print,

@@ -89,6 +89,11 @@ try {
   await create("Drawer", "local");
   await click("#cardPlate");
   await page.fill("#size0", "9");
+  assert.equal(await page.textContent("#partName"), "Baseplate 1");
+  page.once("dialog", (d) => d.accept("Top drawer"));
+  await click("#editPartName");
+  assert.match(await page.textContent(".partButton"), /Top drawer/);
+  assert.equal(await page.textContent("#partName"), "Top drawer");
   await click("#next");
   await page.fill("#bedX", "222");
   await click("#choosePlate");
@@ -98,6 +103,13 @@ try {
   await page.waitForSelector(".choices");
   assert.equal(await page.locator(".choices button").count(), 3);
   assert(await page.isHidden("main"));
+  page.once("dialog", (d) => d.accept("Lower drawer"));
+  await click(".partRow:last-child .rowRename");
+  assert(await page.isHidden("main"));
+  assert.match(
+    await page.textContent(".partRow:last-child .partButton"),
+    /Lower drawer/,
+  );
   await page.waitForFunction(
     () =>
       document.querySelectorAll('.partButton img[src^="data:image/png"]')
@@ -110,6 +122,10 @@ try {
   await click(".partRow:first-child .partButton");
   assert.equal(await page.inputValue("#size0"), "9");
   assert(await page.isVisible(".partRow:first-child #partTools"));
+  assert.equal(await page.textContent("#partName"), "Top drawer");
+  page.once("dialog", (d) => d.accept("Tool drawer"));
+  await click("#renamePart");
+  assert.equal(await page.textContent("#partName"), "Tool drawer");
   await click("#next");
   assert.equal(await page.inputValue("#bedX"), "222");
   await saved();
@@ -131,6 +147,8 @@ try {
   await page.waitForSelector('.badge:text("Google Drive")');
   assert.equal(await page.locator(".projectRow").count(), 1);
   assert.equal(file.name, "Drawer.gridstow");
+  assert.equal(project.parts[0].name, "Tool drawer");
+  assert.equal(project.parts[0].type, "Baseplate");
   assert.deepEqual(
     project.parts.map((p) => p.design.dimensions[0]),
     [378, 294],

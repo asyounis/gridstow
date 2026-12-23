@@ -306,6 +306,11 @@ export function projects(snapshot, restore) {
     $("projectTitle").textContent = name;
     $("locationName").textContent = locationName(active);
     document.title = name + " · Grid Stow";
+    $("partName").textContent = parts[selected]?.name ?? "";
+    $("editPartName").setAttribute(
+      "aria-label",
+      "Rename part " + $("partName").textContent,
+    );
     $("partsTitle").textContent = "Parts (" + parts.length + ")";
     resetThumbnails();
     const tools = $("partTools");
@@ -328,6 +333,14 @@ export function projects(snapshot, restore) {
         button.setAttribute("aria-pressed", index === selected);
         row.append(button);
         if (index === selected) row.append(tools);
+        else {
+          const edit = action("", () => renamePart(index));
+          edit.className = "rowRename";
+          edit.title = "Rename part";
+          edit.setAttribute("aria-label", "Rename part " + part.name);
+          edit.append($("editPartName").querySelector("i").cloneNode(true));
+          row.append(edit);
+        }
         return row;
       }),
     );
@@ -442,15 +455,17 @@ export function projects(snapshot, restore) {
       save();
     }
   };
-  $("renamePart").onclick = () => {
-    const part = active.project.parts[selected];
+  function renamePart(index) {
+    const part = active.project.parts[index];
     const name = rename(part.name);
-    if (name) {
-      part.name = name;
-      render();
-      changed();
-    }
-  };
+    if (!name || name === part.name) return;
+    part.name = name;
+    if (index === selected) last = JSON.stringify(snapshot(name));
+    render();
+    save();
+  }
+  $("editPartName").onclick = $("renamePart").onclick = () =>
+    renamePart(selected);
   $("copyPart").onclick = () => {
     changed();
     const parts = active.project.parts;

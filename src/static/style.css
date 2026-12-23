@@ -119,6 +119,25 @@ footer div {
 h1 {
   font-size: 24px;
 }
+#design .title h1 {
+  min-width: 0;
+}
+#editPartName {
+  font: inherit;
+  text-align: left;
+  padding: 4px 6px;
+  margin-left: -6px;
+}
+#partName {
+  overflow-wrap: anywhere;
+}
+#editPartName i {
+  color: var(--muted);
+  flex: none;
+}
+#editPartName:hover i {
+  color: var(--red);
+}
 #reset {
   color: var(--muted);
 }
@@ -1397,6 +1416,10 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   padding:8px;
   width:100%;
 }
+.partRow { position:relative; }
+#parts .partButton[aria-pressed=false] { padding-right:32px; }
+.rowRename { position:absolute; top:50%; right:2px; transform:translateY(-50%); color:var(--muted); }
+.rowRename svg { width:15px; height:15px; }
 .partButton img { width:52px; height:46px; object-fit:contain; flex:none; }
 .partButton span,.partRow { min-width:0; }
 #rail #partTools { margin:3px 0 7px; justify-content:space-between; }
