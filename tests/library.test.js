@@ -135,7 +135,7 @@ test("library search finds words in any order and ignores inch marks", () => {
   assert.deepEqual(names("bit 1/4-in"), quarter);
   // Category names count too, and AA does not have to be typed in full.
   assert(names("batteries lithium").includes("18650 battery holder"));
-  assert(names("P1S").every((name) => name.startsWith("X1/P1")));
+  assert(names("P1S").every((name) => /^(X1\/P1|Bambu|PTFE)/.test(name)));
   assert.deepEqual(names("teapot"), []);
 });
 test("library cards say how much a part holds and takes up", () => {
@@ -220,8 +220,14 @@ test("boxes come with and without a stacking lip, memory cards only without", ()
       .sort();
   const of = (id) => items.filter((item) => item.category.id === id);
   const kinds = (item) => [...new Set(stacking(item))];
+  // A stackable lid needs the stacking lip, and hinges need a plain rim.
+  const lids = { stack: [true], hinged: [false], latch: [false] };
   for (const item of items.filter((i) => i.type === "Box"))
-    assert.deepEqual(kinds(item), [false, true], item.name);
+    assert.deepEqual(
+      kinds(item),
+      lids[item.design.lid?.type] ?? [false, true],
+      item.name,
+    );
   for (const item of of("cards")) assert.deepEqual(kinds(item), [false]);
   const cards = (value) =>
     search(items, "sd card", { stacking: new Set([value]) }).size;
@@ -257,6 +263,29 @@ test("long bins come with or without a finger cutout", () => {
     [stackable, "Forks", cells],
   );
 });
+test("magnet stacks keep their distance, also from the next tray", () => {
+  const holders = items.filter((item) => item.name.endsWith("magnet holder"));
+  assert.equal(holders.length, 13);
+  for (const { name, design, cells, choice } of holders.flatMap(versionsOf)) {
+    const [{ grid, x, y, points, gap }] = design.items;
+    assert(grid.wall >= 6, name);
+    const across = Math.max(...points.map(([px]) => px)) * 2 + 2 * gap;
+    const half = (n) => (n * across + (n - 1) * grid.wall) / 2;
+    const rim = Math.min(
+      x - half(grid.columns),
+      42 * cells[0] - 0.5 - x - half(grid.columns),
+      y - half(grid.rows),
+      42 * cells[1] - 0.5 - y - half(grid.rows),
+    );
+    assert(rim >= 2.99, `${name} ${JSON.stringify(choice)} ${rim}`);
+  }
+});
+test("wrench organizers name every compartment", () => {
+  const list = items.filter((item) => item.name.includes("wrench organizer"));
+  assert.equal(list.length, 4);
+  for (const { design } of list)
+    assert.equal(design.label.split("|").length, design.columns);
+});
 test("everyday things turn up in a search", () => {
   const finds = {
     "6x2 magnet": "6x2 magnet holder",
@@ -269,6 +298,15 @@ test("everyday things turn up in a search", () => {
     toothbrush: "Toothbrush bin",
     "raspberry pi pico": "Raspberry Pi Pico bin",
     bobbin: "L style bobbin holder, small",
+    allen: "Metric hex key holder",
+    "wrench 13 mm": "Metric wrench organizer, 6–13 mm",
+    caliper: "Caliper bin",
+    "er20 collet": "ER20 collet holder",
+    "stanley blade": "Utility blade tray",
+    "flush cutter": "Flush cutter bin",
+    "snap lid": "Box with snap-on lid",
+    "impact socket": "Metric impact socket holder, 3/8 inch drive",
+    unclogging: "Bambu unclogging tool bin",
   };
   for (const [query, name] of Object.entries(finds))
     assert(

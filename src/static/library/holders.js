@@ -72,7 +72,7 @@ const labelAt = (text, size, lip, x, height) => ({
 });
 
 // As many identical holes as fit in the given cells, evenly spread. `wall` is
-// the least material between two holes and at the edge. `most` limits the holes
+// the least material between two holes, and at the rim unless `edge` is given. `most` limits the holes
 // per row and column. `label` goes in front of the holes. For a mixed tray,
 // pass `sections` with their own name, shape, size, label and `share` of the
 // width, which add up to 1.
@@ -87,6 +87,7 @@ export function grid({ cells, stackDepth, sections, ...rest }) {
           length = width,
           gap = 0.25,
           wall = 2,
+          edge = wall,
           units,
           depth = depthFor(units),
           most = [20, 20],
@@ -99,7 +100,8 @@ export function grid({ cells, stackDepth, sections, ...rest }) {
         return {
           ...{ name, shape, gap, most, share, label, labelSize, points },
           depth: stackable ? stackDepth : depth,
-          edge: stackable ? Math.max(wall, lipWall) : wall,
+          wall: stackable ? Math.max(wall, lipWall) : wall,
+          edge: stackable ? Math.max(edge, lipWall) : edge,
           size: [0, 1].map((axis) => extent(points, axis) + 2 * gap),
           strip: labelStrip(label, labelSize, stackable),
         };
@@ -130,7 +132,9 @@ export function grid({ cells, stackDepth, sections, ...rest }) {
           Math.min(
             p.most[axis],
             Math.floor(
-              (space[axis] - extra[axis] * p.edge) / (n + p.edge) + 1e-9,
+              (space[axis] - (1 + extra[axis]) * p.edge + p.wall) /
+                (n + p.wall) +
+                1e-9,
             ),
           ),
         );
@@ -142,7 +146,7 @@ export function grid({ cells, stackDepth, sections, ...rest }) {
               ...p.size.map(
                 (n, axis) =>
                   (space[axis] - counts[axis] * n) /
-                  (counts[axis] + extra[axis]),
+                  (counts[axis] - 1 + ((1 + extra[axis]) * p.edge) / p.wall),
               ),
             ) * 100,
           ) / 100;
