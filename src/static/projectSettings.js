@@ -25,7 +25,7 @@ export function overrides({ type, design }) {
     magnets: !(type === "Cutout" && design.insert) && ownsMagnets(design),
     height:
       type === "Box"
-        ? ownsHeight(design)
+        ? !design.tilt && ownsHeight(design)
         : type === "Cutout" && !design.insert && design.bodyMM != null,
   };
 }

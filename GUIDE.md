@@ -48,7 +48,9 @@ Things that vary by brand, such as cutlery, chargers and cosmetics, get labeled 
 | IKEA MALM 80 × 100 cm, 4 drawers                | 718 × 428             | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm                                                                         |
 | Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5         | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/)                                                                                  |
 
-The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates have 11 rows to leave room. If yours measures a little more than 504 mm, enter 504 mm for a twelfth row.
+Plates with room for it end in [half cells](#baseplates) on the right and front. Turn **Half cells** off on the part if you only use whole-size boxes. The left and right halves of wide drawers have whole cells only.
+
+The 60 cm deep MAXIMERA drawers are exactly 12 cells deep, so the plates stay just short of 12 rows. If yours measures a little more than 504 mm, enter 504 mm for the twelfth row.
 
 ### My library
 
