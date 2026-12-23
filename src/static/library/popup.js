@@ -39,7 +39,11 @@ function element(tag, className, text = "") {
 
 // Cards are made once per list. Searching only hides and shows them.
 const cards = new Map();
-const toggles = { stackable: "Stackable", scoop: "Scooped front" };
+const toggles = {
+  stackable: "Stackable",
+  labeled: "Label",
+  scoop: "Scooped front",
+};
 function makeCard(item) {
   const li = document.createElement("li");
   const button = element("button", "add");
@@ -54,7 +58,7 @@ function makeCard(item) {
   button.append(img, name, badge);
   button.onclick = () => add(card);
   li.append(button);
-  const { cells, ...others } = item.options ?? {};
+  const { cells = [], units = [], ...others } = item.options ?? {};
   const change = (id, value) =>
     showPart(card, versionWith(item, card.part, id, value));
   const row = (label) => {
@@ -64,23 +68,26 @@ function makeCard(item) {
     li.append(div);
     return div;
   };
-  if (cells) {
-    const sizes = row("Size");
-    for (const value of cells) {
+  const pick = (label, id, values, text) => {
+    if (!values.length) return;
+    const buttons = row(label);
+    for (const value of values) {
       // Counts can differ on the project's grid.
-      const version = versionWith(item, item, "cells", value);
-      const size = element("button", "", sizeName(version.cells));
-      size.type = "button";
-      size.onclick = () => change("cells", value);
-      sizes.append(size);
+      const version = versionWith(item, item, id, value);
+      const button = element("button", "", text(version));
+      button.type = "button";
+      button.onclick = () => change(id, value);
+      buttons.append(button);
       card.picks.push(({ choice }) =>
-        size.setAttribute(
+        button.setAttribute(
           "aria-pressed",
-          String(choice.cells) === String(value),
+          String(choice[id]) === String(value),
         ),
       );
     }
-  }
+  };
+  pick("Size", "cells", cells, (part) => sizeName(part.cells));
+  pick("Height", "units", units, (part) => part.units + " U");
   if (Object.keys(others).length) {
     const options = row("Options");
     for (const id in others) {

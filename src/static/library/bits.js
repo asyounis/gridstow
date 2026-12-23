@@ -9,11 +9,11 @@ const inches = (fraction) => {
 // Hex bits: ISO 1173 1/4" drive is 6.35 mm across flats. The 4 mm drive is
 // 28 mm long: wihatools.com, System 4 MicroBits.
 const bits = [
-  ["1/4 inch bit holder, small", 6.35, 25, [1, 1], 3],
-  ["1/4 inch bit holder, large", 6.35, 25, [3, 2], 3],
-  ["Long 1/4 inch bit holder", 6.35, 50, [2, 1], 5],
-  ["Precision bit holder", 4, 28, [2, 1], 3],
-].map(([name, width, long, cells, units]) => ({
+  ["1/4 inch bit holder, small", 6.35, 25, [1, 1], 3, '1/4"'],
+  ["1/4 inch bit holder, large", 6.35, 25, [3, 2], 3, '1/4" bits'],
+  ["Long 1/4 inch bit holder", 6.35, 50, [2, 1], 5, '1/4" bits'],
+  ["Precision bit holder", 4, 28, [2, 1], 3, "4 mm bits"],
+].map(([name, width, long, cells, units, label]) => ({
   name,
   detail: `${width} mm hex, ${long} mm long`,
   keywords: [
@@ -24,7 +24,7 @@ const bits = [
     "hex",
     "insert",
   ].concat(width === 4 ? ["micro", "electronics", "4mm"] : ["impact", "PH2"]),
-  ...grid({ name, shape: "hexagon", width, wall: 2.5, cells, units }),
+  ...grid({ name, label, shape: "hexagon", width, wall: 2.5, cells, units }),
 }));
 
 const range = (from, to, step) =>
