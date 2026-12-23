@@ -518,6 +518,110 @@ test("compartments that are too small are refused", () => {
   // Older projects have no compartment fields.
   assert.deepEqual([divided({}).columns, divided({}).rows], [1, 1]);
 });
+const slanted = (options) =>
+  divided({ diagonal: true, slots: 3, angle: 45, lean: "right", ...options });
+// Areas of the open compartments at one height, smallest first.
+function openings(spec, z) {
+  const body = solid(parts(spec, true)[0]),
+    cut = body.slice(z);
+  try {
+    const area = (path) =>
+      path.reduce((sum, [x, y], i) => {
+        const [u, v] = path[(i + 1) % path.length];
+        return sum + (x * v - y * u) / 2;
+      }, 0);
+    return cut
+      .toPolygons()
+      .map((path) => -area(path))
+      .filter((a) => a > 0)
+      .sort((a, b) => a - b);
+  } finally {
+    body.delete();
+    cut.delete();
+  }
+}
+test("diagonal dividers make evenly spaced slots", () => {
+  for (const [angle, slots] of [
+    [15, 2],
+    [45, 3],
+    [60, 5],
+    [75, 4],
+  ]) {
+    const spec = slanted({ angle, slots });
+    const a = (angle * Math.PI) / 180;
+    const width =
+      (123.1 * Math.sin(a) + 81.1 * Math.cos(a) - (slots - 1) * 1.2) / slots;
+    const open = openings(spec, 20);
+    assert.equal(open.length, slots);
+    // The compartments match in pairs from the two opposite corners.
+    for (let i = 0; i + 1 < slots; i += 2) close(open[i], open[i + 1], 0.01);
+    // A corner compartment is a right triangle, less the box's rounded corner.
+    if (width / Math.sin(a) <= 123.1 && width / Math.cos(a) <= 81.1)
+      close(
+        open[0],
+        width ** 2 / (2 * Math.sin(a) * Math.cos(a)) -
+          2.55 ** 2 * (1 - Math.PI / 4),
+        0.1,
+      );
+  }
+});
+test("diagonal dividers lean the way that was chosen", () => {
+  // A divider that leans right climbs from the front left to the back right.
+  const right = [35, 13, 20, 10, 10, 5],
+    left = [80.5, 13, 20, 10, 10, 5];
+  for (const [lean, hit, miss] of [
+    ["right", right, left],
+    ["left", left, right],
+  ]) {
+    const spec = slanted({ slots: 2, lean });
+    assert.ok(filled(spec, hit) > 50);
+    close(filled(spec, miss), 0, 0.01);
+  }
+});
+test("diagonal dividers stay clear of stacked boxes and label shelves", () => {
+  for (const [options, gap] of [
+    [{ stackable: true }, 0.8],
+    [{ label: "BOLTS", labelMode: "engrave" }, 0.8],
+    [{ label: "BOLTS", labelMode: "raised" }, 1.4],
+  ]) {
+    const spec = slanted(options);
+    close(filled(spec, [5, 5, 42 - gap, 115, 50, gap]), 0, 0.01);
+    assert.ok(filled(spec, [5, 5, 41 - gap, 115, 50, 1]) > 50);
+  }
+});
+test("diagonal dividers build in one piece at the size limits", () => {
+  for (const wall of [0.8, 3])
+    for (const bodyMM of [14, 168])
+      for (const angle of [15, 75])
+        for (const stackable of [false, true]) {
+          const options = { wall, bodyMM, angle, stackable, scoop: true };
+          const body = solid(parts(slanted({ ...options, slots: 4 }), true)[0]);
+          const { min, max } = body.boundingBox();
+          assert.equal(body.status(), "NoError");
+          assert.equal(body.decompose().length, 1);
+          [0, 0, 0].forEach((v, k) => close(min[k], v));
+          [125.5, 83.5, bodyMM + (stackable ? 3.8 : 0)].forEach((v, k) =>
+            close(max[k], v),
+          );
+          body.delete();
+        }
+});
+test("diagonal dividers follow the grid size and replace the straight ones", () => {
+  const spec = slanted({ pitch: 50, columns: 12, rows: 12 });
+  assert.deepEqual([spec.columns, spec.rows], [1, 1]);
+  close(spec.w, 149.5);
+  assert.equal(openings(spec, 20).length, 3);
+  assert.equal(divided({ slots: 3, angle: 45 }).diagonal, null);
+});
+test("diagonal dividers that leave no room are refused", () => {
+  assert.throws(() => slanted({ slots: 12, angle: 15 }), /at least 10 mm/);
+  assert.throws(() => slanted({ slots: 2.5 }), /whole number/);
+  assert.throws(() => slanted({ slots: 1 }), /between 2 and 12/);
+  assert.throws(() => slanted({ angle: 80 }), /between 15 and 75/);
+  assert.throws(() => slanted({ lean: "up" }), /left or right/);
+  assert.throws(() => slanted({ slots: 7, label: "A" }), /back corner/);
+  assert.equal(slanted({ slots: 7 }).diagonal.slots, 7);
+});
 test("a part exactly as large as the bed still prints", () => {
   const { width, depth } = box.box;
   const [w, h] = [width * 42 - 0.5, depth * 42 - 0.5];
