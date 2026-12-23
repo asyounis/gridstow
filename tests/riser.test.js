@@ -2,7 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import init from "manifold-3d";
-import { boxSpec, moveTo, riserSpec, settle } from "../src/static/arrangement.js";
+import {
+  boxSpec,
+  moveTo,
+  riserSpec,
+  settle,
+} from "../src/static/arrangement.js";
 import { layout as plateLayout } from "../src/static/baseplate.js";
 import { defaultBox, defaultRiser } from "../src/static/defaults.js";
 import { parts, run } from "../src/static/engine/engine.js";
