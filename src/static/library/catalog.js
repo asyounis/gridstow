@@ -6,20 +6,30 @@ import cards from "./cards.js";
 import nozzles from "./nozzles.js";
 import screws from "./screws.js";
 import desk from "./desk.js";
+import sewing from "./sewing.js";
+import kitchen from "./kitchen.js";
+import home from "./home.js";
+import hardware from "./hardware.js";
+import electronics from "./electronics.js";
 import furniture from "./furniture.js";
 import workshop from "./workshop.js";
 
 // Two levels: each category has groups, and each group has parts.
 export const categories = [
   boxes,
+  furniture,
   batteries,
-  bits,
   screws,
+  hardware,
+  bits,
   workshop,
+  electronics,
   cards,
   nozzles,
+  kitchen,
   desk,
-  furniture,
+  home,
+  sewing,
 ];
 // Every part of the library for a grid size. The same list each time, so that
 // pictures are made once.

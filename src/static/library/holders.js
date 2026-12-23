@@ -8,7 +8,7 @@ import { hole } from "../shapes.js";
 // on every grid. Pocket sizes are the size of the thing itself, before
 // clearance. Cell counts are given for the standard grid and adapt to others.
 // `options` lists the choices a part comes in: `cells`, `units`,
-// `stackable`, `labeled` or `scoop`.
+// `stackable`, `labeled`, `scoop` or `cutouts`.
 // Pass any of them to `build` as well. The first one is the usual choice,
 // unless `usual` names another.
 const parametric = (make, options, usual = {}) => {
@@ -380,7 +380,8 @@ export function board({
 
 // An open box. `cells` is the usual size out of `sizes`. `label` goes on a shelf
 // at the back, and "" leaves the shelf blank. `heights` lists other choices of
-// `units`. `compartments` maps a size such as
+// `units`. `cutouts` has the design fields for finger cutouts in the walls.
+// `compartments` maps a size such as
 // "2,1" to its columns and rows.
 export function box({
   cells: usual,
@@ -391,6 +392,7 @@ export function box({
   picture = null,
   stackable = [true, false],
   scoop = [false],
+  cutouts,
   compartments = {},
   ...rest
 }) {
@@ -414,6 +416,7 @@ export function box({
           rows,
           stackable: choice.stackable,
           scoop: choice.scoop,
+          ...(choice.cutouts && cutouts),
           bodyMM: 7 * units,
           label,
           picture: label ? picture : null,
@@ -422,7 +425,45 @@ export function box({
         },
       };
     },
-    { cells: sizes, units: heights, stackable, ...labeling(text), scoop },
+    {
+      cells: sizes,
+      units: heights,
+      stackable,
+      ...labeling(text),
+      scoop,
+      cutouts: cutouts ? [true, false] : [false],
+    },
     { cells: usual, units: usualUnits },
   );
 }
+
+// Open boxes for things that vary by brand. Each row is a name, a label, what
+// it is for, search words, sizes in cells with the usual one first, and
+// anything else for `box`.
+export const bins = (rows, common = {}) =>
+  rows.map(([name, label, detail, words, sizes, extra]) => ({
+    name,
+    detail,
+    keywords: ["bin", ...words.split(", ")],
+    ...box({
+      cells: sizes[0],
+      sizes: [...sizes].sort(
+        (a, b) => a[0] * a[1] - b[0] * b[1] || a[0] - b[0],
+      ),
+      units: 4,
+      heights: [3, 4, 6],
+      label,
+      ...common,
+      ...extra,
+    }),
+  }));
+// Finger cutouts in the front wall, for long things. The label is at the back.
+export const frontCutout = {
+  cutouts: { notchSides: ["front"], notchWidth: 25, notchDepth: 16 },
+};
+// Bins to pick small things out of.
+export const small = [
+  [1, 1],
+  [1, 2],
+  [2, 1],
+];
