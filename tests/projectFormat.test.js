@@ -50,6 +50,10 @@ const box = () => ({
     columns: 3,
     rows: 2,
     scoop: true,
+    diagonal: true,
+    slots: 4,
+    angle: 60,
+    lean: "left",
   },
 });
 const cutout = () => ({
@@ -191,6 +195,11 @@ test("box fields are validated", () => {
     (p) => (p.design.columns = 0),
     (p) => (p.design.rows = 1.5),
     (p) => (p.design.scoop = "yes"),
+    (p) => (p.design.diagonal = 1),
+    (p) => (p.design.slots = 1),
+    (p) => (p.design.slots = 2.5),
+    (p) => (p.design.angle = 80),
+    (p) => (p.design.lean = "up"),
     (p) => (p.design.wall = NaN),
     (p) => (p.design.bandColor = "#123456"),
   ])
@@ -203,6 +212,19 @@ test("boxes saved before dividers existed open with one compartment", () => {
   assert.deepEqual(
     { columns, rows, scoop },
     { columns: 1, rows: 1, scoop: false },
+  );
+});
+test("boxes saved before diagonal dividers existed keep straight ones", () => {
+  const old = box();
+  for (const key of ["diagonal", "slots", "angle", "lean"])
+    delete old.design[key];
+  const { columns, diagonal, slots, angle, lean } = readProject(
+    old,
+    colors,
+  ).design;
+  assert.deepEqual(
+    { columns, diagonal, slots, angle, lean },
+    { columns: 3, diagonal: false, slots: 3, angle: 45, lean: "right" },
   );
 });
 test("cutout objects and labels are validated", () => {

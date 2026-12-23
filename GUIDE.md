@@ -56,12 +56,31 @@ Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. I
 - **Height** accepts U, mm, cm, m, inches or feet. The body ranges from 14 to 168 mm (2–24 U). Changing units preserves the model, so fractional U values are possible.
 - **Stacking lip** adds a 3.8 mm rim for another box of the same footprint. In U mode, 6 U gives a 42 mm body and a 45.8 mm overall height with the lip. Physical units specify the overall height including the lip. Toggling the lip in physical units adjusts the body within its limits. The seating profile follows the [Gridfinity community reference](https://gridfinity-docs.securedev.codes/reference/specification.html).
 - **Compartments** splits the box into up to 12 columns and 12 rows of equal size. Dividers are as thick as the walls. The size next to the heading is the inside of each compartment, which must be at least 10 mm each way. Dividers reach the rim, or stop just below it to leave room for a stacked box or a label shelf.
+- **Diagonal** dividers run at an angle, so long tools fit in a shorter box. Choose **Diagonal** under Compartments, then set 2–12 compartments, an angle of 15–75° from the front wall and which way the dividers lean when seen from the front. The size next to the heading is the space between two dividers, which must be at least 10 mm. The compartments at two of the corners are triangles. Your columns and rows come back when you switch to **Straight**.
 - **Scooped front** curves the floor up to the front of every row, so you can slide small parts out with a finger. With a stacking lip, it also thickens the front wall so parts don’t catch under the lip.
 - **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Pick a **Picture** to print a small outline to the left of the text, such as a bolt from the side and the top. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
 
+### Lids
+
+Turn on **Lid** to print a lid with the box. It is a second piece with its own file, already turned the way it should print. The preview shows it raised above the box, and layouts show it closed. The box height stays the same and the lid adds to it.
+
+| Lid type | On a box without a stacking lip | On a box with a stacking lip |
+| --- | --- | --- |
+| **Flat** | Reaches 4 mm into the box. Adds 2 mm. | Drops into the lip. Adds 5.2 mm. |
+| **Stackable** | Not available | Has its own lip, so another box can sit on top. Adds 7 mm (1 U). |
+| **Snap-on** | Ridges click into grooves in the left and right walls. Adds 2 mm. | Springy fingers hook under the lip. Needs walls up to 2 mm. Adds 7 mm (1 U). |
+| **Hinged** | Opens at the back. Adds 5.5 mm. | Not available |
+| **Hinged with a latch** | Also clicks shut at the front. Needs a box at least 21 mm (3 U) high. Adds 5.5 mm. | Not available |
+
+If a type isn't available, you get a flat lid until you change the stacking lip. **Gap on each side** is the play between lid and box. It starts at 0.2 mm. Raise it if the lid is tight, or lower it if it rattles.
+
+Hinges turn on a piece of 1.75 mm filament. Line up the lid, push the filament in from the side and trim it to the width of the box. The open lid stays within the box's own cells up to 90°. To open a latch, pull the bottom of the tab toward you.
+
+The lids have not been test printed yet. Print a small box with its lid first, such as 1 × 1 cells and 3 U high, using the filament you plan to use. Snaps and latches bend a little each time, so PETG lasts longer than PLA.
+
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
 
-Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
+Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part, plus a lid if it has one. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
 
 ### Box colors
 

@@ -461,7 +461,18 @@
           <h2>Thickness <small>Millimeters</small></h2>
           <div class="pair" id="boxThickness"></div>
           <h2>Compartments <small id="compartmentSize"></small></h2>
+          <div class="segments" id="dividerStyle" role="group" aria-label="Divider style">
+            <button data-style="straight">Straight</button>
+            <button data-style="diagonal">Diagonal</button>
+          </div>
           <div class="pair" id="boxCompartments"></div>
+          <div id="diagonalOptions" hidden>
+            <div class="pair" id="boxSlots"></div>
+            <div class="segments" id="dividerLean" role="group" aria-label="Divider direction">
+              <button data-lean="left">Lean left</button>
+              <button data-lean="right">Lean right</button>
+            </div>
+          </div>
           <label class="line"
             >Scooped front<input id="scoop" type="checkbox"
           /></label>
@@ -488,6 +499,16 @@
               <label for="labelPicture">Picture</label>
               <select id="labelPicture"><option value="">None</option></select>
             </div>
+          </div>
+          <label class="line"
+            >Lid<input id="lidToggle" type="checkbox"
+          /></label>
+          <div id="lidOptions" hidden>
+            <label for="lidType">Lid type</label>
+            <select id="lidType"></select>
+            <label for="lidGap">Gap on each side (mm)</label>
+            <input id="lidGap" type="number" step="any" required />
+            <p id="lidNote"></p>
           </div>
           <div id="boxMagnets"></div>
           <p id="boxError" role="alert"></p>
@@ -718,7 +739,7 @@
             </p>
           </div>
           <p id="boxPrint" hidden>
-            Boxes print in one piece. Check the overall height against your
+            Boxes print in one piece, and a lid is a separate file. Check the overall height against your
             printer’s Z limit.
           </p>
           <section id="splitting">
@@ -875,7 +896,7 @@
           <img src="help/4-box.jpg" width="1200" height="900" loading="lazy" alt="Box compartments, scooped front, stacking lip and label shelf outlined, with a two-compartment box" />
           <figcaption>
             <h2>Make a box</h2>
-            <p>Set the width and length in cells, or turn on <b>Half-cell sizes</b> for sizes like 1.5 × 1. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top.</p>
+            <p>Set the width and length in cells, or turn on <b>Half-cell sizes</b> for sizes like 1.5 × 1. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top. Turn on <b>Lid</b> for a flat, stackable, snap-on or hinged cover.</p>
           </figcaption>
         </figure>
         <figure>

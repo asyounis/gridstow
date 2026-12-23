@@ -1,6 +1,7 @@
 import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
 import { magnetHole } from "./magnets.js";
+import { changesBox, latchHeight, lidOf } from "./lid.js";
 
 export function num(n, min, max) {
   if (!Number.isFinite(n) || n < min || n > max)
@@ -198,6 +199,41 @@ export function compartment(box) {
     [depth, rows],
   ].map(([cells, n]) => (cells * pitch - 0.5 - (n + 1) * wall) / n);
 }
+// Width of each slot between parallel diagonal dividers, measured square to
+// them. `angle` is in degrees from the front wall.
+export function slotWidth({ w, h, wall, slots, angle }) {
+  const a = (angle * Math.PI) / 180;
+  const across = (w - 2 * wall) * Math.sin(a) + (h - 2 * wall) * Math.cos(a);
+  return (across - (slots - 1) * wall) / slots;
+}
+export const boxSlot = (box) =>
+  slotWidth({
+    ...box,
+    w: box.width * pitchOf(box) - 0.5,
+    h: box.depth * pitchOf(box) - 0.5,
+  });
+function diagonals(c, shelf) {
+  const slots = num(c.slots, 2, 12),
+    angle = num(c.angle, 15, 75),
+    wall = num(c.wall, 0.8, 3);
+  if (!Number.isInteger(slots))
+    throw Error("Compartments must be a whole number.");
+  if (!["left", "right"].includes(c.lean))
+    throw Error("Dividers must lean left or right.");
+  const width = boxSlot(c);
+  if (width < 10)
+    throw Error(
+      "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
+    );
+  // The back corner compartment is a triangle. This is its length along the
+  // side wall, and the shelf reaches 15 mm in from the back of the box.
+  const corner = width / Math.cos((angle * Math.PI) / 180);
+  if (shelf && corner + wall - 15 < 15)
+    throw Error(
+      "The label shelf would cover the back corner. Use fewer compartments, a larger box or no shelf.",
+    );
+  return { slots, angle, lean: c.lean };
+}
 export function boxPlan(data) {
   const c = data.box,
     pitch = pitchOf(c),
@@ -228,11 +264,14 @@ export function boxPlan(data) {
   const picture = (label != null && mode !== "blank" && c.picture) || null;
   if (picture && !Object.hasOwn(pictures, picture))
     throw Error("Choose a picture from the list.");
-  const columns = num(c.columns ?? 1, 1, 12),
-    rows = num(c.rows ?? 1, 1, 12);
+  const diagonal = c.diagonal ? diagonals(c, label != null) : null;
+  // The columns and rows wait unused while the dividers are diagonal.
+  const straight = diagonal ? { ...c, columns: 1, rows: 1 } : c;
+  const columns = num(straight.columns ?? 1, 1, 12),
+    rows = num(straight.rows ?? 1, 1, 12);
   if (!Number.isInteger(columns) || !Number.isInteger(rows))
     throw Error("Columns and rows must be whole numbers.");
-  const [across, along] = compartment(c);
+  const [across, along] = compartment(straight);
   if ((columns > 1 && across < 10) || (rows > 1 && along < 10))
     throw Error(
       "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
@@ -250,8 +289,14 @@ export function boxPlan(data) {
   // The hole starts 8 mm from the cell edge and must stay inside the foot.
   if (magnets && foot < 1 && magnets.diameter > pitch - 23.4)
     throw Error("Half-size feet on this grid are too small for these magnets.");
-  return single(data, {
+  const lid = lidOf(c);
+  if (lid?.type === "snap" && stack && c.wall > 2)
+    throw Error("A snap-on lid needs walls up to 2 mm on a box with a lip.");
+  if (lid?.type === "latch" && height < latchHeight)
+    throw Error(`A latch needs a box at least ${latchHeight} mm (3 U) high.`);
+  const plan = single(data, {
     kind: "box",
+    ...(lid && changesBox(lid) ? { lid } : {}),
     pitch,
     foot,
     nx,
@@ -267,8 +312,38 @@ export function boxPlan(data) {
     mode,
     columns,
     rows,
+    diagonal,
     scoop: !!c.scoop,
     magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
+  return lid ? withLid(plan, lid) : plan;
+}
+// The lid prints beside its box, as a second piece of the same footprint.
+function withLid(plan, lid) {
+  const [piece] = plan.pieces,
+    { spec: box } = piece,
+    { w, h } = box;
+  const spec = {
+    kind: "lid",
+    w,
+    h,
+    lid,
+    // Most lids have to clear whatever else reaches the rim.
+    box:
+      lid.seated && lid.type !== "snap"
+        ? null
+        : { ...box, lid: undefined, magnets: null, colors: null },
+    colors: box.colors && { ...box.colors, bandMM: 0 },
+  };
+  return {
+    ...plan,
+    columns: 2,
+    widthMM: 2 * w,
+    lid,
+    pieces: [
+      { ...piece, name: "Box" },
+      { ...piece, name: "Lid", x: w, col: 1, spec },
+    ],
+  };
 }

@@ -2,6 +2,7 @@ import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
 import { largest, smallest } from "./engine/grid.js";
 import { pitchOf } from "./engine/plan.js";
+import { gaps, lidTypes } from "./engine/lid.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -63,6 +64,10 @@ export function readProject(data, colors) {
     if (m === null) return { magnets: null };
     return { magnets: readMagnets(m, check) };
   }
+  const lid = ({ type, gap }) => ({
+    type: choice(type, Object.keys(lidTypes)),
+    gap: number(gap, gaps.min, gaps.max),
+  });
   // Whether the part keeps its own value instead of the project's.
   const own = (key) => (d[key] === undefined ? {} : { [key]: bool(d[key]) });
   check(data?.version === 1 && data.design && data.print);
@@ -133,6 +138,15 @@ export function readProject(data, colors) {
       columns: cell(d.columns ?? 1),
       rows: cell(d.rows ?? 1),
       scoop: bool(d.scoop ?? false),
+      // Boxes saved before lids existed have no entry.
+      ...(d.lid === undefined
+        ? {}
+        : { lid: d.lid === null ? null : lid(d.lid) }),
+      // Boxes saved before diagonal dividers existed have straight ones.
+      diagonal: bool(d.diagonal ?? false),
+      slots: number(cell(d.slots ?? 3), 2),
+      angle: number(d.angle ?? 45, 15, 75),
+      lean: choice(d.lean ?? "right", ["left", "right"]),
     });
     return project;
   }

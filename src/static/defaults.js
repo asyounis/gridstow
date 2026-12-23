@@ -19,8 +19,15 @@ export const defaultBox = {
   floor: 1.2,
   columns: 1,
   rows: 1,
+  // Diagonal dividers replace the columns and rows while they are on.
+  diagonal: false,
+  slots: 3,
+  angle: 45,
+  lean: "right",
   scoop: false,
   magnets: null,
+  // Null, or { type, gap } for a box with a lid.
+  lid: null,
   // Set once a box follows the project settings or gets its own values.
   ownMagnets: undefined,
   ownHeight: undefined,
