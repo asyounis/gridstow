@@ -151,6 +151,12 @@ In boxes and blocks the holes open at the bottom of the feet, so the outside siz
 
 Boxes with half-cell sizes hold one magnet in each small foot. The holes line up with the baseplate when the back left corner of the box, as designed, sits on a grid line. **Fit check** tells you when a box needs turning. Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
 
+## Undo and redo
+
+Use the arrows next to **Projects** at the top, or press **Ctrl/Cmd + Z** to undo and **Ctrl/Cmd + Shift + Z** to redo. **Ctrl + Y** also redoes. This covers every change to the open project: adding, editing, renaming and deleting parts and layouts, and the project settings. Dragging a slider or typing in one field counts as one step. If the change was in another part or layout, that one opens so you can see it.
+
+You can go back up to 100 steps. The steps are forgotten when you close the project or reload the page. Moving or deleting whole projects can't be undone here. While you are typing in a field, the shortcut undoes your typing first.
+
 ## Project settings
 
 Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
@@ -193,6 +199,7 @@ A layout shows how your printed parts will sit and stack in the drawer. Choose *
 | **T** | Switch between 3D and top view |
 | **Esc** | Deselect, or cancel a drag |
 | **Ctrl/Cmd + Z** | Undo |
+| **Ctrl/Cmd + Shift + Z** | Redo |
 
 The letter keys work while the drawer has focus. Click the drawer or add a part with the mouse to focus it. **Hotkeys** in the corner of the view shows the same list.
 

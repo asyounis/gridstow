@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="grid-stow.svg?v=13" />
     <title>Grid Stow</title>
-    <link rel="stylesheet" href="style.css?v=12" />
+    <link rel="stylesheet" href="style.css?v=13" />
     <script type="module">
       import("./studio.js").catch((error) => {
         console.error(error);
@@ -20,6 +20,10 @@
     <header>
       <img class="logo" src="brand/logo_full_red.svg?v=13" width="106" alt="Grid Stow" />
       <button id="projects" hidden>← Projects</button>
+      <div id="historyTools" role="group" aria-label="History" hidden>
+        <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled><i data-icon="undo"></i></button
+        ><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled><i data-icon="redo"></i></button>
+      </div>
       <nav hidden id="steps" class="segments" aria-label="Workflow">
         <button aria-pressed="true">1 · Design</button
         ><button>2 · Print setup</button>
@@ -196,8 +200,7 @@
           </div>
           <div class="toolbar" id="arrangeCamera">
             <button id="arrange3d"><i data-icon="cube"></i>3D</button
-            ><button id="arrangeTop" aria-keyshortcuts="T"><i data-icon="top"></i>Top</button
-            ><button id="arrangeUndo" aria-keyshortcuts="Control+Z Meta+Z"><i data-icon="reset"></i>Undo</button>
+            ><button id="arrangeTop" aria-keyshortcuts="T"><i data-icon="top"></i>Top</button>
           </div>
           <div class="toolbar" id="layers" role="group" aria-label="Stack layer">
             <small>Layer</small>
@@ -229,6 +232,7 @@
               <dt><kbd>T</kbd></dt><dd>Switch 3D and top view</dd>
               <dt><kbd>Esc</kbd></dt><dd>Deselect or cancel a drag</dd>
               <dt><kbd class="undo">Ctrl Z</kbd></dt><dd>Undo</dd>
+              <dt><kbd class="redo">Ctrl Shift Z</kbd></dt><dd>Redo</dd>
             </dl>
             <p>Click the drawer first to use the letter keys.</p>
           </details>

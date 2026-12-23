@@ -123,7 +123,6 @@ export function arranger(changed, addPlate, openPart) {
     topView = false,
     selected,
     drag,
-    history = [],
     token = 0;
   // Plastic per part in mm³, kept until the part is edited. Null means it
   // can't be generated with its print setup.
@@ -448,7 +447,6 @@ export function arranger(changed, addPlate, openPart) {
           ...placed.map((p) => p.top + (p.spec.lip ? lipHeight : 0)),
         ).toFixed(2) + " mm"
       : "—";
-    $("arrangeUndo").disabled = !history.length;
   }
   function refresh() {
     placed = settle(arrangement.items, specs, grid);
@@ -458,10 +456,6 @@ export function arranger(changed, addPlate, openPart) {
     measureFilament();
   }
   function commit(change) {
-    const { plate, items } = arrangement;
-    // Undo never goes back past the first baseplate choice.
-    if (plate) history.push({ plate, items });
-    if (history.length > 100) history.shift();
     Object.assign(arrangement, change);
     changed();
   }
@@ -540,17 +534,6 @@ export function arranger(changed, addPlate, openPart) {
     refresh();
     stage.focus({ preventScroll: true });
     say("Removed “" + current.spec.name + "”.");
-  }
-  function undo() {
-    const previous = history.pop();
-    if (!previous) return;
-    const { plate } = arrangement;
-    Object.assign(arrangement, previous);
-    selected = null;
-    changed();
-    if (plate !== arrangement.plate) show();
-    else refresh();
-    say("Undone.");
   }
   function nudge(dx, dy) {
     if (!find(selected)) return;
@@ -899,7 +882,6 @@ export function arranger(changed, addPlate, openPart) {
   $("turnItem").onclick = turn;
   $("copyItem").onclick = () => add(selected.part, selected.turn);
   $("removeItem").onclick = remove;
-  $("arrangeUndo").onclick = undo;
   $("arrange3d").onclick = () => fit((topView = false));
   $("arrangeTop").onclick = () => fit((topView = true));
   const actions = {
@@ -916,7 +898,6 @@ export function arranger(changed, addPlate, openPart) {
       draw();
       say("");
     },
-    undo,
     layerUp: () => $("layerUp").click(),
     layerDown: () => $("layerDown").click(),
     hideAbove: () => $("hideAbove").click(),
@@ -940,12 +921,32 @@ export function arranger(changed, addPlate, openPart) {
     actions[action]();
   });
   if (/Mac|iPhone|iPad/.test(navigator.platform))
-    for (const key of root.querySelectorAll("kbd.undo")) key.textContent = "⌘Z";
+    for (const [name, text] of [
+      ["undo", "⌘Z"],
+      ["redo", "⇧⌘Z"],
+    ])
+      root.querySelector("kbd." + name).textContent = text;
 
   return {
+    // Show the open layout after an undo or redo. The camera stays put unless
+    // the plate or the parts changed too.
+    async restored(next, list, notice) {
+      const same =
+        grid &&
+        next.plate === arrangement.plate &&
+        list.length === parts.length &&
+        list.every((part, i) => part === parts[i]);
+      if (same) {
+        arrangement = next;
+        parts = list;
+        selected = null;
+        refresh();
+        loadModels(token);
+      } else await this.open(next, list);
+      if (arrangement === next) say(notice);
+    },
     async open(next, list) {
       const current = ++token;
-      if (arrangement !== next) history = [];
       arrangement = next;
       parts = list;
       selected = null;
