@@ -1,6 +1,7 @@
 import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
-import { num, range, colors, single } from "./plan.js";
+import { largest, smallest } from "./grid.js";
+import { num, pitchOf, range, colors, single } from "./plan.js";
 import { magnetHole } from "./magnets.js";
 import { scoped, lettering } from "./solids.js";
 import { arrange, bounds, place, translate, rotate } from "./packing.js";
@@ -224,22 +225,36 @@ function calculate(config, pack, sheet) {
     marginMM = Math.max(gap, lip ? 3.8 : 2),
     edge = 0.25 + inset + marginMM;
   const shapes = items.map(object);
-  function footprint(points, frame) {
+  const pitch = pitchOf(config),
+    // The grid that the positions were made for, until the tray is refitted.
+    was = pack ? null : config.wasPitch;
+  function footprint(points, frame, size = pitch, from) {
     const [a, b, c, d] = bounds(points);
     const cells = (span, key) =>
       Math.max(
-        Math.ceil((span + 2 * edge - 1e-7) / 42),
+        Math.ceil((span + 2 * edge - 1e-7) / size),
         frame ? num(frame[key], 1, 12) : 1,
       );
     const cols = cells(c - a, "cols"),
       rows = cells(d - b, "rows");
-    const w = 42 * cols - 0.5 - 2 * inset,
-      h = 42 * rows - 0.5 - 2 * inset;
-    const shift = (length, min, max) =>
-      frame
-        ? Math.max(marginMM - min, Math.min(0, length - marginMM - max))
+    const w = size * cols - 0.5 - 2 * inset,
+      h = size * rows - 0.5 - 2 * inset;
+    // Move everything as little as possible, from the middle of the old tray.
+    const shift = (length, min, max, old = length) =>
+      frame || from
+        ? Math.max(
+            marginMM - min,
+            Math.min((length - old) / 2, length - marginMM - max),
+          )
         : (length - min - max) / 2;
-    return { cols, rows, w, h, dx: shift(w, a, c), dy: shift(h, b, d) };
+    return {
+      cols,
+      rows,
+      w,
+      h,
+      dx: shift(w, a, c, from?.w),
+      dy: shift(h, b, d, from?.h),
+    };
   }
   let frame = pack ? null : config.frame;
   if (pack?.keep) {
@@ -270,8 +285,8 @@ function calculate(config, pack, sheet) {
     const found = place(obstacles, sizes, gap, tray, (cols, rows) => [
       marginMM,
       marginMM,
-      42 * cols - 0.5 - 2 * inset - marginMM,
-      42 * rows - 0.5 - 2 * inset - marginMM,
+      pitch * cols - 0.5 - 2 * inset - marginMM,
+      pitch * rows - 0.5 - 2 * inset - marginMM,
     ]);
     added.forEach(([a, b], i) => {
       // Without room, show the new item over the middle as a conflict.
@@ -291,6 +306,7 @@ function calculate(config, pack, sheet) {
       gap,
       edge,
       pack === true ? alignment : null,
+      pitch,
     );
     positions.forEach(({ x, y, t }, i) => {
       const item = items[i];
@@ -314,10 +330,30 @@ function calculate(config, pack, sheet) {
     }),
   );
   const all = placed.flat();
+  const outline = all.flatMap((p) => p.points);
+  let list = config.labels ?? [];
+  // Labels keep their place beside the pockets when the grid changes.
+  if (was)
+    for (const label of list)
+      if (label.x != null && label.text.trim()) {
+        const [a, b, c, d] = labelBounds(label);
+        outline.push([a, b], [c, d]);
+      }
   const { cols, rows, w, h, dx, dy } = footprint(
-    all.flatMap((p) => p.points),
+    outline,
     frame,
+    pitch,
+    was &&
+      footprint(
+        all.flatMap((p) => p.points),
+        frame,
+        num(was, smallest, largest),
+      ),
   );
+  if (was)
+    list = list.map((label) =>
+      label.x == null ? label : { ...label, x: label.x + dx, y: label.y + dy },
+    );
   const bad = new Set();
   placed.forEach((parts, i) => {
     for (let j = 0; j < i; j++)
@@ -370,7 +406,7 @@ function calculate(config, pack, sheet) {
     ]),
     labels: [],
   };
-  result.specs = sheet ? [] : labels(config.labels ?? [], result);
+  result.specs = sheet ? [] : labels(list, result);
   return result;
 }
 function compute(config, pack, sheet) {
@@ -396,6 +432,7 @@ export function cutPlan(data) {
     block: !sheet && !c.insert,
     w: r.widthMM,
     h: r.depthMM,
+    pitch: pitchOf(c),
     nx: r.cols,
     ny: r.rows,
     height,

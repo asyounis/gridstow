@@ -1498,13 +1498,16 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 .follow { margin-top:8px; padding:0; background:transparent; color:var(--red); font-size:13px; text-decoration:underline; }
 .follows { margin-top:8px; font-size:13px; color:var(--muted); }
 #projectSettings { width:min(440px,94vw); }
-#projectSettings section { margin-top:22px; }
+#projectSettings section { margin-top:16px; padding:16px 0 0; border:0; border-top:1px solid var(--line); }
+#projectSettings p { margin-top:8px; }
 #projectSettings p { font-size:13px; }
-#projectSettings .bar { justify-content:flex-end; margin-top:26px; }
+#projectSettings h2 { font-size:17px; }
+#projectSettings { max-height:94dvh; }
+#projectSettings .bar { justify-content:flex-end; margin-top:20px; }
 #projectSettings .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
 #projectSettings #cancelSettings { background:white; color:var(--ink); border-color:var(--line); }
-#sharedHeightOptions .pair { margin-top:12px; }
-#sharedHeightOptions :is(input,select) { width:100%; border:1px solid var(--control); padding:9px; border-radius:8px; text-align:left; background:white; }
+#sharedHeightOptions .pair, #gridSize { margin-top:8px; }
+:is(#sharedHeightOptions, #projectGrid) :is(input,select) { width:100%; border:1px solid var(--control); padding:9px; border-radius:8px; text-align:left; background:white; }
 #addFromLibrary {
   display:flex;
   flex-wrap:wrap;

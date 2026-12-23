@@ -25,7 +25,7 @@ Each one is an ordinary box or cutout, so you can change its size, number of hol
 
 ## Baseplates
 
-Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
+Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side (1–12 cells of the project’s [grid size](#project-settings)). Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
 
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
@@ -72,7 +72,7 @@ Under **Filament colors**, choose the body and text colors. Enable **Top color b
 
 After importing an object, choose **Labels → Add label**. Type the text, drag it on the layout and drag the corner handle to resize it proportionally. Set a precise text height, position or rotation in the side panel. Each label has its own placement, size and angle. All labels share the text filament. Choose a style for each label. **Flush** is a level 0.6 mm inlay. **Engraved** recesses the lettering 0.6 mm with a contrasting floor. **Extruded** raises the text 0.6 mm above the flat surface and may interfere with stacking. The band height is measured from the body or lip independently of raised text. Check thin lettering in your slicer before printing.
 
-**Find space** looks for an open area. If needed, **Add a 42 mm row** extends the tray at the front and places the selected label there. Red boxes indicate a conflict with the edge, a cutout, a finger recess or another label. Resolve these before export. Check label positions again after repacking or resizing the layout. Use up to 32 single-line labels with up to 40 supported characters each.
+**Find space** looks for an open area. If needed, **Add a row** extends the tray at the front and places the selected label there. Red boxes indicate a conflict with the edge, a cutout, a finger recess or another label. Resolve these before export. Check label positions again after repacking or resizing the layout. Use up to 32 single-line labels with up to 40 supported characters each.
 
 Cutout 3MF exports use the same color workflow as boxes. Check filament assignments in the slicer. Fit-test sheets omit colors and lettering.
 
@@ -82,7 +82,7 @@ In **Cutout → Print setup**, enable **Print a flat test sheet**. Choose two or
 
 ## Magnets
 
-Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn on **Magnet holes** to add four holes per cell, 13 mm from the cell center on each axis. Use the setting on the baseplate and on the parts that sit on it so the magnets face each other. Holes are off by default.
+Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn on **Magnet holes** to add four holes per cell, 8 mm from the edges of the cell. Use the setting on the baseplate and on the parts that sit on it so the magnets face each other. Holes are off by default.
 
 - **6 × 2 mm** is the [Gridfinity standard](https://gridfinity.xyz/specification/). Its holes are 6.5 mm wide and 2.4 mm deep. **6 × 3 mm** and **5 × 2 mm** use the same 0.5 mm of extra width and 0.4 mm of extra depth.
 - **Other** lets you enter the magnet's diameter (2–8 mm) and thickness (1–4 mm), and the extra width and depth of the hole. Reduce the extra width for a tighter fit. Holes can be up to 8.5 mm wide.
@@ -93,10 +93,14 @@ Removable inserts have no feet, so add the magnets to the box that holds them. G
 
 ## Project settings
 
-Choose **Project settings** in the project sidebar to set magnets and height once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
+Choose **Project settings** in the project sidebar to set magnets, height and grid size once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
 
 - **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
 - **Same height for all parts** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+
+- **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
+
+When you change the grid size, boxes and baseplates counted in cells keep their number of cells. Baseplates made with **Dimensions** keep the size of your drawer, up to 12 cells per side. Pockets keep their real size, so a cutout can need more or fewer cells. Parts from the library adapt the same way. Check your cutouts and layouts afterwards.
 
 Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
 
@@ -138,6 +142,6 @@ Choose a Bambu Lab preset (X2D, P1S, A1 mini) or enter custom bed dimensions in 
 
 The planner cuts between whole cells and retains exterior padding. It minimizes the number of pieces in a rectangular grid with a common print orientation. It can rotate all pieces by 90° on rectangular beds. Choose balanced strips or fill from either corner, and optionally limit the number of cells per piece on each axis. Each piece uses one bed. The all-pieces preview separates pieces for inspection. Select a plate to see the bed outline and its actual print orientation.
 
-Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. Magnets thicker than 2 mm can add to that. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
+Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. Magnets thicker than 2 mm can add to that. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout on the standard grid with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
 
 Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the WebAssembly solid geometry. Profiles are experimental and have not been physically tested.

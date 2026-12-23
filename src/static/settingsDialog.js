@@ -1,6 +1,7 @@
 import { magnetInputs } from "./magnets.js";
 import { defaultBox } from "./defaults.js";
-import { current, overrides } from "./projectSettings.js";
+import { largest, smallest, standard } from "./engine/grid.js";
+import { current, overrides, plateSize } from "./projectSettings.js";
 
 const $ = (id) => document.getElementById(id);
 let draft, parts, sync;
@@ -29,7 +30,43 @@ function showHeight() {
   input.value = +((draft.height ?? defaultBox.bodyMM) / scale).toFixed(6);
   showOwn();
 }
+// What a new grid size means for this project.
+export function gridWarning(list, pitch, old) {
+  const notes = [];
+  if (pitch !== standard)
+    notes.push(
+      `Parts won't fit standard Gridfinity bins and baseplates, which use ${standard} mm.`,
+    );
+  if (pitch === old) return notes.join(" ");
+  const resized = list.filter(
+    ({ type, design }) =>
+      type === "Baseplate" &&
+      design.custom &&
+      String(plateSize(design, pitch)) !== String(design.dimensions),
+  );
+  if (resized.length)
+    notes.push(
+      `Baseplates hold 1 to 12 cells per side, so ${resized
+        .map((part) => "“" + part.name + "”")
+        .join(", ")} will no longer match the size you entered.`,
+    );
+  if (list.some((part) => part.type === "Cutout"))
+    notes.push(
+      "Cutouts may need more or fewer cells. Check your cutouts and layouts afterwards.",
+    );
+  return notes.join(" ");
+}
+function showGrid() {
+  $("gridWarning").textContent = gridWarning(parts, draft.pitch, current.pitch);
+}
 function setup() {
+  $("gridSize").min = smallest;
+  $("gridSize").max = largest;
+  $("gridSize").oninput = ({ target }) => {
+    if (!target.validity.valid) return;
+    draft.pitch = +target.valueAsNumber.toFixed(2);
+    showGrid();
+  };
   sync = magnetInputs($("projectMagnets"), {
     read: () => draft.magnets,
     write: (magnets) => (draft.magnets = magnets),
@@ -59,6 +96,8 @@ export function editSettings(list) {
   $("allMagnets").checked = $("allHeight").checked = false;
   sync();
   showHeight();
+  $("gridSize").value = draft.pitch;
+  showGrid();
   dialog.returnValue = "";
   dialog.showModal();
   return new Promise((resolve) => {
