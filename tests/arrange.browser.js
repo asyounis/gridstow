@@ -89,11 +89,31 @@ try {
   assert.equal(await page.textContent("#checksSummary"), "All locked in");
   assert.equal(await page.textContent("#stackHeight"), "42 mm");
   assert.equal(await page.getAttribute("#layer", "max"), "2");
-  assert.deepEqual(await page.locator("#printList li").allTextContents(), [
-    "Baseplate 1×1",
-    "Lipped×1",
-    "Half×2",
-  ]);
+  // Every part and the whole layout get a filament estimate.
+  await page.waitForSelector(
+    '#layoutFilamentAmount:text-matches("^about [0-9]+ g · [0-9]+ m$")',
+  );
+  const rows = await page.locator("#printList li").allTextContents();
+  const row = /^(.+)about (\d+) g( each)?×(\d+)$/;
+  assert.deepEqual(
+    rows.map((text) => {
+      const [, name, , each, count] = row.exec(text) ?? [text];
+      return [name, !!each, +count];
+    }),
+    [
+      ["Baseplate 1", false, 1],
+      ["Lipped", false, 1],
+      ["Half", true, 2],
+    ],
+  );
+  const sum = rows
+    .map((text) => row.exec(text))
+    .reduce((n, [, , g, , count]) => n + g * count, 0);
+  const total = parseInt(
+    (await page.textContent("#layoutFilamentAmount")).slice(6),
+  );
+  assert(Math.abs(sum - total) <= 3, `${sum} g is far from ${total} g`);
+  assert.match(await page.textContent("#layoutFilamentNote"), /^Estimate/);
   assert.equal(await page.textContent("#printTotal"), "4 total");
   await shot("stacked");
   await click("#layerDown");

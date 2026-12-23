@@ -1,6 +1,7 @@
 import { platePlan, boxPlan, sample } from "./plan.js";
 import { ledge, plateBase } from "./magnets.js";
-import { generate, fitPair } from "./solids.js";
+import { generate, fitPair, fitTest, plastic } from "./solids.js";
+import { fitTestSpec } from "./fitTest.js";
 import { serialize, archive, bundle } from "./files.js";
 
 // Cache owned arrays only. Transfer fresh copies so an export can reuse the mesh.
@@ -45,6 +46,13 @@ export async function run(op, data) {
   const fmt = data.format ?? "3mf";
   if (op === "bundle") return bundle(data.files, fmt);
   if (op === "fit-sample") return serialize(fitPair(sample(data)), fmt, false);
+  if (op === "fit-test") {
+    const pieces = fitTest(fitTestSpec(data));
+    // Without a file format, return the shape for the preview.
+    return data.format
+      ? serialize(pieces, fmt, false)
+      : { meshes: { test: combine(pieces) } };
+  }
   const plan =
     data.type === "box"
       ? boxPlan(data)
@@ -58,6 +66,15 @@ export async function run(op, data) {
     return op === "pieces"
       ? files
       : archive(files, fmt, plan.lid && ["box", "lid"]);
+  }
+  if (op === "estimate") {
+    // Most pieces of a split plate are alike. Measure each shape once.
+    const volumes = new Map();
+    return plan.pieces.map(({ spec }) => {
+      const id = JSON.stringify(spec);
+      if (!volumes.has(id)) volumes.set(id, plastic(parts(spec, true)[0]));
+      return volumes.get(id);
+    });
   }
   if (op !== "plan") throw Error("Unknown job.");
   const meshes = {},

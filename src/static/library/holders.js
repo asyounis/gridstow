@@ -1,17 +1,37 @@
-import { pitch as standard } from "../baseplate.js";
 import { defaultBox, defaultCutout, pocket } from "../defaults.js";
+import { standard } from "../engine/grid.js";
 import { hole } from "../shapes.js";
 
-// Builders for library parts. Each returns `{ build }`, and `build({ pitch })`
-// makes an ordinary design for that grid size, which can be edited like one made
-// by hand. All sizes are in millimeters and stay the same on every grid. Pocket
-// sizes are the size of the thing itself, before clearance. Cell counts are
-// given for the standard grid and adapt to others.
-// `sizes` lists the cell counts a part comes in, if there is a choice. Pass one of them as `cells` to build that size.
-const parametric = (make, sizes) => ({
-  ...(sizes && { sizes }),
-  build: ({ pitch = standard, cells } = {}) => make(pitch, cells),
+// Builders for library parts. Each returns `{ options, build }`, and
+// `build({ pitch })` makes an ordinary design for that grid size, which can be
+// edited like one made by hand. All sizes are in millimeters and stay the same
+// on every grid. Pocket sizes are the size of the thing itself, before
+// clearance. Cell counts are given for the standard grid and adapt to others.
+// `options` lists the choices a part comes in: `cells`, `stackable` or `scoop`.
+// Pass any of them to `build` as well. The first one is the usual choice,
+// unless `usual` names another.
+const parametric = (make, options, usual = {}) => {
+  const normal = Object.fromEntries(
+    Object.entries(options).map(([id, values]) => [id, usual[id] ?? values[0]]),
+  );
+  return {
+    options: Object.fromEntries(
+      Object.entries(options).filter(([, values]) => values.length > 1),
+    ),
+    build({ pitch = standard, ...picked } = {}) {
+      const choice = { ...normal, ...picked };
+      const part = make(pitch, choice);
+      if (pitch !== standard) part.design.pitch = pitch;
+      return { ...part, choice };
+    },
+  };
+};
+// Trays are open unless their contents lie below the rim at `stackDepth`.
+const lips = (stackDepth) => ({
+  stackable: stackDepth ? [false, true] : [false],
 });
+// A stacking lip needs this much material at the edge.
+const lipWall = 3.8;
 // Enough cells to stay about as large as on the standard grid.
 const adapt = (cells, pitch) =>
   Math.min(12, Math.max(1, Math.ceil((cells * standard) / pitch - 0.1)));
@@ -20,15 +40,16 @@ const adapt = (cells, pitch) =>
 export const depthFor = (units) => 7 * units - 6.75;
 const side = (cells, pitch) => pitch * cells - 0.5;
 const round = (n) => +n.toFixed(3);
-const tray = (cols, rows, items, labels = []) => ({
+const tray = (cols, rows, lip, items, labels = []) => ({
   type: "Cutout",
+  stackable: lip,
   cells: [cols, rows],
   // The height that automatic sizing settles on.
   units: Math.max(
     2,
     Math.ceil((Math.max(...items.map((i) => i.depth)) + 6.75) / 7 - 1e-9),
   ),
-  design: { ...defaultCutout(), frame: { cols, rows }, items, labels },
+  design: { ...defaultCutout(), lip, frame: { cols, rows }, items, labels },
 });
 
 // As many identical holes as fit in the given cells, evenly spread. `wall` is
@@ -44,8 +65,10 @@ export function grid({
   units,
   depth = depthFor(units),
   most = 20,
+  stackDepth,
 }) {
-  return parametric((pitch) => {
+  return parametric((pitch, { stackable }) => {
+    const edge = stackable ? Math.max(wall, lipWall) : wall;
     const points = hole(shape, width, length);
     const size = [0, 1].map((axis) => {
       const values = points.map((p) => p[axis]);
@@ -55,12 +78,12 @@ export function grid({
     const [cols, rows] = cells.map((n, axis) => {
       let count = adapt(n, pitch);
       if (pitch !== standard)
-        while (side(count, pitch) < size[axis] + 2 * wall) count++;
+        while (side(count, pitch) < size[axis] + 2 * edge) count++;
       return count;
     });
     const space = [side(cols, pitch), side(rows, pitch)];
     const counts = size.map((n, axis) =>
-      Math.min(most, Math.floor((space[axis] - wall) / (n + wall) + 1e-9)),
+      Math.min(most, Math.floor((space[axis] - edge) / (n + edge) + 1e-9)),
     );
     if (Math.min(...counts) < 1) throw Error(name + " needs more cells.");
     // One wall serves both directions, so the tighter one decides.
@@ -73,7 +96,7 @@ export function grid({
       ...pocket(points, name),
       shape,
       gap,
-      depth,
+      depth: stackable ? stackDepth : depth,
       x: space[0] / 2,
       y: space[1] / 2,
       grid: {
@@ -84,9 +107,9 @@ export function grid({
     };
     return {
       holds: counts[0] * counts[1],
-      ...tray(cols, rows, [item]),
+      ...tray(cols, rows, stackable, [item]),
     };
-  });
+  }, lips(stackDepth));
 }
 
 // Different pockets in reading order, each with an optional label in front of
@@ -99,13 +122,16 @@ export function board({
   units,
   depth = depthFor(units),
   gap = 0.3,
-  wall = 2.5,
+  wall: usualWall = 2.5,
   labelSize = 4,
+  stackDepth,
 }) {
-  return parametric((pitch) => {
+  return parametric((pitch, { stackable }) => {
+    const wall = stackable ? Math.max(usualWall, lipWall) : usualWall;
     const placed = pockets.map((p) => {
       const points = p.points ?? hole(p.shape, p.width, p.length);
       const clearance = p.gap ?? gap;
+      const deep = stackable ? stackDepth : (p.depth ?? depth);
       const half = [0, 1].map(
         (axis) => Math.max(...points.map((q) => q[axis])) + clearance,
       );
@@ -114,11 +140,11 @@ export function board({
         ...pocket(points, p.name),
         ...(p.shape && { shape: p.shape }),
         gap: clearance,
-        depth: p.depth ?? depth,
+        depth: deep,
         ...(p.recess && {
           finger: "manual",
           diameter,
-          fingerDepth: p.depth ?? depth,
+          fingerDepth: deep,
           fx: p.recess === "side" ? half[0] : 0,
           fy: p.recess === "front" ? half[1] : 0,
         }),
@@ -192,30 +218,52 @@ export function board({
       ...tray(
         columns,
         rows,
+        stackable,
         placed.map((p) => p.item),
         labels,
       ),
     };
-  });
+  }, lips(stackDepth));
 }
 
-// An open box. `label` goes on a shelf at the back. `cells` is the usual size.
-export function box({ cells: usual, sizes, units, label = null, ...rest }) {
-  return parametric((pitch, cells = usual) => {
-    const [width, depth] = cells.map((n) => adapt(n, pitch));
-    return {
-      type: "Box",
-      cells: [width, depth],
-      units,
-      design: {
-        ...defaultBox,
-        width,
-        depth,
-        bodyMM: 7 * units,
-        label,
-        labelMode: label ? "engrave" : "blank",
-        ...rest,
-      },
-    };
-  }, sizes);
+// An open box. `cells` is the usual size out of `sizes`. `label` goes on a shelf
+// at the back, and "" leaves the shelf blank. `compartments` maps a size such as
+// "2,1" to its columns and rows.
+export function box({
+  cells: usual,
+  sizes = [usual],
+  units,
+  label = null,
+  stackable = [true, false],
+  scoop = [false],
+  compartments = {},
+  ...rest
+}) {
+  return parametric(
+    (pitch, choice) => {
+      const [width, depth] = choice.cells.map((n) => adapt(n, pitch));
+      const [columns, rows] = compartments[choice.cells] ?? [1, 1];
+      return {
+        type: "Box",
+        cells: [width, depth],
+        units,
+        stackable: choice.stackable,
+        design: {
+          ...defaultBox,
+          width,
+          depth,
+          columns,
+          rows,
+          stackable: choice.stackable,
+          scoop: choice.scoop,
+          bodyMM: 7 * units,
+          label,
+          labelMode: label ? "engrave" : "blank",
+          ...rest,
+        },
+      };
+    },
+    { cells: sizes, stackable, scoop },
+    { cells: usual },
+  );
 }

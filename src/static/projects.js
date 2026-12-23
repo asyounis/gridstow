@@ -15,6 +15,7 @@ import { arranger } from "./arrange.js";
 import { layoutSubject } from "./arrangement.js";
 import { applySettings, current, defaults, fresh } from "./projectSettings.js";
 import { editSettings } from "./settingsDialog.js";
+import { openFitTest } from "./fitTest.js";
 import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
 import { openLibrary } from "./library/popup.js";
@@ -690,6 +691,7 @@ export function projects(snapshot, restore) {
     save();
     $("openSettings").focus();
   };
+  $("openFitTest").onclick = openFitTest;
   $("closePart").onclick = () => select(-1);
   $("projectTitle").onclick = $("renameProject").onclick = () => {
     const { project } = active;

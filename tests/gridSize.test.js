@@ -11,12 +11,10 @@ import { cutPlan, layout } from "../src/static/engine/layout.js";
 import { boxPlan, platePlan, sample } from "../src/static/engine/plan.js";
 import { fitPair } from "../src/static/engine/solids.js";
 import {
-  forGrid,
   items,
-  onGrid,
   search,
-  setGrid,
   versionsOf,
+  itemsFor,
 } from "../src/static/library/catalog.js";
 import { readCollection } from "../src/static/projectFormat.js";
 import { applySettings, fresh } from "../src/static/projectSettings.js";
@@ -179,7 +177,7 @@ test("library parts work on every grid, new or already in a project", () => {
     for (const item of some) {
       const added = fresh(
         item.type,
-        forGrid(item, pitch).design,
+        item.build({ ...item.choice, pitch }).design,
         settings(pitch),
       );
       assert.equal(added.pitch, pitch);
@@ -204,23 +202,18 @@ test("library parts work on every grid, new or already in a project", () => {
     }
 });
 test("library sizes and filters use the project's grid", () => {
-  const item = items.find((i) => i.sizes);
-  for (const part of versionsOf(item)) {
-    const [w, d] = forGrid(part, 30).cells;
+  const wide = itemsFor(30);
+  const index = items.findIndex((i) => i.options.cells);
+  versionsOf(items[index]).forEach((part, i) => {
+    const [w, d] = versionsOf(wide[index])[i].cells;
     assert.ok(w >= part.cells[0] && d >= part.cells[1]);
+  });
+  const found = search(wide, "", { width: new Set([2]) });
+  assert.ok(found.size);
+  for (const part of [...found.values()].flat()) {
+    assert.equal(part.cells[0], 2);
+    assert.equal(part.design.pitch, 30);
   }
-  setGrid(30);
-  try {
-    const found = search("", { width: new Set([2]) });
-    assert.ok(found.size);
-    for (const part of [...found.values()].flat()) {
-      assert.equal(onGrid(part).cells[0], 2);
-      assert.equal(onGrid(part).design.pitch, 30);
-    }
-  } finally {
-    setGrid(42);
-  }
-  assert.equal(onGrid(item), item);
 });
 test("baseplates keep their cells or their drawer size", () => {
   const design = { alignX: 1, alignY: 1 };

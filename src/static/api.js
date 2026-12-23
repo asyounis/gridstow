@@ -9,6 +9,7 @@ const labels = {
   plan: "Building preview…",
   download: "Preparing download…",
   "fit-sample": "Building fit test…",
+  "fit-test": "Building fit test…",
   heic: "Decoding photo…",
   capture: "Detecting outlines…",
   relief: "Tracing part…",

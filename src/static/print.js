@@ -1,5 +1,6 @@
 import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
+import { amount } from "./estimate.js";
 import { printSettings } from "./models.js";
 import * as T from "three";
 
@@ -56,6 +57,7 @@ export function setupPrint(scene, model, design, view) {
     timer,
     result,
     request,
+    volumes,
     active = false;
   const geometries = new Map();
   for (const axis of ["maxX", "maxY"]) {
@@ -137,11 +139,38 @@ export function setupPrint(scene, model, design, view) {
   }
   const sizeLabel = (piece) =>
     piece.size.map((n) => +n.toFixed(4)).join(" × ") + " mm";
-  inspect.onchange = show;
+  inspect.onchange = () => {
+    show();
+    showFilament();
+  };
+
+  // The filament for the plate in view, or for all of them.
+  function showFilament() {
+    $("filament").hidden = $("filamentNote").hidden = !volumes;
+    if (!volumes) return;
+    const selected = inspect.selectedIndex - 1;
+    $("filamentName").textContent =
+      selected < 0 ? "Filament" : "Filament for plate " + (selected + 1);
+    $("filamentAmount").textContent = amount(
+      selected < 0 ? volumes.reduce((a, b) => a + b, 0) : volumes[selected],
+    );
+  }
+  async function estimate(token) {
+    try {
+      const data = await job("estimate", JSON.parse(request), "estimate");
+      if (token !== revision) return;
+      volumes = data;
+      showFilament();
+    } catch {
+      // The model is still fine to print without an estimate.
+    }
+  }
 
   function refresh() {
     const token = ++revision;
     clearTimeout(timer);
+    volumes = null;
+    showFilament();
     clear();
     for (const geo of geometries.values()) geo.dispose();
     geometries.clear();
@@ -253,6 +282,7 @@ export function setupPrint(scene, model, design, view) {
         model.visible = false;
         show();
         save.disabled = false;
+        estimate(token);
       } catch (error) {
         if (token === revision) message(error.message, true);
       }

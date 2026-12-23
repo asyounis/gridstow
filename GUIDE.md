@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Fit test prints](#fit-test-prints) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -19,9 +19,9 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 
 ## Parts library
 
-Choose **Add from library** under the three large cards for ready-made batteries, bits and sockets, screw bins, memory card and nozzle holders. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth** or **Height** to narrow the list by size. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Bins too short for a long screw are left out. Click a part to add it to the project.
+Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Bins too short for a long screw are left out. Untick **Stacking lip** on a card for a version without one. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project.
 
-Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. The A1 hotend trays use sizes from a third-party hotend. Bambu Lab publishes only the length of its X1, P1, H2 and P2S hotends, so those lie flat in roomy bins.
+Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
 
 ## Baseplates
 
@@ -122,6 +122,16 @@ When you change the grid size, boxes and baseplates counted in cells keep their 
 
 Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
 
+## Fit test prints
+
+Choose **Print a fit test** in the project sidebar to check your printer and filament before a big print. It makes up to three small pieces that print together. Switch off the ones you don't need. Print them with the same filament and slicer settings as the final part.
+
+- **Magnet holes** has up to seven widths for your magnet size, numbered 0.1 to 0.7. The number is how much wider the hole is than the magnet. Holes on top match a baseplate and holes underneath match the feet of a box. Push a magnet into both. Then choose **Other** as the magnet size in [Project settings](#project-settings) and enter the best number as **Extra width**.
+- **Pockets** has five pockets, 5 mm deep and numbered 0.1 to 0.5, for a screwdriver bit, a battery, or a round or hexagonal object of 4 to 20 mm. The number is the clearance on each side. Enter the best one as **Clearance** for objects in a cutout.
+- **Label** shows your text and picture raised and engraved, at the size they get on a box one cell wide. It prints in one color.
+
+To check the outlines of a whole tray, use the [flat test sheet](#fit-test) in the cutout's print setup. Dovetails have their own fit test under [Print setup](#print-setup).
+
 ## Layouts
 
 A layout shows how your printed parts will sit and stack in the drawer. Choose **New layout** in the project sidebar, then pick one of the project’s baseplates. A project can hold several layouts, each with a small 3D picture beside its name. Use the controls under the open layout to rename, duplicate, delete or close it. Layouts save with the project, including Drive and downloaded `.gridstow` files.
@@ -144,7 +154,7 @@ A layout shows how your printed parts will sit and stack in the drawer. Choose *
 
 The letter keys work while the drawer has focus. Click the drawer or add a part with the mouse to focus it. **Hotkeys** in the corner of the view shows the same list.
 
-**What to print** counts how many copies of each part the layout needs, plus its baseplate. Select a name to open that part and its print setup.
+**What to print** counts how many copies of each part the layout needs, plus its baseplate. Select a name to open that part and its print setup. It also shows about how much [filament](#filament-estimate) each part and the whole layout need.
 
 A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
 
@@ -163,3 +173,7 @@ The planner cuts between whole cells and retains exterior padding. It minimizes 
 Dovetails add 3 mm of depth at each male edge and are included in bed checks. They use a 3 mm lower layer for an overall height of 5.2 mm on Ultralight split parts and 8 mm on the other styles. Magnets thicker than 2 mm can add to that. The XY gap is measured perpendicular to each angled face and at the tab tip. Choose Snug (0.15 mm), Standard (0.20 mm), Loose (0.30 mm), or enter 0.05–0.50 mm. These are starting values. A 2 mm tab sits under a 2.4 mm socket ceiling. The vertical gap stays at 0.4 mm to allow for bridge sag. The first 0.25 mm of the socket flares out to help insertion. In design orientation, start at the back left, lower each neighboring socket onto the tab, and work row by row. The joint resists lateral separation and allows vertical removal. Enable dovetails and select **Download fit test** for two single cells in a 91 × 42 mm layout on the standard grid with the current plate style and gap. Print flat with the same material, first layer and settings as the final parts. Increase the gap if tight, decrease if loose. Check for first-layer spread and sag under the socket if the parts do not seat fully. Verify fit on your printer before committing to a large layout.
 
 Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the WebAssembly solid geometry. Profiles are experimental and have not been physically tested.
+
+### Filament estimate
+
+Print setup shows about how much filament a part needs, in grams and meters. For a split baseplate, select a plate to see that plate alone. The estimate assumes PLA on a 1.75 mm spool, two walls, five top and three bottom layers at 0.2 mm, and 15% infill. It leaves out purging between colors, supports and brims. In test slices with those settings it came within about 12% of PrusaSlicer. Your slicer shows the exact amount for your own settings.
