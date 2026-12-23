@@ -18,6 +18,8 @@ import { editSettings } from "./settingsDialog.js";
 import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
 import { openLibrary } from "./library/popup.js";
+import { isShared, readHash, sharedLayout, sharedPart } from "./share.js";
+import { offerShared, shareDesign } from "./shareDialog.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -122,6 +124,7 @@ export function projects(snapshot, restore) {
     arranging = -1,
     last,
     busy = false,
+    running = Promise.resolve(),
     renaming = Promise.resolve();
   const dialog = $("library");
   const list = $("projectList");
@@ -142,8 +145,11 @@ export function projects(snapshot, restore) {
       ? "Google Drive · Gridstow"
       : "Google Drive · Connect first";
   }
-  async function run(fn) {
-    if (busy) return;
+  function run(fn) {
+    if (!busy) running = perform(fn);
+    return running;
+  }
+  async function perform(fn) {
     finishRename();
     const from = document.activeElement;
     const row = from.closest(".projectRow")?.dataset.id;
@@ -571,6 +577,11 @@ export function projects(snapshot, restore) {
     select(-1);
     save();
   };
+  $("shareArrangement").onclick = () => {
+    finishRename();
+    const { arrangements, parts, settings } = active.project;
+    shareDesign(sharedLayout(arrangements[arranging], parts, settings));
+  };
   $("closeArrangement").onclick = () => select(-1);
   function renameLayout(target) {
     const layout = active.project.arrangements[arranging];
@@ -730,6 +741,12 @@ export function projects(snapshot, restore) {
     select(parts.length - 1);
     save();
   };
+  $("sharePart").onclick = () => {
+    finishRename();
+    changed();
+    const { parts, settings } = active.project;
+    shareDesign(sharedPart(parts[selected], settings));
+  };
   $("deletePart").onclick = async () => {
     const { parts, arrangements } = active.project;
     const { id, name } = parts[selected];
@@ -814,7 +831,35 @@ export function projects(snapshot, restore) {
       drive.disconnect();
       await refresh();
     });
+  // Opening a link saves a separate project, so it can't change anything here.
+  async function openLink() {
+    if (!isShared(location.hash)) return;
+    // The list may be loading, or a project may be saving before it closes.
+    while (busy) await running;
+    if (active || !isShared(location.hash)) return;
+    const { hash, pathname, search } = location;
+    // Take the design out of the address, so a reload doesn't ask again.
+    history.replaceState(null, "", pathname + search);
+    let shared;
+    try {
+      shared = await readHash(hash, colors);
+    } catch (error) {
+      status.textContent = error.message;
+      return;
+    }
+    if (!(await offerShared(shared)) || active) return;
+    await run(async () => {
+      const record = local(shared);
+      await storage("put", record);
+      open(record);
+      if (shared.arrangements.length) arrange(0);
+      else select(0);
+    });
+  }
+  // A link pasted into an open tab only changes the end of the address.
+  window.addEventListener("hashchange", openLink);
   connection();
   run(refresh);
+  openLink();
   return { changed };
 }

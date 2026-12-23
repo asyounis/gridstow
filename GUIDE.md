@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Share links](#share-links) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -16,6 +16,12 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 **Download models** in the sidebar exports several parts for your slicer at once. Tick the parts you want, choose **3MF** or **STL**, then download. Each part uses its own print setup, including the bed size and any baseplate split. Files are named after their parts and arrive in one ZIP, or as a single file when there is only one. A part that cannot be generated is marked with the reason, and the rest still download.
 
 **Save to file**, in the sidebar and beside each project in the list, saves the entire editable project as a `.gridstow` file. **Open file** on the Projects page opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
+
+## Share links
+
+Open a part or a layout, then choose **Share** in the controls below its name in the sidebar and **Copy link**. Whoever opens the link sees what it holds and can choose **Open a copy**. That saves a separate project in their browser, so their edits don’t change yours, and later edits of yours don’t reach them. A shared layout brings its baseplate and every part it uses.
+
+The design is inside the link itself, so there is nothing to sign in to and links don’t expire. That also means you can’t take a link back. Traced outlines and contoured STL pockets make links longer. Grid Stow warns you above 2,000 characters, because some chat apps cut long links short. Above 30,000 it offers a `.gridstow` file to send instead, which opens with **Open file** on the Projects page. Contour heights are rounded down to 0.01 mm in a link.
 
 ## Parts library
 
