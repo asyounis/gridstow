@@ -71,6 +71,18 @@ Turn on **Half cells** to end the grid in half a cell wherever the leftover spac
 
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
+### Carrying trays
+
+Turn on **Carrying tray** under Walls to put walls around a baseplate, so you can carry your boxes without them sliding off.
+
+- The walls stand outside the grid. Cells, leftover space and layouts stay the same, and the Footprint shows the outer size. Boxes have about 1 mm of space beside the walls, so they lift straight out.
+- **Wall height** runs from 14 to 168 mm and is measured like a box. A 42 mm wall is level with a 6 U box without a lip.
+- **Handles** stand 40 mm above two opposite walls. The opening is up to 80 mm wide and 28 mm high, and it needs a side at least 78 mm long. Next to a handle, use boxes no higher than the walls, so your fingers fit. The openings narrow toward the top to print without supports.
+- **Plate style** switches to Solid when you turn the walls on. Lightweight also works for light loads, but its open floor bends more. Ultralight is too thin for a tray.
+- A tray prints in one piece, because a loaded tray could come apart at a dovetail. On a 256 mm bed, that is up to 5 whole cells per side on the standard grid, or 5.5 with half squares.
+
+Grid Stow doesn’t calculate how much weight a tray can carry. That depends on the filament and print settings, so try a loaded tray low over a table first.
+
 Drag to orbit above and below the plate. Underside jumps to a straight-on bottom view. Scroll to zoom, and right-drag to pan. On touchscreens, pinch to zoom or use two fingers to pan. Fit to view resets the camera. Reset restores all defaults.
 
 ## Boxes

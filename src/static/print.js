@@ -83,7 +83,7 @@ export function setupPrint(scene, model, design, view) {
     const selected = inspect.selectedIndex - 1;
     const gap = 12;
     const w = (result.widthMM ?? plate.widthMM) + (columns - 1) * gap,
-      h = plate.depthMM + (rows - 1) * gap;
+      h = (result.depthMM ?? plate.depthMM) + (rows - 1) * gap;
     pieces.forEach((piece, index) => {
       if (selected >= 0 && selected !== index) return;
       const part = new T.Mesh(
@@ -202,12 +202,13 @@ export function setupPrint(scene, model, design, view) {
     $("downloadLabel").textContent = sheet
       ? "Download fit test"
       : "Generate and download";
-    $("splitting").hidden = isBox || cut;
+    const whole = isBox || cut || !!design().walls;
+    $("splitting").hidden = whole;
     const colorExport = isBox || (cut && !sheet);
     $("boxPrint").hidden = !isBox;
     $("boxExport").hidden = !colorExport;
     $("jointSettings").hidden = !$("tabs").checked;
-    $("clearance").disabled = isBox || cut || !$("tabs").checked;
+    $("clearance").disabled = whole || !$("tabs").checked;
     $("printerModel").disabled = $("make").value === "Custom";
     model.visible = true;
     view();

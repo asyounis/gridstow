@@ -4,7 +4,8 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { openAutofill } from "./autofillDialog.js";
 import { cellText, drawerText, focusOn } from "./access.js";
 import { job } from "./api.js";
-import { baseplate } from "./baseplate.js";
+import { baseplate, trayWalls } from "./baseplate.js";
+import { outerSize, trayTop } from "./engine/walls.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 import { modelRequest } from "./models.js";
@@ -137,6 +138,18 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     undefined,
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.64 }),
   );
+  // See-through, so the walls of a tray never hide the parts inside.
+  const wallMesh = new T.Mesh(
+    undefined,
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.64,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    }),
+  );
+  wallMesh.visible = false;
 
   const partOf = (id) => parts.find((p) => p.id === id);
   const find = (item) => placed.find((p) => p.item === item);
@@ -306,8 +319,9 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     view.render();
   }
   function bounds() {
-    const { widthMM: w, depthMM: d } = grid;
-    const top = Math.max(20, ...placed.map((p) => p.top + lipHeight));
+    const { walls } = partOf(arrangement.plate).design;
+    const [w, d] = outerSize(grid.widthMM, grid.depthMM, walls);
+    const top = Math.max(walls ? trayTop(walls) : 20, ...placed.map((p) => p.top + lipHeight));
     return new T.Box3(
       new T.Vector3(-w / 2, 0, -d / 2),
       new T.Vector3(w / 2, top, d / 2),
@@ -794,6 +808,13 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
       part.design.style,
       part.design.magnets,
     );
+    const walls = trayWalls(grid, part.design);
+    wallMesh.visible = !!walls;
+    if (walls) {
+      wallMesh.geometry.dispose();
+      wallMesh.geometry = walls;
+      wallMesh.material.color.set(part.design.color);
+    }
     plateMesh.material.color.set(part.design.color);
     $("arrangePlate").value = part.id;
     topView = false;
@@ -833,7 +854,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     }
     if (!view) {
       view = createView(stage);
-      view.scene.add(plateMesh, group);
+      view.scene.add(plateMesh, group, wallMesh);
       new ResizeObserver(() => fit()).observe(stage);
     }
     $("arrangePlate").replaceChildren(

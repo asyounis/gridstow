@@ -5,6 +5,7 @@ import { pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
 import { notch } from "./engine/notch.js";
 import { tilt } from "./engine/tilt.js";
+import { handleSides, limits as wallLimits } from "./engine/walls.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
@@ -94,6 +95,19 @@ export function readProject(data, colors) {
       ),
     };
   };
+  // Null means a plain plate. Files saved before trays existed have no entry.
+  function walls(value) {
+    if (value === undefined) return {};
+    if (value === null) return { walls: null };
+    const { height, thickness, handles } = value;
+    return {
+      walls: {
+        height: number(height, ...wallLimits.height),
+        thickness: number(thickness, ...wallLimits.thickness),
+        handles: choice(handles, handleSides),
+      },
+    };
+  }
   // Whether the part keeps its own value instead of the project's.
   const own = (key) => (d[key] === undefined ? {} : { [key]: bool(d[key]) });
   check(data?.version === 1 && data.design && data.print);
@@ -125,6 +139,7 @@ export function readProject(data, colors) {
       alignY: choice(d.alignY, [0, 1, 2]),
       style: choice(d.style, ["solid", "lightweight", "ultralight"]),
       color: choice(d.color, colors),
+      ...walls(d.walls),
       ...magnets(d.magnets),
       ...own("ownMagnets"),
       ...pitch,
