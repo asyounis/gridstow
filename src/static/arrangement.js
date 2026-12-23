@@ -75,6 +75,17 @@ export function boxSpec(box) {
     hollow: true,
   };
 }
+// A riser has a socket on every cell, like a baseplate.
+export function riserSpec({ width, depth, bodyMM, magnets }) {
+  return {
+    width,
+    depth,
+    height: bodyMM,
+    lip: true,
+    grid: true,
+    magnets: !!magnets,
+  };
+}
 export function cutSpec(design, layout) {
   if (!layout)
     return { width: 1, depth: 1, height: 14, error: "has no objects yet" };
@@ -110,13 +121,17 @@ export function stride(items, part, specs) {
   return fine(part) || items.some((item) => fine(item.part)) ? half : 1;
 }
 // The back left corner of a part, where its magnet pattern starts, once turned.
-function anchored({ item, x, y, w, d }) {
+function anchored({ item, x, y, w, d }, from) {
   const right = item.turn === 1 || item.turn === 2,
     front = item.turn === 2 || item.turn === 3;
   return (
-    Number.isInteger(right ? x + w : x) && Number.isInteger(front ? y + d : y)
+    Number.isInteger((right ? x + w : x) - from.x) &&
+    Number.isInteger((front ? y + d : y) - from.y)
   );
 }
+// Whether the side of a quarter lies on a grid line, where sockets have walls.
+const onLine = (x, y, dx, dy) =>
+  Number.isInteger(dx ? x + (dx > 0) * half : y + (dy > 0) * half);
 const covers = (p, x, y) =>
   x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.d;
 
@@ -157,12 +172,19 @@ function land(item, specs, grid, surface) {
   const seats = new Map();
   const below = new Set(),
     points = [];
+  const socket = (n, from = 0) => from + Math.floor(n - from);
+  // Feet with one magnet each only line up with the sockets' in some spots.
+  const magnetsOff = (from) =>
+    !!spec.magnets && spec.foot === half && !anchored(p, from);
   for (const [x, y] of quarters(p)) {
     if (x < 0 || y < 0 || x >= grid.width || y >= grid.depth) outside = true;
     const under = surface.get(x + "," + y);
     if (spec.foot !== half) {
       const foot = Math.floor(x - p.x) + "," + Math.floor(y - p.y);
-      const seat = under ?? Math.floor(x) + "," + Math.floor(y);
+      const seat =
+        under && !under.spec.grid
+          ? under
+          : socket(x, under?.x) + "," + socket(y, under?.y);
       if (!seats.has(foot)) seats.set(foot, seat);
       else if (seats.get(foot) !== seat) p.misfit = true;
     }
@@ -170,14 +192,18 @@ function land(item, specs, grid, surface) {
       onPlate = true;
       // The walls of a socket run along the grid lines.
       for (const [name, [dx, dy]] of Object.entries(directions))
-        if (Number.isInteger(dx ? x + (dx > 0) * half : y + (dy > 0) * half))
-          p.held.add(name);
+        if (onLine(x, y, dx, dy)) p.held.add(name);
       continue;
     }
     below.add(under);
     if (!under.spec.hollow)
       points.push([x, y], [x + half, y], [x, y + half], [x + half, y + half]);
     for (const [name, [dx, dy]] of Object.entries(directions)) {
+      if (under.spec.grid) {
+        // The same walls, measured from the riser's own corner.
+        if (onLine(x - under.x, y - under.y, dx, dy)) p.held.add(name);
+        continue;
+      }
       if (covers(under, x + dx * half, y + dy * half)) continue;
       const a = x + (dx > 0) * half,
         b = y + (dy > 0) * half;
@@ -210,8 +236,7 @@ function land(item, specs, grid, surface) {
         return (
           name + " has whole feet, so it can’t sit between grid lines." + advice
         );
-      p.magnetsOff =
-        !!grid.magnets && !!spec.magnets && spec.foot === half && !anchored(p);
+      p.magnetsOff = !!grid.magnets && magnetsOff({ x: 0, y: 0 });
       return;
     }
     const bare = p.below.find((b) => !b.spec.lip);
@@ -264,6 +289,9 @@ function land(item, specs, grid, surface) {
         quote(p.below[0].spec.name) +
         ". It needs the lip on opposite sides."
       );
+    p.magnetsOff = p.below.some(
+      (b) => b.spec.grid && b.spec.magnets && magnetsOff(b),
+    );
   }
 }
 

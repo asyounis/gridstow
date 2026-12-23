@@ -26,10 +26,10 @@
 
 **Grid Stow** turns drawer measurements and photos of your tools into Gridfinity parts you can 3D print. Design in your browser, inspect the fit in 3D, then download a 3MF or STL for your slicer.
 
-| [Baseplates](GUIDE.md#baseplates) | [Boxes](GUIDE.md#boxes) | [Cutouts](GUIDE.md#cutouts) |
-| :---: | :---: | :---: |
-| ![Four-by-three open baseplate](src/static/brand/part_baseplate.png) | ![Red box with a raised M3 BOLTS label](src/static/brand/part_box.png) | ![Insert with two tool pockets](src/static/brand/part_cutout.png) |
-| Size a grid to your drawer and split it into pieces that fit your print bed. | Set the wall thickness, add a stacking lip and label the contents. | Turn photos of your tools or STL models into fitted pockets. |
+| [Baseplates](GUIDE.md#baseplates) | [Boxes](GUIDE.md#boxes) | [Risers](GUIDE.md#risers) | [Cutouts](GUIDE.md#cutouts) |
+| :---: | :---: | :---: | :---: |
+| ![Four-by-three open baseplate](src/static/brand/part_baseplate.png) | ![Red box with a raised M3 BOLTS label](src/static/brand/part_box.png) | ![Red riser with six open sockets](src/static/brand/part_riser.png) | ![Insert with two tool pockets](src/static/brand/part_cutout.png) |
+| Size a grid to your drawer and split it into pieces that fit your print bed. | Set the wall thickness, add a stacking lip and label the contents. | Lift short bins to the height of taller ones. | Turn photos of your tools or STL models into fitted pockets. |
 
 ## Quick start
 
@@ -73,7 +73,7 @@ Print a [two-layer fit sheet](GUIDE.md#fit-test) to check the outlines before pr
 
 ## How it works
 
-A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. A [project](GUIDE.md#projects) holds any combination of baseplates, boxes and cutouts. Select a part in the sidebar to edit it, or [arrange and stack the parts](GUIDE.md#layouts) on a baseplate. Changes autosave to the project’s location, either this browser or [Google Drive](DEPLOYMENT.md#optional-google-drive).
+A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. A [project](GUIDE.md#projects) holds any combination of baseplates, boxes, risers and cutouts. Select a part in the sidebar to edit it, or [arrange and stack the parts](GUIDE.md#layouts) on a baseplate. Changes autosave to the project’s location, either this browser or [Google Drive](DEPLOYMENT.md#optional-google-drive).
 
 > [!IMPORTANT]
 > Clearing site data removes local projects. Use **Save to file** in the project sidebar or the project list for a separate editable backup.
@@ -83,7 +83,7 @@ A Web Worker handles geometry, photo processing and file generation on your devi
 | Command | Purpose |
 | --- | --- |
 | `npm test` | Check geometry, photo processing, workers and exported files. |
-| `npm run test:browser` | Exercise all three generators in [Playwright browsers](DEPLOYMENT.md#verify-a-release). |
+| `npm run test:browser` | Exercise the generators in [Playwright browsers](DEPLOYMENT.md#verify-a-release). |
 | `npm run build` | Build the static site in `dist/`. |
 | `npm run preview` | Preview the production build locally. |
 

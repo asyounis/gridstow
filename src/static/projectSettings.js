@@ -1,5 +1,5 @@
 import { cellsIn, fitPlate, standard } from "./engine/grid.js";
-import { pitchOf } from "./engine/plan.js";
+import { lowest, pitchOf } from "./engine/plan.js";
 
 // Settings shared by every part of a project. Parts store the values they end
 // up with, plus whether each value is their own or follows the project.
@@ -18,14 +18,33 @@ export const differs = (magnets, settings = current) =>
 export const ownsMagnets = ({ magnets, ownMagnets }) => ownMagnets ?? !!magnets;
 export const ownsHeight = ({ ownHeight }) => ownHeight ?? true;
 
+// The height a box or riser gets from the project. A riser makes up the
+// difference between its bin and the project's height.
+export const sharedHeight = (type, { binMM }, height) =>
+  height == null
+    ? null
+    : type === "Riser"
+      ? Math.min(168, Math.max(lowest, +(height - binMM).toFixed(3)))
+      : height;
+// The rim around each socket rises above the bin's feet, like a stacking lip.
+export const lifted = ({ bodyMM }) => +(bodyMM + lip).toFixed(3);
+const both = (mm) => +mm.toFixed(2) + " mm (" + +(mm / 7).toFixed(2) + " U)";
+// Where the bin on a riser ends, and the project's height if it is different.
+export function riserNote({ bodyMM, binMM }, height) {
+  const top = bodyMM + binMM;
+  const note = `A ${both(binMM)} bin on this riser ends level with a ${both(top)} bin.`;
+  if (height == null || Math.abs(top - height) < 0.001) return note;
+  return `${note} The project height is ${both(height)}.`;
+}
+const hasOwnHeight = (type) => type === "Box" || type === "Riser";
+
 // Whether a setting applies to a part, and whether the part overrides it.
 export function overrides({ type, design }) {
   return {
     magnets: !(type === "Cutout" && design.insert) && ownsMagnets(design),
-    height:
-      type === "Box"
-        ? ownsHeight(design)
-        : type === "Cutout" && !design.insert && design.bodyMM != null,
+    height: hasOwnHeight(type)
+      ? ownsHeight(design)
+      : type === "Cutout" && !design.insert && design.bodyMM != null,
   };
 }
 
@@ -62,9 +81,9 @@ export function follow(type, design, settings = current) {
   if (!ownsMagnets(next)) next.magnets = structuredClone(settings.magnets);
   else if (!differs(next.magnets, settings)) next.ownMagnets = false;
   if (type === "Baseplate") return next;
-  const { height } = settings;
+  const height = sharedHeight(type, next, settings.height);
   const before = [next.bodyMM, next.baseMM];
-  if (type === "Box") {
+  if (hasOwnHeight(type)) {
     if (height != null && next.bodyMM === height) next.ownHeight = false;
     if (ownsHeight(next)) delete next.freeMM;
     else if (height != null) {
@@ -102,7 +121,7 @@ export const fresh = (type, design, settings = current) =>
     {
       ...design,
       ownMagnets: false,
-      ...(type === "Box" ? { ownHeight: false } : {}),
+      ...(hasOwnHeight(type) ? { ownHeight: false } : {}),
     },
     settings,
   );
@@ -115,7 +134,7 @@ export function applySettings(parts, settings, all = {}) {
     const own = overrides(part);
     if (all.magnets && own.magnets) design.ownMagnets = false;
     if (all.height && own.height) {
-      if (part.type === "Box") design.ownHeight = false;
+      if (hasOwnHeight(part.type)) design.ownHeight = false;
       else delete design.bodyMM;
     }
     return { ...part, design: follow(part.type, design, settings) };

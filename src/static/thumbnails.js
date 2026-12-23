@@ -1,15 +1,13 @@
 import * as T from "three";
 import { baseplate, plateLayout } from "./baseplate.js";
-import { boxGeometry } from "./box.js";
-import { cutGeometry } from "./cutout.js";
-import { layoutGeometry } from "./layoutModel.js";
+import { layoutGeometry, partGeometry } from "./layoutModel.js";
 
 function geometry(part) {
   const { type, design } = part;
   if (type === "Layout") return layoutGeometry(part, "thumbnail");
-  if (type === "Box") return boxGeometry(design, "thumbnail");
-  if (type === "Cutout") return cutGeometry(design, "thumbnail");
-  return baseplate(plateLayout(design), design.style, design.magnets);
+  if (type === "Baseplate")
+    return baseplate(plateLayout(design), design.style, design.magnets);
+  return partGeometry(part, "thumbnail");
 }
 
 // One small offscreen renderer for the entire list, independent of the editor camera.

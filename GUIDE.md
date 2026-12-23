@@ -1,14 +1,14 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Share links](#share-links) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Fit test prints](#fit-test-prints) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Share links](#share-links) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Risers](#risers) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Fit test prints](#fit-test-prints) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
 The **Projects** page lists designs stored in this browser and, when connected, in **My Drive / Gridstow**. Choose **Connect Google Drive** if available. Reconnect after reloading or on another device. **Refresh** updates the list. Disconnecting leaves your files in Drive.
 
 1. Choose **New project**, enter a name and pick **Local** or **Google Drive**. Connect Drive first to enable that destination. Select an existing project by its name, or choose **Rename** beside it to edit the name in the list.
-2. Choose **Baseplate**, **Box** or **Cutout** from the large cards to add a new part. If a part is open, choose **Close part** first to bring the cards back. Select a saved part by name or 3D thumbnail to edit it. Empty cutouts display the cutout icon until you import an outline. On smaller screens the list sits above the editor.
-3. Click the part name at the top of the Design panel to edit it in place. Press Enter or click elsewhere to save, or Escape to cancel. The project name in the sidebar works the same way. The controls below the selected part also let you rename, duplicate or delete it. **Close part** returns to the three large cards without leaving the project. **Reset** restores the current part’s defaults. Each part has independent design and printer settings.
+2. Choose **Baseplate**, **Box**, **Riser** or **Cutout** from the large cards to add a new part. If a part is open, choose **Close part** first to bring the cards back. Select a saved part by name or 3D thumbnail to edit it. Empty cutouts display the cutout icon until you import an outline. On smaller screens the list sits above the editor.
+3. Click the part name at the top of the Design panel to edit it in place. Press Enter or click elsewhere to save, or Escape to cancel. The project name in the sidebar works the same way. The controls below the selected part also let you rename, duplicate or delete it. **Close part** returns to the large cards without leaving the project. **Reset** restores the current part’s defaults. Each part has independent design and printer settings.
 4. Changes autosave to the selected location. Wait for **Saved** before closing the tab. Use **← Projects** to return to the list. If an upload fails, retry or choose **Save local copy** to keep your edits before reconnecting. If another device edited the file, the local copy preserves your version separately.
 
 **Move to Drive** saves a project in Drive before removing the browser copy. **Move to local** saves it in this browser before putting the original in Drive Trash. To keep both, duplicate the project first and move the duplicate.
@@ -25,7 +25,7 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 ## Parts library
 
-Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
+Choose **Add from library** under the large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
 Each one is an ordinary box, cutout or baseplate, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
 
@@ -109,6 +109,18 @@ The Body and Text pickers set filament colors. Raised text uses a separate 0.6 m
 
 Grid Stow writes standard 3MF files directly. Boxes and cutouts include named parts and colors without printer, filament or slicing profiles. Some slicers require manual filament assignment. Baseplate colors remain preview-only.
 
+## Risers
+
+A riser lifts a short bin so that it ends level with taller ones. It sits in a baseplate like a box and has a socket on top of every cell, so it holds one large bin or several small ones. It is open in the middle to save filament and prints without supports.
+
+- **Footprint** is 1–12 cells per axis.
+- **Riser** is how far bins are lifted, from 7 to 168 mm (1–24 U). The rim around the sockets adds 3.8 mm, like a stacking lip.
+- **Bin on top** is the height of the short bin. The note below the heights tells you how tall a bin the two together match. For example, a 3 U bin on a 3 U riser ends level with a 6 U bin.
+- **Wall** is the thickness of the walls, from 0.8 to 3 mm. Neighboring cells share one wall.
+- **Magnet holes** go under the feet and in the sockets, so magnets hold the riser to the baseplate and the bin to the riser. Thick magnets need a taller riser.
+
+If the [project settings](#project-settings) set a height, a new riser makes up the difference between its bin and that height. Risers can stack on each other and on bins with a stacking lip.
+
 ## Cutouts
 
 For a quick version with pictures, see [Turn a photo into a tool tray](README.md#turn-a-photo-into-a-tool-tray). In the app, **How to make a cutout** at the top of the cutout panel opens a picture guide to each step.
@@ -140,12 +152,14 @@ In **Cutout → Print setup**, enable **Print a flat test sheet**. Choose two or
 
 ## Magnets
 
-Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn on **Magnet holes** to add four holes per cell, 8 mm from the edges of the cell. Use the setting on the baseplate and on the parts that sit on it so the magnets face each other. Holes are off by default.
+Baseplates, boxes, risers and solid cutout blocks each have a **Magnets** section. Turn on **Magnet holes** to add four holes per cell, 8 mm from the edges of the cell. Use the setting on the baseplate and on the parts that sit on it so the magnets face each other. Holes are off by default.
 
 - **6 × 2 mm** is the [Gridfinity standard](https://gridfinity.xyz/specification/). Its holes are 6.5 mm wide and 2.4 mm deep. **6 × 3 mm** and **5 × 2 mm** use the same 0.5 mm of extra width and 0.4 mm of extra depth.
 - **Other** lets you enter the magnet's diameter (2–8 mm) and thickness (1–4 mm), and the extra width and depth of the hole. Reduce the extra width for a tighter fit. Holes can be up to 8.5 mm wide.
 
 In boxes and blocks the holes open at the bottom of the feet, so the outside size and inside depth stay the same. In baseplates they open upward under each corner of a bin. The plate gets thicker underneath to leave 0.8 mm below the magnets. With 6 × 2 mm magnets, unsplit Lightweight and Ultralight plates grow by 2.85 mm and Solid by 1.2 mm. Plates with dovetails already have that room. Open frames keep their opening, with a pad in each corner.
+
+Risers have both kinds of holes, and need no extra height for 6 × 2 mm magnets.
 
 Boxes with half-cell sizes hold one magnet in each small foot. The holes line up with the baseplate when the back left corner of the box, as designed, sits on a grid line. **Fit check** tells you when a box needs turning. Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
 
@@ -154,7 +168,7 @@ Boxes with half-cell sizes hold one magnet in each small foot. The holes line up
 Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
 
 - **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
-- **One height for all** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+- **One height for all** applies to boxes and solid cutout blocks, and [risers](#risers) lift their bin to it. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
 
 - **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
 
@@ -196,7 +210,7 @@ The letter keys work while the drawer has focus. Click the drawer or add a part 
 
 **What to print** counts how many copies of each part the layout needs, plus its baseplate. Select a name to open that part and its print setup. It also shows about how much [filament](#filament-estimate) each part and the whole layout need.
 
-A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
+A part can’t be dropped where it won’t seat. Every cell needs support from risers or parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
 
 **Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines or straddle the edge of a part below.
 
@@ -204,7 +218,7 @@ A part can’t be dropped where it won’t seat. Every cell needs support from p
 
 ## Filament palette
 
-Click a color swatch to choose from 53 generically named colors. The palette combines [PLA Basic](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf) and [PLA Matte](https://bambulab-us.myshopify.com/products/pla-matte?variant=41078280159368) hex values, with duplicate colors shown once. The palette is bundled locally. Box and Cutout use the chosen hex values in their previews and 3MF color metadata. Baseplate uses the selection for preview only. Screen colors are approximate. Check filament assignments in the slicer before printing.
+Click a color swatch to choose from 53 generically named colors. The palette combines [PLA Basic](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf) and [PLA Matte](https://bambulab-us.myshopify.com/products/pla-matte?variant=41078280159368) hex values, with duplicate colors shown once. The palette is bundled locally. Box, Riser and Cutout use the chosen hex values in their previews and 3MF color metadata. Baseplate uses the selection for preview only. Screen colors are approximate. Check filament assignments in the slicer before printing.
 
 ## Print setup
 

@@ -26,7 +26,7 @@ export const mine = { id: "mine", name: libraryName, groups: [group] };
 // the part is saved, because cutouts need the layout engine for it.
 async function measure({ type, design }) {
   const units = (mm) => +(mm / 7).toFixed(1);
-  if (type === "Box")
+  if (type === "Box" || type === "Riser")
     return { cells: [design.width, design.depth], units: units(design.bodyMM) };
   if (type === "Baseplate") {
     const { width, depth } = plateLayout(design);
@@ -50,7 +50,7 @@ const stacks = ({ type, design }) =>
     ? undefined
     : type === "Box"
       ? design.stackable
-      : design.lip && !design.insert;
+      : type === "Riser" || (design.lip && !design.insert);
 
 // Library items for the popup. A part that didn't change keeps its item, and so
 // its picture.

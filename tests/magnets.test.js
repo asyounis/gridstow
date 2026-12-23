@@ -256,7 +256,10 @@ test("previews know where the magnet holes end", async () => {
     [plateData("lightweight", standard), 0.8],
     [plateData("solid", standard), 0.8],
   ]) {
-    const { holeZ, meshes } = await run("plan", data);
+    const {
+      holeZ: [holeZ],
+      meshes,
+    } = await run("plan", data);
     close(holeZ, z);
     const [v] = Object.values(meshes)[0];
     assert.ok(v.some((n, i) => i % 3 === 2 && Math.abs(n - holeZ) < 1e-4));

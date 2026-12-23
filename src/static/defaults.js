@@ -40,6 +40,21 @@ export const defaultBox = {
   pitch: undefined,
 };
 
+export const defaultRiser = {
+  width: 2,
+  depth: 2,
+  // How far it lifts, and the height of the short bin that goes on top.
+  bodyMM: 21,
+  binMM: 21,
+  wall: 1.2,
+  bodyColor: pla.Orange,
+  magnets: null,
+  ownMagnets: undefined,
+  ownHeight: undefined,
+  freeMM: undefined,
+  pitch: undefined,
+};
+
 export const defaultCutout = () => ({
   items: [],
   labels: [],

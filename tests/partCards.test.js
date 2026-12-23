@@ -16,6 +16,7 @@ test("a part without a thumbnail uses the picture on its card", () => {
   };
   assert.equal(partIcon("Baseplate"), "cardPlate.png");
   assert.equal(partIcon("Box"), "cardBox.png");
+  assert.equal(partIcon("Riser"), "cardRiser.png");
   assert.equal(partIcon("Cutout"), "cardCutout.png");
 });
 

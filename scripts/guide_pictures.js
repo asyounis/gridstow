@@ -248,7 +248,7 @@ try {
   await settled();
   await editor(
     help + "4-box",
-    "h2:has(+ #boxCompartments)",
+    "h2:has(+ #dividerStyle)",
     "#boxCompartments",
     "label:has(> #scoop)",
     "label:has(> #stackable)",

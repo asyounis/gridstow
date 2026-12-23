@@ -50,7 +50,7 @@ export function magnetHole(magnets) {
 
 // Bins rest on the ledge this far above the plate's base. Magnets sit in it.
 export const ledge = 0.35;
-const cover = 0.8;
+export const cover = 0.8;
 // Thickness below the socket profile. Magnets need room and a closed bottom.
 export function plateBase(style, hole, tabs = false) {
   return Math.max(

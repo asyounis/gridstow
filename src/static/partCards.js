@@ -3,6 +3,7 @@
 export const partCards = {
   Baseplate: "cardPlate",
   Box: "cardBox",
+  Riser: "cardRiser",
   Cutout: "cardCutout",
 };
 export const partIcon = (type) =>

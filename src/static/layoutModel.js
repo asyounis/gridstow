@@ -2,18 +2,25 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { job } from "./api.js";
-import { boxSpec, cutSpec, settle } from "./arrangement.js";
+import { boxSpec, cutSpec, riserSpec, settle } from "./arrangement.js";
 import { baseplate, plateLayout } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
+import { riserGeometry } from "./riser.js";
 
 // Feet rest on the ledge inside the plate, slightly above its underside.
 export const seat = 0.35;
+
+// The shape of any part that goes on a baseplate.
+export const partGeometry = ({ type, design }, channel) =>
+  ({ Box: boxGeometry, Riser: riserGeometry })[type]?.(design, channel) ??
+  cutGeometry(design, channel);
 
 const cutSpecs = new WeakMap();
 export async function measure(part, channel) {
   const { type, design } = part;
   if (type === "Box") return boxSpec(design);
+  if (type === "Riser") return riserSpec(design);
   if (cutSpecs.has(part)) return cutSpecs.get(part);
   try {
     const spec = cutSpec(
@@ -69,10 +76,9 @@ export async function layoutGeometry({ plate, items, parts }, channel) {
       if (part.type === "Baseplate") continue;
       const spec = { ...(await measure(part, channel)), name: part.name };
       specs.set(part.id, spec);
-      const build = part.type === "Box" ? boxGeometry : cutGeometry;
       let source, hex;
       try {
-        source = await build(part.design, channel);
+        source = await partGeometry(part, channel);
       } catch {
         source = block(spec, grid.pitch);
         hex = part.design.bodyColor;

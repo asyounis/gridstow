@@ -22,21 +22,31 @@ const lidNotes = {
   latch:
     "Turns on a piece of 1.75 mm filament and clicks shut at the front. Pull the bottom of the tab to open it.",
 };
-// Layouts show the lid in place. The editor raises it by `lift`.
-export async function boxGeometry(box, channel = "box", raise = 0) {
-  // The design preview has no printer constraint. Print setup checks the selected bed.
-  const result = await job(
+// Plan a box or riser for a preview, which has no printer constraint. Print
+// setup checks the selected bed.
+export const previewPlan = (type, design, channel) =>
+  job(
     "plan",
     {
-      type: "box",
-      box,
-      bedX: 12 * pitchOf(box),
-      bedY: 12 * pitchOf(box),
+      type,
+      [type]: design,
+      bedX: 12 * pitchOf(design),
+      bedY: 12 * pitchOf(design),
       margin: 0,
       rotate: false,
     },
     channel,
   );
+// Models have their origin at a corner. Previews turn around the center.
+export const centered = (geo, design) =>
+  geo.translate(
+    -(design.width * pitchOf(design) - 0.5) / 2,
+    0,
+    (design.depth * pitchOf(design) - 0.5) / 2,
+  );
+// Layouts show the lid in place. The editor raises it by `lift`.
+export async function boxGeometry(box, channel = "box", raise = 0) {
+  const result = await previewPlan("box", box, channel);
   let geo = geometry(result.meshes.box, box, result.holeZ);
   if (result.lid) {
     const { base, rise, flip } = result.lid;
@@ -51,11 +61,7 @@ export async function boxGeometry(box, channel = "box", raise = 0) {
     geo = mergeGeometries(parts);
     parts.forEach((part) => part.dispose());
   }
-  return geo.translate(
-    -(box.width * pitchOf(box) - 0.5) / 2,
-    0,
-    (box.depth * pitchOf(box) - 0.5) / 2,
-  );
+  return centered(geo, box);
 }
 
 export const overall = (box) =>
@@ -176,22 +182,13 @@ export function heightInputs(
 }
 
 const limits = ({ min, max }) => [min, max];
-export function boxInputs(box, update, units) {
+// Number fields with − and + buttons, for values of a box or riser. Returns
+// functions that show the current values.
+export function numberInputs(prefix, box, update, rows) {
   const controls = [];
-  for (const [id, key, label, low, max, fine] of [
-    ["boxSize", "width", "Width (X)", 0.5, 12, 0.5],
-    ["boxSize", "depth", "Depth (Y)", 0.5, 12, 0.5],
-    ["boxThickness", "wall", "Wall", 0.8, 3, 0.1],
-    ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
-    ["boxCompartments", "columns", "Columns (X)", 1, 12, 1],
-    ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
-    ["boxSlots", "slots", "Compartments", 2, 12, 1],
-    ["boxSlots", "angle", "Angle (°)", 15, 75, 5],
-    ["notchOptions", "notchWidth", "Width (mm)", ...limits(notch.width), 1],
-    ["notchOptions", "notchDepth", "Depth (mm)", ...limits(notch.depth), 1],
-  ]) {
+  for (const [id, key, label, low, max, fine] of rows) {
     const div = document.createElement("div");
-    div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" max="${max}"><button aria-label="Increase ${label}">+</button></div>`;
+    div.innerHTML = `<label for="${prefix}-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="${prefix}-${key}" type="number" max="${max}"><button aria-label="Increase ${label}">+</button></div>`;
     document.getElementById(id).append(div);
     const input = div.querySelector("input");
     // Sizes count whole cells until the box uses half cells.
@@ -229,6 +226,22 @@ export function boxInputs(box, update, units) {
     };
     sync();
   }
+  return controls;
+}
+
+export function boxInputs(box, update, units) {
+  const controls = numberInputs("box", box, update, [
+    ["boxSize", "width", "Width (X)", 0.5, 12, 0.5],
+    ["boxSize", "depth", "Depth (Y)", 0.5, 12, 0.5],
+    ["boxThickness", "wall", "Wall", 0.8, 3, 0.1],
+    ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
+    ["boxCompartments", "columns", "Columns (X)", 1, 12, 1],
+    ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
+    ["boxSlots", "slots", "Compartments", 2, 12, 1],
+    ["boxSlots", "angle", "Angle (°)", 15, 75, 5],
+    ["notchOptions", "notchWidth", "Width (mm)", ...limits(notch.width), 1],
+    ["notchOptions", "notchDepth", "Depth (mm)", ...limits(notch.depth), 1],
+  ]);
   const $ = (id) => document.getElementById(id);
   $("halfCells").onchange = () => {
     box.halfCells = $("halfCells").checked;

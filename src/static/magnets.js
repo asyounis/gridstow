@@ -21,6 +21,8 @@ export function magnetNote(magnets, style) {
   const { diameter, depth } = magnetHole(magnets);
   const holes = `Holes are ${diameter} mm wide and ${depth} mm deep, four per cell. `;
   if (!style) return holes + "They open at the bottom of the feet.";
+  if (style === "riser")
+    return holes + "They open under the feet and in the sockets on top.";
   const added = plateBase(style, { depth }) - plateBase(style, null);
   return (
     holes + `They make the plate ${+added.toFixed(3)} mm thicker underneath.`

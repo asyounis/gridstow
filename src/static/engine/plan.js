@@ -1,6 +1,6 @@
 import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
-import { magnetHole } from "./magnets.js";
+import { cover, magnetHole } from "./magnets.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
 import { notchesOf } from "./notch.js";
 
@@ -351,4 +351,34 @@ function withLid(plan, lid) {
       { ...piece, name: "Lid", x: w, col: 1, spec },
     ],
   };
+}
+// Risers can be as low as one height unit. Magnets in the feet and under the
+// bin on top need a closed layer between them.
+export const lowest = 7;
+export function riserPlan(data) {
+  const c = data.riser,
+    pitch = pitchOf(c),
+    nx = num(c.width, 1, 12),
+    ny = num(c.depth, 1, 12),
+    height = num(c.bodyMM, lowest, 168),
+    magnets = magnetHole(c.magnets);
+  if (!Number.isInteger(nx) || !Number.isInteger(ny))
+    throw Error("Width and depth must be whole grid units.");
+  const least = magnets ? +(2 * magnets.depth + cover).toFixed(3) : 0;
+  if (height < least)
+    throw Error(
+      `These magnet holes need a riser at least ${least} mm high. Raise it, or use thinner magnets.`,
+    );
+  return single(data, {
+    kind: "riser",
+    pitch,
+    nx,
+    ny,
+    w: nx * pitch - 0.5,
+    h: ny * pitch - 0.5,
+    height,
+    wall: num(c.wall, 0.8, 3),
+    magnets,
+    colors: c.bodyColor ? colors(c, height + 3.8) : null,
+  });
 }

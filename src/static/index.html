@@ -90,7 +90,7 @@
                 <option value="1">mm</option>
               </select>
             </div>
-            <p>Without the stacking lip. Cutouts with deeper pockets grow to fit.</p>
+            <p>Without the stacking lip. Cutouts with deeper pockets grow to fit. Risers lift their bin to this height.</p>
           </div>
           <button id="allHeight" class="follow" hidden></button>
           <h2>Grid size</h2>
@@ -141,6 +141,11 @@
               <span>Box <b>→</b></span>
               <small>Make a bin that fits the grid.</small>
             </button>
+            <button id="cardRiser">
+              <img src="brand/part_riser.png" alt="" />
+              <span>Riser <b>→</b></span>
+              <small>Lift short bins to match tall ones.</small>
+            </button>
             <button id="cardCutout">
               <img src="brand/part_cutout.png" alt="" /><span>Cutout <b>→</b></span
               ><small>Trace your tools from a photo.</small>
@@ -170,7 +175,7 @@
               <h2>Printed parts <small>Click or drag</small></h2>
               <div id="arrangeParts"></div>
               <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
-              <p id="noParts">Close this layout and add a box or cutout to place it here.</p>
+              <p id="noParts">Close this layout and add a box, riser or cutout to place it here.</p>
             </section>
             <section>
               <h2>Fit check <small id="checksSummary" role="status"></small></h2>
@@ -547,6 +552,28 @@
           <div id="boxMagnets"></div>
           <p id="boxError" role="alert"></p>
         </section>
+        <section id="riserControls" hidden>
+          <h2>Footprint <small id="riserCellSize"></small></h2>
+          <div class="pair" id="riserSize"></div>
+          <h2>Height <small id="riserReadout"></small></h2>
+          <div class="pair" id="riserHeights"></div>
+          <label for="riserUnit">Height unit</label>
+          <select id="riserUnit">
+            <option value="U">Grid units (U)</option>
+            <option value="mm">Millimeters</option>
+            <option value="cm">Centimeters</option>
+            <option value="m">Meters</option>
+            <option value="in">Inches</option>
+            <option value="ft">Feet</option>
+          </select>
+          <p id="riserNote"></p>
+          <p id="riserFollows" class="follows" hidden>Follows the project settings.</p>
+          <button id="riserFollow" class="follow" type="button" hidden>Restore project default</button>
+          <h2>Thickness <small>Millimeters</small></h2>
+          <div class="pair" id="riserThickness"></div>
+          <div id="riserMagnets"></div>
+          <p id="riserError" role="alert"></p>
+        </section>
         <section id="plateControls">
           <h2>Grid size <small id="pitch">42 mm per unit</small></h2>
           <div class="segments" id="mode" role="group" aria-label="Size units">
@@ -664,6 +691,10 @@
             color.</small
           >
         </section>
+        <section id="riserColors" hidden>
+          <h2>Filament color</h2>
+          <button type="button" id="riserColor" data-filament="Body"></button>
+        </section>
         <section id="plateColors">
           <h2>Preview color</h2>
           <button
@@ -773,8 +804,8 @@
             </p>
           </div>
           <p id="boxPrint" hidden>
-            Boxes print in one piece, and a lid is a separate file. Check the overall height against your
-            printer’s Z limit.
+            Boxes and risers print in one piece, and a lid is a separate file.
+            Check the overall height against your printer’s Z limit.
           </p>
           <section id="splitting">
             <h2>Split layout <small id="splitCount"></small></h2>
@@ -913,10 +944,10 @@
           </figcaption>
         </figure>
         <figure>
-          <img src="help/2-parts.jpg" width="1200" height="900" loading="lazy" alt="Project sidebar with a list of parts, next to the Baseplate, Box and Cutout cards" />
+          <img src="help/2-parts.jpg" width="1200" height="900" loading="lazy" alt="Project sidebar with a list of parts, next to the Baseplate, Box, Riser and Cutout cards" />
           <figcaption>
             <h2>Add parts</h2>
-            <p>Choose <b>Baseplate</b>, <b>Box</b> or <b>Cutout</b> to add a part. Select a part in the sidebar to edit it. To add another, choose <b>Close part</b> and the three cards come back.</p>
+            <p>Choose <b>Baseplate</b>, <b>Box</b>, <b>Riser</b> or <b>Cutout</b> to add a part. Select a part in the sidebar to edit it. To add another, choose <b>Close part</b> and the cards come back.</p>
           </figcaption>
         </figure>
         <figure>

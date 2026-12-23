@@ -1,4 +1,4 @@
-import { platePlan, boxPlan, sample } from "./plan.js";
+import { platePlan, boxPlan, riserPlan, sample } from "./plan.js";
 import { ledge, plateBase } from "./magnets.js";
 import { generate, fitPair, fitTest, plastic } from "./solids.js";
 import { fitTestSpec } from "./fitTest.js";
@@ -56,9 +56,11 @@ export async function run(op, data) {
   const plan =
     data.type === "box"
       ? boxPlan(data)
-      : data.type === "cutout"
-        ? (await import("./layout.js")).cutPlan(data)
-        : platePlan(data);
+      : data.type === "riser"
+        ? riserPlan(data)
+        : data.type === "cutout"
+          ? (await import("./layout.js")).cutPlan(data)
+          : platePlan(data);
   if (op === "download" || op === "pieces") {
     const files = plan.pieces.map(({ spec }) =>
       serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
@@ -79,13 +81,15 @@ export async function run(op, data) {
   if (op !== "plan") throw Error("Unknown job.");
   const meshes = {},
     keys = new Map();
-  const { colors, magnets, kind, style, tabs } = plan.pieces[0].spec;
+  const { colors, magnets, kind, style, tabs, height } = plan.pieces[0].spec;
   plan.colors = colors;
-  // Height of the closed end of the magnet holes, so previews can shade it.
+  // Heights of the closed ends of the magnet holes, so previews can shade them.
   if (magnets)
-    plan.holeZ = kind
-      ? magnets.depth
-      : plateBase(style, magnets, tabs) + ledge - magnets.depth;
+    plan.holeZ = !kind
+      ? [plateBase(style, magnets, tabs) + ledge - magnets.depth]
+      : kind === "riser"
+        ? [magnets.depth, height - magnets.depth]
+        : [magnets.depth];
   for (const piece of plan.pieces) {
     const { spec } = piece,
       id = JSON.stringify(spec);

@@ -4,8 +4,6 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cellText, drawerText, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { baseplate } from "./baseplate.js";
-import { boxGeometry } from "./box.js";
-import { cutGeometry } from "./cutout.js";
 import { modelRequest } from "./models.js";
 import { partIcon } from "./partCards.js";
 import { watchThumbnail } from "./thumbnails.js";
@@ -23,7 +21,7 @@ import {
 } from "./arrangement.js";
 import { amount, layoutTotal, weight } from "./estimate.js";
 import { hotkey, needsSelection } from "./hotkeys.js";
-import { block, measure, place, seat } from "./layoutModel.js";
+import { block, measure, partGeometry, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
 const maxItems = 500;
@@ -171,8 +169,7 @@ export function arranger(changed, addPlate, openPart) {
     const model = { part };
     models.set(id, model);
     try {
-      const build = part.type === "Box" ? boxGeometry : cutGeometry;
-      const geo = await build(part.design, "arrange-" + id);
+      const geo = await partGeometry(part, "arrange-" + id);
       if (models.get(id) !== model) return geo.dispose();
       model.geo = geo;
       if (arrangement) draw();
@@ -403,7 +400,7 @@ export function arranger(changed, addPlate, openPart) {
             ? " can slide toward the " +
               p.slides.join(" and ") +
               ". Fill the space beside it to lock it in."
-            : " has magnets that don’t face the ones in the baseplate here. Try rotating it.");
+            : " has magnets that don’t face the ones below it here. Try rotating it.");
       checks.set(text, [...(checks.get(text) ?? []), p]);
     }
     $("arrangeChecks").replaceChildren(

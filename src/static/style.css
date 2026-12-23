@@ -562,18 +562,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input[type="checkbox"] {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -583,7 +583,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input[type="checkbox"]::after {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -591,10 +591,10 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input:checked {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input:checked::after {
+:is(#boxControls, #boxColors, #riserControls, #plateMagnets, #setup, #projectSettings, #fitTest) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
@@ -623,6 +623,7 @@ canvas {
   line-height: 1.45;
 }
 #boxMagnets,
+#riserMagnets,
 #cutMagnets {
   margin-top: 20px;
 }
@@ -833,13 +834,14 @@ dialog p {
   white-space: nowrap;
   padding: 8px 12px;
 }
-#boxControls h2:not(:first-child) {
+:is(#boxControls, #riserControls) h2:not(:first-child) {
   margin-top: 24px;
 }
 #boxHeight .step {
   margin-top: 0;
 }
 #heightUnit,
+#riserUnit,
 #labelPicture,
 #labelText,
 #lidType,
@@ -853,13 +855,22 @@ dialog p {
   color: inherit;
   padding: 9px;
 }
-#heightReadout {
+#heightReadout,
+#riserReadout {
   color: var(--red);
   font-weight: 600;
 }
-#heightNote {
+#heightNote,
+#riserNote {
   font-size: 12px;
   margin-top: 6px;
+}
+#riserHeights .step {
+  margin-bottom: 12px;
+}
+label[for="riserUnit"] {
+  display: block;
+  margin-bottom: 6px;
 }
 #labelOptions,
 #lidOptions {
@@ -903,16 +914,18 @@ label[for="labelPicture"] {
 #boxControls #boxHeight button {
   width: 24px;
 }
-#boxError {
+#boxError,
+#riserError {
   color: var(--red);
 }
-#boxError:empty {
+#boxError:empty,
+#riserError:empty {
   display: none;
 }
-#boxControls .step button {
+:is(#boxControls, #riserControls) .step button {
   width: 26px;
 }
-#boxControls .step input {
+:is(#boxControls, #riserControls) .step input {
   font-size: 14px;
 }
 @media (max-width: 820px) {
@@ -945,20 +958,20 @@ label[for="labelPicture"] {
   }
 }
 @media (min-width: 761px) and (max-height: 800px) {
-  #boxControls h2:not(:first-child) {
+  :is(#boxControls, #riserControls) h2:not(:first-child) {
     margin: 14px 0 6px;
   }
-  #boxControls {
+  #boxControls, #riserControls {
     padding: 12px 0;
   }
-  #boxControls .step {
+  :is(#boxControls, #riserControls) .step {
     margin-top: 4px;
   }
-  #boxControls p {
+  :is(#boxControls, #riserControls) p {
     font-size: 12px;
     line-height: 1.4;
   }
-  #design:has(#boxControls:not([hidden])) section:last-of-type {
+  #design:has(:is(#boxControls, #riserControls):not([hidden])) section:last-of-type {
     padding: 12px 0;
   }
 }
@@ -1437,7 +1450,7 @@ dialog h2 {
 }
 #dims, #padding b, footer b, #fileInfo, h2 small, summary small,
 input[type="number"], #setup input[type="number"],
-:is(#cutControls, #calibrate, #orientStl) input[type="number"], #unit, #heightUnit {
+:is(#cutControls, #calibrate, #orientStl) input[type="number"], #unit, #heightUnit, #riserUnit {
   font-family: var(--mono);
   font-weight: 500;
 }
@@ -1713,7 +1726,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 }
 
 .picker {
-  width: min(1080px, 100%);
+  width: min(1240px, 100%);
 }
 .picker h1 {
   font-size: clamp(26px, 3.4vw, 40px);
@@ -1724,8 +1737,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 }
 .choices {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 24px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 24px);
 }
 .choices button {
   display: flex;
@@ -1795,6 +1808,10 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #parts .partRow { flex:0 0 185px; }
   #emptyParts { min-height:50vh; }
   #rail :is(#partTools, #layoutTools) { display:flex; }
+}
+@media(max-width:1280px) {
+  .choices { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .choices img { height:130px; }
 }
 @media(max-width:700px) {
   .choices { grid-template-columns:1fr; gap:14px; }

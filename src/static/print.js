@@ -7,7 +7,7 @@ import * as T from "three";
 const $ = (id) => document.getElementById(id);
 const presets = { X2D: 256, P1S: 256, "A1 mini": 180 };
 
-export function geometry(encoded, box, holeZ) {
+export function geometry(encoded, box, holeZ = []) {
   const [points, indices] = encoded;
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(points, 3));
@@ -29,9 +29,9 @@ export function geometry(encoded, box, holeZ) {
     }
   }
   // Magnet holes would also vanish when viewed straight on.
-  if (holeZ != null)
+  for (const z of holeZ)
     for (let i = 0; i < positions.count; i++)
-      if (Math.abs(positions.getZ(i) - holeZ) < 0.0001)
+      if (Math.abs(positions.getZ(i) - z) < 0.0001)
         for (let k = 3 * i; k < 3 * i + 3; k++) colors[k] *= 0.43;
   geo.setAttribute("color", new T.BufferAttribute(colors, 3));
   // CAD uses Z up and Y toward the back.
@@ -188,7 +188,7 @@ export function setupPrint(scene, model, design, view) {
       );
     }
     $("fileInfo").textContent = $("splitCount").textContent = "";
-    const isBox = design().type === "box";
+    const isBox = ["box", "riser"].includes(design().type);
     const cut = design().type === "cutout";
     const sheet = cut && $("fitSheet").checked;
     const thickness = Number(
@@ -259,11 +259,10 @@ export function setupPrint(scene, model, design, view) {
           );
         result = data;
         for (const [key, arrays] of Object.entries(data.meshes))
-          geometries.set(key, geometry(
-              arrays,
-              params.box || params.cutout,
-              key === "lid" ? null : data.holeZ,
-            ));
+          geometries.set(
+            key,
+            geometry(arrays, !!params.type, key === "lid" ? [] : data.holeZ),
+          );
         const multi = data.pieces.length > 1;
         inspect.replaceChildren(
           new Option(

@@ -11,12 +11,14 @@ import {
   overall,
   previewHeight,
 } from "./box.js";
-import { defaultBox } from "./defaults.js";
+import { defaultBox, defaultRiser } from "./defaults.js";
+import { riserGeometry, riserInputs } from "./riser.js";
 import { magnetInputs } from "./magnets.js";
 import {
   current as project,
   differs,
   fresh,
+  lifted,
   ownsMagnets,
 } from "./projectSettings.js";
 import { setupPrint } from "./print.js";
@@ -98,15 +100,19 @@ let custom = false,
   bottomView = false;
 let printView = null;
 let isBox = false,
+  isRiser = false,
   isCut = false,
   cutHeight = 0;
 const box = { ...defaultBox };
+const riser = { ...defaultRiser };
+const partHeight = () =>
+  isBox ? overall(box) : isRiser ? lifted(riser) : cutHeight;
 const editor = document.querySelector("main");
 let generation = 0,
   pending;
 
 function unit() {
-  if (printView || isBox || isCut) return "mm";
+  if (printView || isBox || isRiser || isCut) return "mm";
   return custom ? $("unit").value : "mm";
 }
 function display(mm) {
@@ -132,10 +138,12 @@ function describe() {
         ? "Cutout"
         : isBox
           ? "Box"
-          : "Baseplate",
+          : isRiser
+            ? "Riser"
+            : "Baseplate",
     widthMM,
     depthMM,
-    height: printView ? 0 : isBox ? overall(box) : cutHeight,
+    height: printView ? 0 : partHeight(),
     view: bottomView ? "underside" : topView ? "top" : "3D",
   });
   const canvas = renderer.domElement;
@@ -198,7 +206,7 @@ function resize() {
   const span = Math.hypot(bounds.widthMM, bounds.depthMM);
   const flat = topView || bottomView;
   const horizontal = flat ? bounds.widthMM : span;
-  const height = isBox ? previewHeight(box) : cutHeight;
+  const height = isBox ? previewHeight(box) : partHeight();
   const vertical = flat ? bounds.depthMM : span * 0.72 + height * 0.8;
   const offset = (height / 2) * Math.sin(controls.getPolarAngle());
   const unit = Math.max(
@@ -232,7 +240,8 @@ controls.addEventListener("change", () => {
   const wasFlat = topView || bottomView;
   topView = controls.getPolarAngle() < 0.001;
   bottomView = controls.getPolarAngle() > Math.PI - 0.001;
-  if (wasFlat !== (topView || bottomView) || isBox || isCut) resize();
+  if (wasFlat !== (topView || bottomView) || isBox || isRiser || isCut)
+    resize();
   $("underside").setAttribute(
     "aria-pressed",
     controls.getPolarAngle() > Math.PI / 2,
@@ -267,35 +276,45 @@ $("measure").onclick = () => {
 };
 
 const syncBox = boxInputs(box, updateBox, units);
-function updateBox() {
+// Show the size of a box or riser, then its shape once it is ready.
+function updateSolid(design, build, error) {
   const token = ++generation;
   clearTimeout(pending);
   const { pitch } = project;
-  const widthMM = box.width * pitch - 0.5,
-    depthMM = box.depth * pitch - 0.5;
+  const widthMM = design.width * pitch - 0.5,
+    depthMM = design.depth * pitch - 0.5;
   plate = { widthMM, depthMM };
   $("footprint").textContent = widthMM + " × " + depthMM + " mm";
-  $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
-
-  $("cellSize").textContent = pitch + " mm per cell";
-  $("compartmentSize").textContent = compartmentSize(box);
-  const notches = notchSize(box);
-  $("notchSize").textContent = notches.size;
-  $("notchNote").textContent = notches.note;
-  $("boxError").textContent = "";
+  error.textContent = "";
   $("next").disabled = $("steps").children[1].disabled = true;
   pending = setTimeout(async () => {
     try {
-      const geo = await editorGeometry({ ...box });
+      const geo = await build({ ...design });
       if (token !== generation) return geo.dispose();
       model.geometry.dispose();
       model.geometry = geo;
       $("next").disabled = $("steps").children[1].disabled = false;
       resize();
-    } catch (error) {
-      if (token === generation) $("boxError").textContent = error.message;
+    } catch (e) {
+      if (token === generation) error.textContent = e.message;
     }
   }, 90);
+}
+function updateBox() {
+  $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
+
+  $("cellSize").textContent = project.pitch + " mm per cell";
+  $("compartmentSize").textContent = compartmentSize(box);
+  const notches = notchSize(box);
+  $("notchSize").textContent = notches.size;
+  $("notchNote").textContent = notches.note;
+  updateSolid(box, editorGeometry, $("boxError"));
+}
+const syncRiser = riserInputs(riser, updateRiser, units);
+function updateRiser() {
+  $("cells").textContent = riser.bodyMM + " mm";
+  $("riserCellSize").textContent = project.pitch + " mm per cell";
+  updateSolid(riser, riserGeometry, $("riserError"));
 }
 
 function update(editing) {
@@ -358,8 +377,7 @@ for (const id of ["mode", "alignX", "alignY"]) {
   function setMM(mm, editing) {
     const { pitch } = project;
     const max = custom ? longest(pitch) : 12 * pitch;
-    dimensions[i] =
-      Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
+    dimensions[i] = Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
     update(editing);
   }
   function commit(editing) {
@@ -464,6 +482,13 @@ $("reset").onclick = () => {
     fit(false);
     return;
   }
+  if (isRiser) {
+    Object.assign(riser, fresh("Riser", defaultRiser));
+    syncRiser();
+    updateRiser();
+    fit(false);
+    return;
+  }
   dimensions[0] = 5 * project.pitch;
   dimensions[1] = 4 * project.pitch;
   custom = false;
@@ -490,7 +515,9 @@ setupPrint(
       ? { type: "cutout", cutout: cuts.config, plate }
       : isBox
         ? { type: "box", box, plate }
-        : { plate, style, magnets },
+        : isRiser
+          ? { type: "riser", riser, plate }
+          : { plate, style, magnets },
   (widthMM, depthMM, exploded) => {
     cuts.view();
     printView = widthMM ? { widthMM, depthMM, exploded } : null;
@@ -503,22 +530,27 @@ function showPart(type, in3d) {
   generation++;
   clearTimeout(pending);
   isBox = type === "Box";
+  isRiser = type === "Riser";
   isCut = type === "Cutout";
+  const isPlate = type === "Baseplate";
   cutHeight = 0;
   $("cutControls").hidden = !isCut;
   $("cellLabel").textContent = isCut
     ? "Overall height"
     : isBox
       ? "Inside depth"
-      : "Grid cells";
+      : isRiser
+        ? "Lifts bins by"
+        : "Grid cells";
   for (const id of ["plateControls", "plateStyle", "plateMagnets"])
-    $(id).hidden = isBox || isCut;
+    $(id).hidden = !isPlate;
   $("boxControls").hidden = $("boxColors").hidden = !isBox;
-  $("plateColors").hidden = isBox || isCut;
+  $("riserControls").hidden = $("riserColors").hidden = !isRiser;
+  $("plateColors").hidden = !isPlate;
   $("next").disabled = $("steps").children[1].disabled = false;
-  model.material.flatShading = isBox || isCut;
+  model.material.flatShading = !isPlate;
   model.material.needsUpdate = true;
-  if (isCut || isBox) model.material.color.set(0xffffff);
+  if (!isPlate) model.material.color.set(0xffffff);
   else model.material.color.set($("plateColor").value);
   editor.hidden = $("steps").hidden = false;
   $("design").scrollTop = 0;
@@ -526,6 +558,7 @@ function showPart(type, in3d) {
   cuts.open(isCut, in3d);
   if (isCut) return fit(false);
   if (isBox) updateBox();
+  else if (isRiser) updateRiser();
   else update();
   fit(false);
 }
@@ -556,24 +589,34 @@ function snapshot(name) {
     ? cuts.config
     : isBox
       ? box
-      : {
-          dimensions,
-          custom,
-          alignX,
-          alignY,
-          style,
-          magnets,
-          ownMagnets,
-          ...(project.pitch === standard ? {} : { pitch: project.pitch }),
-          color: $("plateColor").value,
-        };
+      : isRiser
+        ? riser
+        : {
+            dimensions,
+            custom,
+            alignX,
+            alignY,
+            style,
+            magnets,
+            ownMagnets,
+            ...(project.pitch === standard ? {} : { pitch: project.pitch }),
+            color: $("plateColor").value,
+          };
   return {
     version: 1,
-    type: isCut ? "Cutout" : isBox ? "Box" : "Baseplate",
+    type: isCut ? "Cutout" : isBox ? "Box" : isRiser ? "Riser" : "Baseplate",
     name,
     design,
     print,
-    unit: $(isCut ? "cutHeightUnit" : isBox ? "heightUnit" : "unit").value,
+    unit: $(
+      isCut
+        ? "cutHeightUnit"
+        : isBox
+          ? "heightUnit"
+          : isRiser
+            ? "riserUnit"
+            : "unit",
+    ).value,
   };
 }
 function restorePrint(print) {
@@ -602,6 +645,12 @@ function restore(part, in3d) {
       design ? { ...defaultBox, ...design } : fresh("Box", defaultBox),
     );
     syncBox(unit);
+  } else if (type === "Riser") {
+    Object.assign(
+      riser,
+      design ? { ...defaultRiser, ...design } : fresh("Riser", defaultRiser),
+    );
+    syncRiser(unit);
   } else {
     dimensions.splice(
       0,

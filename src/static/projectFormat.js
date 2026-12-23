@@ -1,7 +1,7 @@
 import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
 import { largest, longest, smallest } from "./engine/grid.js";
-import { pitchOf } from "./engine/plan.js";
+import { lowest, pitchOf } from "./engine/plan.js";
 import { gaps, lidTypes } from "./engine/lid.js";
 import { notch } from "./engine/notch.js";
 import { shapes } from "./shapes.js";
@@ -80,7 +80,7 @@ export function readProject(data, colors) {
   check(data?.version === 1 && data.design && data.print);
   const { type, name, design: d, print } = data;
   check(text(name).trim() && name.length <= 80);
-  choice(type, ["Baseplate", "Box", "Cutout"]);
+  choice(type, ["Baseplate", "Box", "Riser", "Cutout"]);
   const unit = choice(data.unit, [
     "mm",
     "cm",
@@ -106,6 +106,22 @@ export function readProject(data, colors) {
       color: choice(d.color, colors),
       ...magnets(d.magnets),
       ...own("ownMagnets"),
+      ...pitch,
+    };
+    return project;
+  }
+  if (type === "Riser") {
+    project.design = {
+      width: cell(d.width),
+      depth: cell(d.depth),
+      bodyMM: number(d.bodyMM, lowest, 168),
+      binMM: number(d.binMM, 14, 168),
+      wall: number(d.wall, 0.8, 3),
+      bodyColor: choice(d.bodyColor, colors),
+      ...magnets(d.magnets),
+      ...own("ownMagnets"),
+      ...own("ownHeight"),
+      ...(d.freeMM == null ? {} : { freeMM: number(d.freeMM, lowest, 168) }),
       ...pitch,
     };
     return project;

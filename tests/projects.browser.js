@@ -119,7 +119,7 @@ try {
   await page.fill("#size0", "7");
   await click("#closePart");
   await page.waitForSelector(".choices");
-  assert.equal(await page.locator(".choices button").count(), 3);
+  assert.equal(await page.locator(".choices button").count(), 4);
   assert(await page.isHidden("main"));
   await rename(".partRow:last-child .rowRename", "Lower drawer");
   assert(await page.isHidden("main"));

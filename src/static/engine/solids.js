@@ -321,12 +321,46 @@ function compartments(spec, outer) {
     }
   return added;
 }
-function box(spec, solid = false, colored = false) {
-  const { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets } =
-    spec;
+// The feet under a box or riser, with their magnet holes.
+function feet({ pitch = standard, foot: step = 1, nx, ny, magnets }) {
   // Half-size feet fit anywhere in a socket that starts or ends at their edge.
-  const { pitch = standard, foot: step = 1 } = spec;
   const across = pitch * step;
+  let foot = loft(
+    [
+      [across - 6.4, 0.8, 0],
+      [across - 4.8, 1.6, 0.8],
+      [across - 4.8, 1.6, 2.6],
+      [across - 0.5, 3.75, 4.75],
+    ].map(([s, r, z]) => ring(s, s, r, z)),
+  );
+  const holes = magnets && magnetHoles(magnets, -1, magnets.depth, pitch);
+  if (holes && step === 1) foot = subtract(foot, [holes]);
+  const all = range(nx / step).flatMap((i) =>
+    range(ny / step).map((j) =>
+      move(foot, across * (i + 0.5) - 0.25, across * (j + 0.5) - 0.25, 0),
+    ),
+  );
+  // Half-size feet hold one magnet each. The holes repeat by whole cells from
+  // the back left corner, so they face the socket's when that corner is on a line.
+  if (!holes || step === 1) return all;
+  return [
+    subtract(
+      union(all),
+      range(Math.ceil(nx)).flatMap((i) =>
+        range(Math.ceil(ny)).map((j) =>
+          move(
+            holes,
+            pitch * (i + 0.5) - 0.25,
+            pitch * (ny - j - 0.5) - 0.25,
+            0,
+          ),
+        ),
+      ),
+    ),
+  ];
+}
+function box(spec, solid = false, colored = false) {
+  const { w, h, height, stack, wall, floor, label, mode } = spec;
   const top = height + (stack ? 3.8 : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
@@ -382,40 +416,7 @@ function box(spec, solid = false, colored = false) {
         );
     }
   }
-  let foot = loft(
-    [
-      [across - 6.4, 0.8, 0],
-      [across - 4.8, 1.6, 0.8],
-      [across - 4.8, 1.6, 2.6],
-      [across - 0.5, 3.75, 4.75],
-    ].map(([s, r, z]) => ring(s, s, r, z)),
-  );
-  const holes = magnets && magnetHoles(magnets, -1, magnets.depth, pitch);
-  if (holes && step === 1) foot = subtract(foot, [holes]);
-  let feet = range(nx / step).flatMap((i) =>
-    range(ny / step).map((j) =>
-      move(foot, across * (i + 0.5) - 0.25, across * (j + 0.5) - 0.25, 0),
-    ),
-  );
-  // Half-size feet hold one magnet each. The holes repeat by whole cells from
-  // the back left corner, so they face the plate's when that corner is on a line.
-  if (holes && step < 1)
-    feet = [
-      subtract(
-        union(feet),
-        range(Math.ceil(nx)).flatMap((i) =>
-          range(Math.ceil(ny)).map((j) =>
-            move(
-              holes,
-              pitch * (i + 0.5) - 0.25,
-              pitch * (ny - j - 0.5) - 0.25,
-              0,
-            ),
-          ),
-        ),
-      ),
-    ];
-  let body = union([shell, ...feet]);
+  let body = union([shell, ...feet(spec)]);
   if (spec.lid) body = fitLid(body, spec, outer);
   if (spec.notches?.length)
     body = subtract(
@@ -425,6 +426,105 @@ function box(spec, solid = false, colored = false) {
   if (!insert) return [body];
   const [text, rest] = body.split(insert).map(keep);
   return [rest, text];
+}
+// The space inside one cell of a riser, from below the feet to the shelf that
+// holds the bin on top. It widens in between, and slopes back in at 45° so it
+// prints without supports. `sides` are the walls' distances from the center.
+function riserWell({ pitch, height, wall, magnets }, sides) {
+  const wide = pitch - 10;
+  const through = (w, h) => {
+    const r = Math.min(2, w / 2, h / 2);
+    return hull([...ring(w, h, r, -1), ...ring(w, h, r, height + 1)]);
+  };
+  const reach = magnets && arm(magnets, pitch);
+  const opening = magnets
+    ? union([through(wide, 2 * reach), through(2 * reach, wide)])
+    : through(wide, wide);
+  const { left, right, front, back } = sides;
+  // A 1.2 mm floor over the feet and a 1 mm shelf under the bin.
+  const low = 4.75 + 1.2,
+    shelf = height - 1,
+    slope = Math.max(left, right, front, back) - wide / 2;
+  if (shelf - slope <= low) return opening;
+  const walls = (z) =>
+    ring(
+      left + right,
+      front + back,
+      3.75 - wall,
+      z,
+      (right - left) / 2,
+      (back - front) / 2,
+    );
+  const tip = (z) => ring(wide, wide, 2, z);
+  const well = loft([
+    walls(low),
+    walls(shelf - slope),
+    tip(shelf),
+    tip(height),
+  ]);
+  if (!magnets) return union([opening, well]);
+  // Corners that hold the magnets, tapering into the walls below them.
+  const bottom = height - magnets.depth - 0.8;
+  const corners = [
+    [right, back],
+    [-left, back],
+    [-left, -front],
+    [right, -front],
+  ].map(([x, y]) => {
+    const a = Math.sign(x) * reach,
+      b = Math.sign(y) * reach;
+    const square = (z) => [
+      [a, b, z],
+      [x, b, z],
+      [x, y, z],
+      [a, y, z],
+    ];
+    const run = Math.max(Math.abs(x - a), Math.abs(y - b));
+    return hull([...square(height + 1), ...square(bottom), [x, y, bottom - run]]);
+  });
+  return union([opening, subtract(well, corners)]);
+}
+// A frame with a box's feet, and a socket on top of every cell.
+function riser(spec) {
+  const { pitch, nx, ny, w, h, height, wall, magnets } = spec;
+  const level = (z) => ring(w, h, 3.75, z, w / 2, h / 2);
+  const outer = hull([...level(4.75), ...level(height + 3.8)]);
+  // The same profile as a stacking lip, around each cell.
+  const tools = [
+    loft(
+      [
+        [pitch - 5.7, 1.15, 0],
+        [pitch - 4.3, 1.85, 0.7],
+        [pitch - 4.3, 1.85, 2.5],
+        [pitch - 1.7, 3.15, 3.8],
+        [pitch - 1.7, 3.15, 4.8],
+      ].map(([s, r, z]) => ring(s, s, r, height + z)),
+    ),
+  ];
+  if (magnets)
+    tools.push(
+      magnetHoles(magnets, height - magnets.depth, height + 1, pitch),
+    );
+  const socket = union(tools);
+  // Outer walls start 0.25 mm inside the grid. Neighboring cells share one.
+  const outside = pitch / 2 - 0.25 - wall,
+    shared = (pitch - wall) / 2;
+  const wells = new Map();
+  const cuts = range(nx).flatMap((i) =>
+    range(ny).flatMap((j) => {
+      const sides = {
+        left: i ? shared : outside,
+        right: i < nx - 1 ? shared : outside,
+        front: j ? shared : outside,
+        back: j < ny - 1 ? shared : outside,
+      };
+      const key = Object.values(sides).join();
+      if (!wells.has(key)) wells.set(key, riserWell(spec, sides));
+      const at = [pitch * (i + 0.5) - 0.25, pitch * (j + 0.5) - 0.25, 0];
+      return [move(socket, ...at), move(wells.get(key), ...at)];
+    }),
+  );
+  return subtract(union([outer, ...feet(spec)]), cuts);
 }
 // A rounded opening down from the rim, as a shape to cut out of one wall.
 function fingerNotch({ side, at, width, depth, reach }, w, h, top) {
@@ -900,9 +1000,11 @@ export function generate(spec, fuse = false) {
     let [body, text] =
       spec.kind === "box"
         ? box(spec, false, c && !fuse)
-        : spec.kind === "lid"
-          ? [lid(spec)]
-          : carve(spec);
+        : spec.kind === "riser"
+          ? [riser(spec)]
+          : spec.kind === "lid"
+            ? [lid(spec)]
+            : carve(spec);
     if (!c || fuse) return [extract(text ? union([body, text]) : body)];
     const parts = [];
     if (c.bandMM && c.bodyColor !== c.bandColor) {
