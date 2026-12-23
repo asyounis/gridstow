@@ -71,19 +71,9 @@ try {
           [workerPath, refs],
         ),
       );
-      for (const [button, part] of [
-        ["#chooseBox", "Box"],
-        ["#chooseCutout", "Cutout"],
-      ]) {
-        await page.click(button);
-        await page.goBack();
-        await page.waitForSelector("#home");
-        await page.goForward();
-        await page.waitForSelector("main");
-        assert.equal(await page.textContent("#partName"), part);
-        await page.click("#change");
-        await page.waitForSelector("#home");
-      }
+      await page.click("#newProject");
+      await page.fill("#projectName", "Workshop");
+      await page.click("#saveProject");
       await page.click("#choosePlate");
       await page.fill("#size1", "5");
       await page.goBack();
@@ -92,15 +82,14 @@ try {
       await page.waitForSelector("#size1");
       assert.equal(await page.inputValue("#size1"), "5");
       async function reopen(type) {
-        await page.waitForSelector('#projects[data-state="saved"]');
+        await page.waitForSelector('#saveState:text("Saved")');
         await page.reload();
-        await page.click("#projects");
-        const row = page
-          .locator("#localFiles .projectRow")
-          .filter({ hasText: "Untitled " + type })
-          .first();
-        await row.getByText("Open", { exact: true }).click();
-        await page.waitForSelector("#library", { state: "hidden" });
+        await page.click(".openProject");
+        await page
+          .locator("#parts button")
+          .filter({ hasText: type })
+          .last()
+          .click();
       }
       await reopen("Baseplate");
       assert.equal(await page.inputValue("#size1"), "5");
@@ -116,6 +105,7 @@ try {
       await file.saveAs("output/browser/plate.3mf");
       for (const mode of ["Box", "png", "heic"]) {
         await page.reload();
+        await page.click(".openProject");
         try {
           if (mode === "Box") {
             await page.click("#chooseBox");

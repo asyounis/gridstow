@@ -114,3 +114,24 @@ export function readProject(data, colors) {
   }));
   return project;
 }
+
+// Version 1 files contain a single part, including its printer settings.
+export function readCollection(data, colors) {
+  if (data?.version === 1) {
+    const part = readProject(data, colors);
+    return { version: 2, name: part.name, parts: [part] };
+  }
+  if (
+    data?.version !== 2 ||
+    typeof data.name !== "string" ||
+    !data.name.trim() ||
+    data.name.length > 80 ||
+    !Array.isArray(data.parts)
+  )
+    throw Error("Invalid or unsupported Grid Stow project.");
+  return {
+    version: 2,
+    name: data.name,
+    parts: data.parts.map((part) => readProject(part, colors)),
+  };
+}

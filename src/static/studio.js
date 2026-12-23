@@ -70,8 +70,7 @@ let isBox = false,
   isCut = false,
   cutHeight = 0;
 const box = { ...defaultBox };
-const home = $("home"),
-  editor = document.querySelector("main");
+const editor = document.querySelector("main");
 let generation = 0,
   pending;
 
@@ -142,6 +141,7 @@ function render() {
 function resize() {
   const w = viewer.clientWidth,
     h = viewer.clientHeight;
+  if (!w || !h) return;
   const narrow = w < 520;
   const bounds = printView || plate;
   const span = Math.hypot(bounds.widthMM, bounds.depthMM);
@@ -423,14 +423,6 @@ setupPrint(
   },
 );
 
-function choosePart(type) {
-  // Switching projects inside the editor keeps Back one step from home.
-  const state = { gridStowPart: type };
-  if (home.hidden) history.replaceState(state, "");
-  else history.pushState(state, "");
-  showPart(type);
-}
-
 function showPart(type) {
   generation++;
   clearTimeout(pending);
@@ -453,34 +445,15 @@ function showPart(type) {
   model.material.needsUpdate = true;
   if (isCut || isBox) model.material.color.set(0xffffff);
   else model.material.color.set($("plateColor").value);
-  home.hidden = true;
-  editor.hidden = $("steps").hidden = $("change").hidden = false;
+  editor.hidden = $("steps").hidden = false;
   $("design").scrollTop = 0;
-  library.begin($("partName").textContent);
+
   cuts.open(isCut);
   if (isCut) return fit(false);
   if (isBox) updateBox();
   else update();
   fit(false);
 }
-$("choosePlate").onclick = () => choosePart("Baseplate");
-$("chooseBox").onclick = () => choosePart("Box");
-$("chooseCutout").onclick = () => choosePart("Cutout");
-$("change").onclick = () => history.back();
-
-// A full reload starts on the picker, as before.
-if (history.state?.gridStowPart) history.replaceState(null, "");
-window.addEventListener("popstate", ({ state }) => {
-  for (const dialog of document.querySelectorAll("dialog[open]"))
-    dialog.close();
-  if (state?.gridStowPart) return showPart(state.gridStowPart);
-  library.leave();
-  $("steps").firstElementChild.click();
-  editor.hidden = $("steps").hidden = $("change").hidden = true;
-  home.hidden = false;
-  document.title = "Grid Stow";
-});
-
 const activity = document.createElement("div");
 activity.className = "workerActivity";
 activity.hidden = true;
@@ -532,9 +505,18 @@ function restorePrint(print) {
     else if (typeof value === "string") field.value = value;
   }
 }
-function restore({ type, design, unit }) {
+const defaultPrint = snapshot("").print;
+function restore(part) {
+  generation++;
+  clearTimeout(pending);
   $("steps").firstElementChild.click();
   cuts.open(false);
+  if (!part) {
+    editor.hidden = $("steps").hidden = true;
+    return;
+  }
+  const { type, design, unit, print } = part;
+  restorePrint(print ?? defaultPrint);
   if (type === "Cutout") cuts.reset(design, unit);
   else if (type === "Box") {
     Object.assign(box, design ?? defaultBox);
@@ -548,9 +530,9 @@ function restore({ type, design, unit }) {
     $("unit").value = unit ?? "mm";
     syncPlateColor(design?.color ?? pla["Cobalt Blue"]);
   }
-  choosePart(type);
+  showPart(type);
 }
-library = projects(snapshot, restore, restorePrint);
+library = projects(snapshot, restore);
 for (const event of ["input", "change", "click", "focusout"])
   document.addEventListener(event, (e) => {
     if (

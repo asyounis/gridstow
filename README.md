@@ -53,7 +53,7 @@ Run `./scripts/make_env.bash` after checkout or dependency changes. Start the se
 
 ## Make your first part
 
-1. Choose **Box** and set the footprint to 2 × 1 cells.
+1. Choose **New project**, give it a name and create it. Add a **Box** and set the footprint to 2 × 1 cells.
 2. Turn on **Label shelf**, choose **Raised** and enter `M3 BOLTS`. Pick a contrasting text color.
 3. Open **Print setup**, select your printer and download the **3MF**. Check the dimensions and filament assignments in your slicer.
 
@@ -61,10 +61,10 @@ For a custom tool tray, start with the [photo walkthrough](GUIDE.md#cutouts). Pr
 
 ## How it works
 
-A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. Edits autosave to IndexedDB in this browser. Open **Projects** to name, reopen, duplicate or download an editable design. [Google Drive](DEPLOYMENT.md#optional-google-drive) is optional. Use **Change part** to switch between designs without losing edits.
+A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. A [project](GUIDE.md#projects) holds any combination of baseplates, boxes and cutouts. Select a part in the sidebar to edit it. Changes autosave to the project’s location, either this browser or [Google Drive](DEPLOYMENT.md#optional-google-drive).
 
 > [!IMPORTANT]
-> Clearing site data removes local projects. Download a `.gridstow` backup or use **Save to Drive** to keep a separate copy.
+> Clearing site data removes local projects. Use **Download** in the project sidebar for a separate editable backup.
 
 ## Development
 

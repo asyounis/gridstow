@@ -713,64 +713,10 @@ canvas {
     grid-area: 1 / 1 / 2 / -1;
   }
 }
-#home:not([hidden]) ~ main {
-  display: none;
-}
-header:has(#steps[hidden]) #help {
-  margin-left: auto;
-}
-.picker {
-  width: min(1080px, 100%);
-}
-.picker h1 {
-  font-size: clamp(26px, 3.4vw, 40px);
-  line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
-  margin-bottom: 36px;
-}
-.choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 24px);
-}
-.choices button {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  padding: 0 clamp(14px, 2vw, 24px) 26px;
-  border-radius: 14px;
-  text-align: left;
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 22px #1414140a;
-  transition:
-    transform 0.18s,
-    border-color 0.18s;
-}
-.choices button:hover {
-  background: white;
-  border-color: var(--red);
-  transform: translateY(-3px);
-}
-.choices img {
-  width: 100%;
-  aspect-ratio: 1.5;
-  object-fit: contain;
-  filter: drop-shadow(0 7px 5px #14141430);
-}
-.choices span {
-  font-size: 24px;
-}
-.choices b {
-  float: right;
-  color: var(--red);
-}
-.choices small,
 dialog p {
   font: 400 16px/1.55 "Inter", sans-serif;
 }
-#change {
+#projects {
   color: var(--red);
   background: var(--concrete);
   white-space: nowrap;
@@ -832,7 +778,7 @@ dialog p {
   #steps {
     width: 246px;
   }
-  #change {
+  #projects {
     font-size: 12px;
     padding: 7px;
   }
@@ -848,22 +794,6 @@ dialog p {
   }
   #home {
     padding: 28px 18px;
-  }
-  .picker {
-    max-width: 370px;
-  }
-  .picker h1 {
-    margin-bottom: 22px;
-  }
-  .choices {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .choices button {
-    padding: 0 18px 18px;
-  }
-  .choices img {
-    height: 150px;
   }
   #steps {
     width: 100%;
@@ -1330,37 +1260,80 @@ input[type="number"], #setup input[type="number"],
   white-space: nowrap;
 }
 
-#projects { margin-left: auto; white-space: nowrap; }
-header #help, header:has(#steps[hidden]) #help { margin-left: 0; }
-#projects[data-state="saved"]::after, #projects[data-state="saving"]::after {
-  content: ""; width: 7px; height: 7px; background: #29754a; border-radius: 50%;
+header:has(#steps[hidden]) #help { margin-left:auto; }
+#saveState { color:var(--muted); font-size:12px; }
+#home { align-items:start; padding-top:clamp(30px,7vh,85px); }
+#dashboard { width:min(100%,980px); min-width:0; }
+.bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+#dashboard h1 { font-size:clamp(30px,4vw,42px); margin-right:auto; }
+#dashboard button, #library button { padding:10px 16px; border:1px solid var(--line); border-radius:9px; }
+#dashboard .primary, #library .primary { color:white; background:var(--red); border-color:var(--red); }
+#dashboard .primary:hover, #library .primary:hover { background:var(--ink); }
+#driveBar { margin:20px 0; }
+#driveInfo, .storageNote, #emptyProjects p, #emptyParts p, #locationName { color:var(--muted); line-height:1.55; }
+#driveInfo { margin-right:auto; }
+#projectStatus, #createError, #saveError { color:var(--red); overflow-wrap:anywhere; }
+#projectStatus:not(:empty){ margin-bottom:14px; }
+#projectList:not(:empty), #emptyProjects { background:white; border-radius:16px; box-shadow:0 6px 22px #1414140a; border:1px solid var(--line); }
+#emptyProjects, #emptyParts { text-align:center; padding:40px 20px; }
+.samples { display:flex; justify-content:center; align-items:center; max-width:480px; margin:0 auto 18px; }
+.samples img { width:32%; }
+#emptyProjects h2 { justify-content:center; font-size:24px; margin-bottom:6px; }
+#firstProject { margin:22px auto 4px; }
+.storageNote { font-size:13px; margin-top:18px; }
+.projectRow { display:flex; flex-wrap:wrap; align-items:center; padding:14px 22px; gap:18px; }
+.projectRow + .projectRow { border-top:1px solid var(--line); }
+#dashboard .openProject { display:block; flex:1 1 220px; min-width:0; text-align:left; font-size:19px; overflow-wrap:anywhere; border:0; padding:6px 0; }
+#dashboard .openProject:hover { background:white; color:var(--red); }
+.openProject small, #parts small { display:block; color:var(--muted); font:400 12px/1.5 Inter,sans-serif; margin-top:3px; }
+.badge { font-size:12px; border-radius:20px; padding:5px 10px; background:var(--concrete); }
+#dashboard .projectRow .bar button { padding:7px 10px; font-size:13px; }
+#library { width:min(420px,94vw); }
+#library label { display:block; margin:20px 0; font-size:14px; }
+#library input,#library select { margin-top:7px; width:100%; border:1px solid var(--border); padding:11px; border-radius:8px; text-align:left; background:white; color:var(--ink); font:inherit; }
+#library button { width:auto; height:auto; margin:0; }
+#library .bar { justify-content:flex-end; margin-top:24px; }
+#library #cancelCreate { background:white; color:var(--ink); }
+#workspace { display:grid; grid-template-columns:clamp(205px,17vw,260px) minmax(0,1fr); }
+#rail { height:calc(100dvh - var(--header-height)); overflow:auto; padding:24px 15px; background:var(--concrete); border-right:1px solid var(--line); }
+#projectTitle { display:block; font:600 21px/1.25 var(--headline); overflow-wrap:anywhere; }
+#rail h2 { margin:24px 0 9px; color:var(--muted); font-size:14px; }
+#rail .bar { gap:4px; margin-top:8px; }
+#rail .bar button { background:transparent; padding:4px; font-size:12px; }
+#rail button:hover { color:var(--red); }
+#addParts, #parts { display:grid; gap:6px; }
+#addParts button, #parts button { justify-content:flex-start; padding:8px 12px; gap:10px; }
+#addParts img { width:38px; height:29px; object-fit:contain; }
+#addParts button::after { content:"+"; margin-left:auto; color:var(--red); font-size:18px; }
+#parts button { display:block; text-align:left; overflow-wrap:anywhere; min-width:0; border:1px solid transparent; }
+#parts button[aria-pressed=true] { background:white; border-color:var(--red); }
+#saveError { margin-top:16px; }
+#saveError button { margin-top:8px; }
+#emptyParts { align-self:center; }
+#emptyParts img { width:min(260px,80%); }
+@media(max-width:1000px) {
+  #workspace { display:block; }
+  #rail { height:auto; padding:12px 18px; border-bottom:1px solid var(--line); }
+  #rail h2 { margin:10px 0 5px; }
+  #projectTitle, #rail .bar { display:inline-flex; margin:0 6px 0 0; max-width:100%; }
+  #addParts,#parts { display:flex; overflow:auto; }
+  #addParts button,#parts button { flex:none; max-width:220px; }
+  #parts { max-height:130px; }
 }
-#projects[data-state="saving"]::after { background: var(--border); }
-#projects[data-state="failed"] { color: var(--red); }
-#projects[data-state="failed"]::after { content: " · Unsaved"; }
-#library { width: min(600px, 95vw); max-height: 90dvh; overflow: auto; }
-#projectActions { min-width: 0; border: 0; margin: 0; padding: 0; }
-#library h1, #library h2 { margin: 0 auto 0 0; }
-#library h1 { font-size: 25px; }
-#library h2 { font-size: 18px; }
-#library p, #library small { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 4px 0; }
-#library .failed { color: var(--red); }
-#library .projectRow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-#library strong, #projectName { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
-#library small { display: block; font-weight: 400; }
-#library button { background: var(--concrete); padding: 8px 11px; }
-#library button:hover { color: var(--red); }
-#library #saveProject, #library #uploadProject { background: var(--red); color: white; }
-#library #closeProjects { font-size: 22px; line-height: 1; }
-#driveSection, #localFiles .projectRow, #driveFiles .projectRow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
-#localFiles, #driveFiles { max-height: 28vh; overflow: auto; color: var(--muted); font-size: 13px; }
-#library strong { color: var(--ink); }
-@media (max-width: 840px) {
-  header #help { font-size: 0; gap: 0; }
-  header .logo { width: 82px; margin-right: 0; }
-  header #projects { font-size: 12px; padding-inline: 3px; }
+@media(max-width:840px) {
+  header #help { font-size:0; gap:0; }
+  header .logo { width:80px; margin-right:0; }
 }
-@media (max-width: 390px) {
-  header:has(#change:not([hidden])) .logo { display: none; }
+@media(max-width:650px) {
+  #dashboard h1 { width:100%; }
+  #dashboard button { padding:9px 11px; }
+  .projectRow { gap:8px; padding:12px; }
+  #dashboard .openProject { flex-basis:140px; }
+  #driveInfo { width:100%; }
+  #addParts button { padding:8px; gap:4px; font-size:13px; }
+  #addParts img { display:none; }
+  #rail { padding:10px; }
+  #saveState { font-size:11px; }
+  header:has(#projects:not([hidden])) .logo { display:none; }
+  header #help { margin-left:auto; }
 }
-#projectName { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; text-align: left; }

@@ -4,11 +4,16 @@
 
 ## Projects
 
-Edits autosave in the current browser profile on this site. A green dot beside **Projects** means the local save finished. Reopen a design from **Projects → This browser** after a reload. To name or rename it, edit the name and choose **Save locally**. **Duplicate** opens a separate copy. **Start new** starts a fresh design of the same type. **Reset** changes the current design and autosaves those changes.
+The **Projects** page lists designs stored in this browser and, when connected, in **My Drive / Gridstow**. Choose **Connect Google Drive** if available. Reconnect after reloading or on another device. **Refresh** updates the list. Disconnecting leaves your files in Drive.
 
-**Download .gridstow** saves an editable file with design parameters, printer settings and traced outlines. **Import file** opens a separate local copy. Original photos, camera angles and generated meshes are excluded. Back up important projects before clearing site data or leaving a private browsing session.
+1. Choose **New project**, enter a name and pick **Local** or **Google Drive**. Connect Drive first to enable that destination. Select an existing project by its name.
+2. Add a **Baseplate**, **Box** or **Cutout**. Each click creates a new part. Select a saved part in the list to edit it. On smaller screens the list sits above the editor.
+3. Use the controls below the part list to rename, duplicate or delete the selected part. **Reset** restores the current part’s defaults. Each part has independent design and printer settings.
+4. Changes autosave to the selected location. Wait for **Saved** before closing the tab. Use **← Projects** to return to the list. If an upload fails, retry or choose **Save local copy** to keep your edits before reconnecting. If another device edited the file, the local copy preserves your version separately.
 
-On sites with Drive enabled, choose **Connect Google Drive** and select an account. **Save to Drive** writes the current project to **My Drive / Gridstow**. Local edits stay local until you save to Drive again. On another computer, connect the same account and open the file from the Drive list. Use **Refresh** to get the latest list. Opening creates a local copy linked to that file. If another device changed it, reopen the latest file or duplicate your local version and save it separately. Deleting a local project leaves Drive unchanged. Disconnecting or reloading ends the connection in this tab.
+**Move to Drive** saves a project in Drive before removing the browser copy. **Move to local** saves it in this browser before putting the original in Drive Trash. To keep both, duplicate the project first and move the duplicate.
+
+**Download** in the sidebar saves the entire editable project as a `.gridstow` file. **Import file** opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
 
 ## Baseplates
 

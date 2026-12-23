@@ -53,6 +53,11 @@ try {
       const result = u.searchParams.get("q").includes("'root'") ? folder : file;
       return r.fulfill({ json: { files: result ? [result] : [] } });
     }
+    if (req.method() === "PATCH" && !u.pathname.startsWith("/upload/")) {
+      assert.equal(req.postDataJSON().trashed, true);
+      file = null;
+      return r.fulfill({ json: {} });
+    }
     if (u.pathname.startsWith("/upload/")) {
       const parts = req.postData().split("\r\n");
       const metadata = JSON.parse(parts[3]);
@@ -72,57 +77,93 @@ try {
     return r.fulfill({ json: folder });
   });
   await page.goto(url);
-  await page.click("#choosePlate");
+  const click = (selector) => page.click(selector);
+  const saved = () => page.waitForSelector('#saveState:text("Saved")');
+  async function create(name, location) {
+    await click("#newProject");
+    await page.fill("#projectName", name);
+    await page.selectOption("#destination", location);
+    await click("#saveProject");
+    await page.waitForSelector("#workspace");
+  }
+  await create("Drawer", "local");
+  await click("#choosePlate");
   await page.fill("#size0", "9");
-  await page.click("#projects");
-  await page.fill("#projectName", "Drawer");
-  await page.click("#saveProject");
-  await page.waitForSelector("#localFiles strong");
+  await click("#next");
+  await page.fill("#bedX", "222");
+  await click("#choosePlate");
+  assert.equal(await page.inputValue("#size0"), "5");
+  await page.fill("#size0", "7");
+  await click("#parts button:first-child");
+  assert.equal(await page.inputValue("#size0"), "9");
+  await click("#next");
+  assert.equal(await page.inputValue("#bedX"), "222");
+  await saved();
   assert.equal(connections, 0);
   const [backup] = await Promise.all([
     page.waitForEvent("download"),
-    page.click("#downloadProject"),
+    click("#downloadProject"),
   ]);
   assert.equal(backup.suggestedFilename(), "Drawer.gridstow");
-  await page.click("#connectDrive");
-  await page.waitForSelector("#uploadProject");
+  await click("#projects");
+  await click("#connectDrive");
+  await page.waitForSelector("#disconnectDrive");
   assert(!file);
-  await page.click("#uploadProject");
-  await page.waitForSelector("#driveFiles strong");
+  const move = async (label) => {
+    page.once("dialog", (d) => d.accept());
+    await page.getByText(label, { exact: true }).click();
+  };
+  await move("Move to Drive");
+  await page.waitForSelector('.badge:text("Google Drive")');
+  assert.equal(await page.locator(".projectRow").count(), 1);
   assert.equal(file.name, "Drawer.gridstow");
-  assert.equal(project.design.dimensions[0], 378);
-  await page.click("#uploadProject");
-  await page.waitForSelector("#uploadProject:enabled");
-  assert.equal(file.version, "2");
-  file.version = "3";
-  await page.click("#uploadProject");
-  await page.waitForSelector("#projectStatus.failed");
-  assert.match(await page.textContent("#projectStatus"), /changed/);
-  assert.equal(file.version, "3");
-  await page.reload();
-  await page.click("#projects");
-  await page.click("#connectDrive");
-  await page.click("#driveFiles button");
-  await page.waitForSelector("#library", { state: "hidden" });
-  assert.equal(await page.inputValue("#size0"), "9");
-  await page.click("#projects");
-  await page.click("#disconnectDrive");
-  await page.click("#newProject");
-  assert.equal(await page.inputValue("#size0"), "5");
-  await page.click("#projects");
-  await page.waitForSelector("#importProject:enabled");
+  assert.deepEqual(
+    project.parts.map((p) => p.design.dimensions[0]),
+    [378, 294],
+  );
+  await click(".openProject");
+  await click("#parts button:last-child");
+  await page.fill("#size0", "8");
+  await saved();
+  assert.equal(project.parts[1].design.dimensions[0], 336);
+  await click("#projects");
+  await move("Move to local");
+  await page.waitForSelector('.badge:text("Local")');
+  assert(!file);
+  await create("Drive only", "drive");
+  await click("#chooseBox");
+  await saved();
+  assert.equal(project.parts[0].type, "Box");
+  file.version = "99";
+  await page.fill("#box-width", "4");
+  await page.waitForSelector("#saveError");
+  assert.equal(file.version, "99");
+  await click("#recover");
+  await page.waitForSelector('#saveState:text("Saved · Local")');
+  await click("#projects");
+  await click("#disconnectDrive");
+  await page.waitForSelector("#connectDrive");
+  assert.equal(await page.locator(".projectRow").count(), 2);
   await page.setInputFiles("#projectFile", await backup.path());
-  await page.waitForSelector("#library", { state: "hidden" });
-  assert.equal(await page.inputValue("#size0"), "9");
-  await page.click("#projects");
-  await page.locator("#localFiles").getByText("Duplicate").first().click();
-  await page.click("#projects");
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.locator("#parts button").count(), 2);
+  await click("#copyPart");
+  assert.equal(await page.locator("#parts button").count(), 3);
   page.once("dialog", (d) => d.accept());
-  await page.locator("#localFiles").getByText("Delete").first().click();
-  await page.waitForSelector("#projectStatus:text('Deleted locally')");
+  await click("#deletePart");
+  assert.equal(await page.locator("#parts button").count(), 2);
+  await click("#projects");
+  await page.waitForSelector("#home:not([inert])");
+  await page.setInputFiles("#projectFile", {
+    name: "legacy.gridstow",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(project.parts[0])),
+  });
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.locator("#parts button").count(), 1);
   assert.deepEqual(errors, []);
   console.log(
-    "Local backups, project management and simulated Drive account passed.",
+    "Multi-part editing, migration, moves and simulated Drive recovery passed.",
   );
 } finally {
   await browser.close();

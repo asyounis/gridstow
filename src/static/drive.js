@@ -118,15 +118,26 @@ export async function driveFiles() {
 export function download(file) {
   return request("/" + encodeURIComponent(file.id) + "?alt=media");
 }
+async function checkVersion(link) {
+  const current = (await driveFiles()).find((f) => f.id === link.id);
+  if (!link.version || current?.version !== link.version)
+    throw Error(
+      "Drive file changed or moved. Refresh before opening it again.",
+    );
+}
+
+export async function trash(link) {
+  await checkVersion(link);
+  await request("/" + encodeURIComponent(link.id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ trashed: true }),
+  });
+}
+
 export async function upload(project, link) {
-  const update = link?.folder === folder;
-  if (update) {
-    const current = (await driveFiles()).find((f) => f.id === link.id);
-    if (current?.version !== link.version)
-      throw Error(
-        "Drive file changed or moved. Open the latest version or duplicate your local project to save a new file.",
-      );
-  }
+  const update = !!link;
+  if (update) await checkVersion(link);
   const boundary = crypto.randomUUID();
   const metadata = { name: project.name + ".gridstow" };
   if (!update) metadata.parents = [folder];

@@ -1,11 +1,11 @@
 import * as drive from "./drive.js";
-import { readProject } from "./projectFormat.js";
+import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
 let database;
-async function storage(method, value) {
+async function storage(method, value, expected) {
   database ??= new Promise((resolve, reject) => {
     const open = indexedDB.open("gridstow", 1);
     open.onupgradeneeded = () =>
@@ -20,253 +20,472 @@ async function storage(method, value) {
       method === "getAll" ? "readonly" : "readwrite",
     );
     const store = tx.objectStore("projects");
-    const request = method === "getAll" ? store.getAll() : store[method](value);
+    let request, conflict;
+    // Check the revision and write in the same transaction. A second tab
+    // may have edited or moved this project while the dashboard was open.
+    if (expected) {
+      const current = store.get(expected.id);
+      current.onsuccess = () => {
+        if (!current.result || current.result.modified !== expected.modified) {
+          conflict = Error(
+            "The local project changed in another tab. Save a copy or reload.",
+          );
+          tx.abort();
+        } else request = store[method](value);
+      };
+    } else
+      request = method === "getAll" ? store.getAll() : store[method](value);
     tx.oncomplete = () => resolve(request.result);
-    tx.onabort = () => reject(tx.error);
+    tx.onabort = () => reject(conflict ?? tx.error);
   });
 }
-function row(parent, name, detail, actions) {
-  const div = document.createElement("div"),
-    title = document.createElement("strong"),
-    info = document.createElement("small");
-  div.className = "projectRow";
-  title.textContent = name;
-  info.textContent = detail;
-  title.append(info);
-  div.append(title);
-  for (const [label, action] of Object.entries(actions)) {
-    const button = document.createElement("button");
-    button.textContent = label;
-    button.onclick = () => run(action);
-    div.append(button);
+
+function element(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+function action(label, fn) {
+  const button = element("button", label);
+  button.onclick = fn;
+  return button;
+}
+function parse(data) {
+  return readCollection(data, colors);
+}
+function rename(name) {
+  return prompt("New name", name)?.trim().slice(0, 80);
+}
+function backup(project) {
+  const a = document.createElement("a");
+  a.download = project.name + ".gridstow";
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(project)], { type: "application/json" }),
+  );
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function local(project) {
+  return { id: crypto.randomUUID(), modified: Date.now(), project };
+}
+async function cloud(project) {
+  const link = await drive.upload(project);
+  return { id: link.id, project, link };
+}
+async function load(entry) {
+  const data = entry.link ? await drive.download(entry.link) : entry.project;
+  return { ...entry, project: parse(data) };
+}
+function locationName(entry) {
+  return entry.link ? "Google Drive" : "Local";
+}
+function count(n) {
+  return n + " part" + (n === 1 ? "" : "s");
+}
+
+export function projects(snapshot, restore) {
+  let active,
+    selected = -1,
+    last,
+    busy = false;
+  const dialog = $("library");
+  const list = $("projectList");
+  const status = $("projectStatus");
+  function connection() {
+    const connected = drive.connected();
+    $("driveInfo").textContent = connected
+      ? "Google Drive · My Drive / Gridstow"
+      : drive.configured
+        ? "Connect Drive to see projects from other devices."
+        : "Google Drive is unavailable on this site.";
+    $("connectDrive").hidden = connected || !drive.configured;
+    $("refreshDrive").hidden = $("disconnectDrive").hidden = !connected;
+    const option = $("destination").options[1];
+    option.disabled = !connected;
+    option.hidden = !drive.configured;
+    option.textContent = connected
+      ? "Google Drive · Gridstow"
+      : "Google Drive · Connect first";
   }
-  parent.append(div);
-}
-const dialog = $("library");
-function status(message, error = false) {
-  $("projectStatus").textContent = message;
-  $("projectStatus").classList.toggle("failed", error);
-}
-async function run(action) {
-  $("projectActions").disabled = true;
-  status("Working…");
-  try {
-    await action();
-  } catch (error) {
-    status(error.message, true);
-  } finally {
-    $("projectActions").disabled = false;
-    $("connectDrive").hidden = drive.connected();
-    $("drivePanel").hidden = !drive.connected();
+  async function run(fn) {
+    if (busy) return;
+    busy = true;
+    status.textContent = $("createError").textContent = "";
+    $("dashboard").inert = $("createProject").inert = true;
+    try {
+      await fn();
+    } catch (error) {
+      (dialog.open ? $("createError") : status).textContent = error.message;
+    } finally {
+      connection();
+      busy = false;
+      $("dashboard").inert = $("createProject").inert = false;
+    }
   }
-}
-dialog.oncancel = (e) => {
-  if ($("projectActions").disabled) e.preventDefault();
-};
-const limit = 20_000_000;
-const date = (time) => new Date(time).toLocaleString();
-export function projects(snapshot, restore, restorePrint) {
-  const sessions = new Map();
-  let active, last;
-  function persist(record) {
-    const write = storage("put", {
-      id: record.id,
-      modified: record.modified,
-      project: record.project,
-      link: record.link,
-    });
-    record.write = write;
-    record.state = "saving";
-    if (active === record) $("projects").dataset.state = "saving";
-    write.then(
-      () => {
-        record.state = "saved";
-        if (record === active && record.write === write)
-          $("projects").dataset.state = "saved";
-      },
-      () => {
-        record.state = "failed";
-        if (record === active && record.write === write) {
-          $("projects").dataset.state = "failed";
-          status("Local save failed. Download a backup before leaving.", true);
-        }
-      },
+  dialog.oncancel = (e) => {
+    if (busy) e.preventDefault();
+  };
+  async function move(entry) {
+    const remote = !!entry.link;
+    if (
+      !confirm(
+        remote
+          ? "Move this project to this browser and put the Drive file in Trash?"
+          : "Move this project to Google Drive and remove the browser copy?",
+      )
+    )
+      return;
+    const { project } = await load(entry);
+    if (remote) await storage("put", local(project));
+    else await cloud(project);
+    try {
+      if (remote) await drive.trash(entry.link);
+      else await storage("delete", entry.id, entry);
+    } catch (error) {
+      await refresh();
+      throw Error(
+        "Destination saved. Could not remove the original. " + error.message,
+      );
+    }
+    await refresh();
+  }
+  function row(entry) {
+    const div = element("div", "", "projectRow");
+    const title = action(entry.name, () =>
+      run(async () => open(await load(entry))),
     );
-    return write;
+    title.className = "openProject";
+    const info = element(
+      "small",
+      new Date(entry.modified).toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
+    );
+    if (!entry.link)
+      info.prepend(count(entry.project.parts?.length ?? 1) + " · ");
+    title.append(info);
+    div.append(title, element("span", locationName(entry), "badge"));
+    const actions = element("div", "", "bar");
+    if (drive.connected())
+      actions.append(
+        action(entry.link ? "Move to local" : "Move to Drive", () =>
+          run(() => move(entry)),
+        ),
+      );
+    actions.append(
+      action("Duplicate", () =>
+        run(async () => {
+          const { project } = await load(entry);
+          project.name = project.name.slice(0, 75) + " copy";
+          if (entry.link) await cloud(project);
+          else await storage("put", local(project));
+          await refresh();
+        }),
+      ),
+      action("Delete", () =>
+        run(async () => {
+          if (
+            !confirm(
+              entry.link
+                ? 'Move "' + entry.name + '" to Drive Trash?'
+                : 'Delete "' + entry.name + '" from this browser?',
+            )
+          )
+            return;
+          if (entry.link) await drive.trash(entry.link);
+          else await storage("delete", entry.id, entry);
+          await refresh();
+        }),
+      ),
+    );
+    div.append(actions);
+    return div;
+  }
+  async function refresh() {
+    list.replaceChildren();
+    $("emptyProjects").hidden = true;
+    let entries = [];
+    try {
+      entries = (await storage("getAll")).map(({ id, modified, project }) => ({
+        id,
+        modified,
+        project,
+        name: project.name,
+      }));
+    } catch {
+      status.textContent =
+        "Local storage unavailable. Check browser permissions.";
+    }
+    if (drive.connected()) {
+      try {
+        for (const file of await drive.driveFiles())
+          entries.push({
+            id: file.id,
+            name: file.name.slice(0, -9),
+            modified: Date.parse(file.modifiedTime),
+            link: drive.reference(file),
+          });
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    }
+    entries.sort((a, b) => b.modified - a.modified);
+    list.replaceChildren(...entries.map(row));
+    $("emptyProjects").hidden = !!entries.length;
+    return entries;
+  }
+
+  // Serialize writes so each Drive upload uses the previous response's version.
+  let dirty = false,
+    writing,
+    timer;
+  function saved() {
+    $("saveState").textContent = "Saved · " + locationName(active);
+    $("saveError").hidden = true;
+  }
+  async function drain() {
+    while (dirty) {
+      dirty = false;
+      const project = structuredClone(active.project);
+      try {
+        if (active.link) active.link = await drive.upload(project, active.link);
+        else {
+          const modified = Math.max(active.modified + 1, Date.now());
+          await storage("put", { id: active.id, modified, project }, active);
+          active.modified = modified;
+        }
+      } catch (error) {
+        dirty = true;
+        $("saveState").textContent = "Unsaved";
+        $("saveError").hidden = false;
+        $("saveError").querySelector("p").textContent = error.message;
+        return false;
+      }
+    }
+    saved();
+    return true;
+  }
+  function flush() {
+    clearTimeout(timer);
+    if (!writing)
+      writing = drain().finally(() => {
+        writing = null;
+      });
+    return writing;
+  }
+  function save() {
+    dirty = true;
+    $("saveState").textContent = "Saving…";
+    clearTimeout(timer);
+    if (active.link) timer = setTimeout(flush, 650);
+    else flush();
   }
   function changed() {
-    if (!active) return;
-    const project = snapshot(active.project.name);
-    const json = JSON.stringify(project);
+    if (!active || selected < 0) return;
+    const parts = active.project.parts;
+    const part = snapshot(parts[selected].name);
+    const json = JSON.stringify(part);
     if (json === last) return;
     last = json;
-    active.project = structuredClone(project);
-    active.modified = Date.now();
-    persist(active);
+    parts[selected] = structuredClone(part);
+    save();
   }
-  function begin(type) {
-    active = sessions.get(type);
-    if (!active) {
-      const project = structuredClone(snapshot("Untitled " + type));
-      active = { id: crypto.randomUUID(), project };
-      sessions.set(type, active);
-    }
-    restorePrint(active.project.print);
-    last = JSON.stringify(snapshot(active.project.name));
-    $("projects").dataset.state = active.state ?? "";
+  function render() {
+    const { name, parts } = active.project;
+    $("projectTitle").textContent = name;
+    $("locationName").textContent = locationName(active);
+    document.title = name + " · Grid Stow";
+    $("partsTitle").textContent = "Parts (" + parts.length + ")";
+    $("parts").replaceChildren(
+      ...parts.map((part, index) => {
+        const button = action(part.name, () => select(index));
+        button.append(element("small", part.type));
+        button.setAttribute("aria-pressed", index === selected);
+        return button;
+      }),
+    );
+
+    $("partTools").hidden = selected < 0;
   }
-  function open(record) {
-    const project = readProject(record.project, colors);
-    active = null;
-    record.state = "saved";
-    sessions.set(project.type, record);
-    restore(project);
-    dialog.close();
-  }
-  function copy(project, link) {
-    const record = {
-      id: crypto.randomUUID(),
-      project,
-      modified: Date.now(),
-      link,
-    };
-    open(record);
-    return persist(record);
-  }
-  async function local() {
-    const list = $("localFiles");
-    const files = await storage("getAll");
-    list.textContent = files.length
-      ? ""
-      : "Your first edit will save a project here.";
-    for (const record of files.sort((a, b) => b.modified - a.modified)) {
-      const { project, id, modified } = record;
-      row(list, project.name, project.type + " · " + date(modified), {
-        Open: () => open(record),
-        Duplicate: () =>
-          copy({ ...project, name: project.name.slice(0, 75) + " copy" }),
-        Delete: async () => {
-          if (!confirm('Delete "' + project.name + '" from this browser?'))
-            return status("");
-          await storage("delete", id);
-          if (sessions.get(project.type)?.id === id) {
-            sessions.delete(project.type);
-            if (active?.id === id) {
-              begin(project.type);
-              $("projectName").value = active.project.name;
-            }
-          }
-          await local();
-          status("Deleted locally. Drive files are unchanged.");
-        },
-      });
-    }
-  }
-  async function remote() {
-    const list = $("driveFiles");
-    list.replaceChildren();
-    const files = await drive.driveFiles();
-    list.textContent = files.length
-      ? ""
-      : "No projects in My Drive / Gridstow yet.";
-    for (const file of files)
-      row(list, file.name, date(file.modifiedTime), {
-        Open: async () => {
-          if (+file.size > limit) throw Error("Project exceeds 20 MB.");
-          const data = await drive.download(file);
-          await copy(readProject(data, colors), drive.reference(file));
-        },
-      });
-    status("");
-  }
-  $("projects").onclick = () => {
+  function select(index, newType) {
     changed();
-    $("currentProject").hidden = !active;
-    $("uploadProject").hidden = !active;
-    $("projectName").value = active?.project.name ?? "";
+    selected = -1;
+    const parts = active.project.parts;
+    $("emptyParts").hidden = index >= 0;
+    restore(newType ? { type: newType } : structuredClone(parts[index]));
+    if (newType) {
+      let i = 1;
+      while (parts.some((p) => p.name === newType + " " + i)) i++;
+      parts.push(structuredClone(snapshot(newType + " " + i)));
+      save();
+    }
+    selected = index;
+    if (index >= 0) last = JSON.stringify(snapshot(parts[index].name));
+    render();
+  }
+  function open(record, push = true) {
+    active = record;
+    if (push)
+      history.pushState({ project: record.id, drive: !!record.link }, "");
+    dialog.close();
+    $("home").hidden = true;
+    $("workspace").hidden = $("projects").hidden = false;
+    select(record.project.parts.length ? 0 : -1);
+    saved();
+  }
+  async function leave() {
+    changed();
+    if (!(await flush())) {
+      history.pushState({ project: active.id, drive: !!active.link }, "");
+      return;
+    }
+    active = null;
+    selected = -1;
+    restore(null);
+    $("workspace").hidden = $("projects").hidden = true;
+    $("home").hidden = false;
+    $("saveState").textContent = "";
+    document.title = "Grid Stow";
+    await refresh();
+  }
+  $("projects").onclick = () => history.back();
+  history.replaceState(null, "");
+  window.addEventListener("popstate", ({ state }) => {
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+    if (active && !state?.project) {
+      $("workspace").inert = true;
+      run(leave).finally(() => {
+        $("workspace").inert = false;
+      });
+    } else if (!active && state?.project)
+      run(async () => {
+        const entry = (await refresh()).find(
+          (e) => e.id === state.project && !!e.link === state.drive,
+        );
+        if (entry) open(await load(entry), false);
+        else history.replaceState(null, "");
+      });
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty || writing) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && dirty) flush();
+  });
+  $("retry").onclick = flush;
+  $("recover").onclick = async () => {
+    if (writing) return;
+    clearTimeout(timer);
+    const record = local(structuredClone(active.project));
+    $("workspace").inert = true;
+    try {
+      await storage("put", record);
+      active = record;
+      history.replaceState({ project: record.id, drive: false }, "");
+      dirty = false;
+      saved();
+      render();
+    } catch (error) {
+      $("saveError").querySelector("p").textContent = error.message;
+    } finally {
+      $("workspace").inert = false;
+    }
+  };
+  for (const [id, type] of Object.entries({
+    choosePlate: "Baseplate",
+    chooseBox: "Box",
+    chooseCutout: "Cutout",
+  }))
+    $(id).onclick = () => select(active.project.parts.length, type);
+  $("renameProject").onclick = () => {
+    const name = rename(active.project.name);
+    if (name) {
+      active.project.name = name;
+      render();
+      save();
+    }
+  };
+  $("renamePart").onclick = () => {
+    const part = active.project.parts[selected];
+    const name = rename(part.name);
+    if (name) {
+      part.name = name;
+      render();
+      changed();
+    }
+  };
+  $("copyPart").onclick = () => {
+    changed();
+    const parts = active.project.parts;
+    const part = structuredClone(parts[selected]);
+    part.name = part.name.slice(0, 75) + " copy";
+    parts.push(part);
+    select(parts.length - 1);
+    save();
+  };
+  $("deletePart").onclick = () => {
+    const parts = active.project.parts;
+    if (!confirm('Delete "' + parts[selected].name + '" from this project?'))
+      return;
+    parts.splice(selected, 1);
+    const next = Math.min(selected, parts.length - 1);
+    selected = -1;
+    select(next);
+    save();
+  };
+  $("downloadProject").onclick = () => {
+    changed();
+    backup(active.project);
+  };
+  $("firstProject").onclick = $("newProject").onclick = () => {
+    $("createProject").reset();
+    $("createError").textContent = "";
     dialog.showModal();
+    $("projectName").focus();
+  };
+  $("cancelCreate").onclick = () => dialog.close();
+  $("createProject").onsubmit = (e) => {
+    e.preventDefault();
     run(async () => {
-      await local();
-      status("");
+      const name = $("projectName").value.trim();
+      if (!name) throw Error("Enter a project name.");
+      const project = { version: 2, name, parts: [] };
+      if ($("destination").value === "drive") open(await cloud(project));
+      else {
+        const record = local(project);
+        await storage("put", record);
+        open(record);
+      }
     });
   };
-  $("closeProjects").onclick = () => dialog.close();
-  function named() {
-    const name = $("projectName").value.trim();
-    if (!name) throw Error("Enter a project name.");
-    return structuredClone(snapshot(name));
-  }
-  async function save(project) {
-    active.project = project;
-    active.modified = Date.now();
-    last = JSON.stringify(project);
-    await persist(active);
-    await local();
-    status("Saved in this browser.");
-  }
-  $("saveProject").onclick = () => run(() => save(named()));
-  $("newProject").onclick = () =>
-    run(async () => {
-      if (active.modified) await active.write;
-      const type = active.project.type;
-      sessions.delete(type);
-      active = null;
-      restore({ type });
-      dialog.close();
-    });
-  $("downloadProject").onclick = () =>
-    run(() => {
-      const project = named();
-      const a = document.createElement("a");
-      a.download = project.name + ".gridstow";
-      a.href = URL.createObjectURL(
-        new Blob([JSON.stringify(project)], { type: "application/json" }),
-      );
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-      status("Downloaded an editable copy.");
-    });
   $("importProject").onclick = () => $("projectFile").click();
   $("projectFile").onchange = (e) => {
     const file = e.target.files[0];
     e.target.value = "";
     if (file)
       run(async () => {
-        if (file.size > limit) throw Error("Project exceeds 20 MB.");
-        await copy(readProject(JSON.parse(await file.text()), colors));
+        const record = local(parse(JSON.parse(await file.text())));
+        await storage("put", record);
+        open(record);
       });
   };
-  $("driveSection").hidden = !drive.configured;
   $("connectDrive").onclick = () =>
     run(async () => {
       await drive.connect();
-      await remote();
+      await refresh();
     });
-  $("refreshDrive").onclick = () => run(remote);
-  $("disconnectDrive").onclick = () => {
-    drive.disconnect();
-    $("driveFiles").replaceChildren();
-    $("drivePanel").hidden = true;
-    $("connectDrive").hidden = false;
-    status("Disconnected for this session.");
-  };
-  $("uploadProject").onclick = () =>
+  $("refreshDrive").onclick = () => run(refresh);
+  $("disconnectDrive").onclick = () =>
     run(async () => {
-      const project = named();
-      const record = active;
-      await save(project);
-      status("Saving to Drive…");
-      record.link = await drive.upload(project, record.link);
-      await persist(record);
-      await remote();
-      status("Saved to My Drive / Gridstow.");
+      drive.disconnect();
+      await refresh();
     });
-  return {
-    begin,
-    changed,
-    leave() {
-      changed();
-      active = null;
-    },
-  };
+  connection();
+  run(refresh);
+  return { changed };
 }

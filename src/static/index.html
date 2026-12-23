@@ -12,44 +12,49 @@
         const warning = document.getElementById("startupError");
         warning.querySelector("span").textContent = error.message;
         warning.hidden = false;
-        document.querySelector(".choices").hidden = true;
+        document.getElementById("newProject").disabled = true;
       });
     </script>
   </head>
   <body>
     <header>
       <img class="logo" src="brand/logo_full_red.svg?v=13" width="106" alt="Grid Stow" />
-      <button id="change" hidden>Change part</button>
+      <button id="projects" hidden>← Projects</button>
       <nav hidden id="steps" class="segments" aria-label="Workflow">
         <button aria-pressed="true">1 · Design</button
         ><button>2 · Print setup</button>
       </nav>
-      <button id="projects" aria-haspopup="dialog">Projects</button>
+      <span id="saveState" role="status"></span>
       <button id="help"><i data-icon="help"></i>How to use</button>
     </header>
     <div id="home">
-      <div class="picker">
-        <h1>What would you like to make?</h1>
-        <p id="startupError" role="alert" hidden>
-          Grid Stow couldn't start. <span></span>
-          <a href="./">Reload Grid Stow</a>
-        </p>
-        <div class="choices">
-          <button id="choosePlate">
-            <img src="brand/part_baseplate.png" alt="" />
-            <span>Baseplate <b>→</b></span>
-            <small>Fit a grid to your drawer.</small>
-          </button>
-          <button id="chooseBox">
-            <img src="brand/part_box.png" alt="" />
-            <span>Box <b>→</b></span>
-            <small>Make a bin that fits the grid.</small>
-          </button>
-          <button id="chooseCutout">
-            <img src="brand/part_cutout.png" alt="" /><span>Cutout <b>→</b></span
-            ><small>Trace your tools from a photo.</small>
-          </button>
+      <div id="dashboard">
+        <p id="startupError" role="alert" hidden>Grid Stow couldn't start. <span></span> <a href="./">Reload Grid Stow</a></p>
+        <div class="bar">
+          <h1>Projects</h1>
+          <button id="importProject">Import file</button>
+          <input id="projectFile" type="file" accept=".gridstow" hidden />
+          <button id="newProject" class="primary">+ New project</button>
         </div>
+        <div id="driveBar" class="bar">
+          <span id="driveInfo"></span>
+          <button id="connectDrive" hidden>Connect Google Drive</button>
+          <button id="refreshDrive" hidden>Refresh</button>
+          <button id="disconnectDrive" hidden>Disconnect</button>
+        </div>
+        <p role="status" id="projectStatus"></p>
+        <div id="projectList"></div>
+        <div id="emptyProjects" hidden>
+          <div class="samples">
+            <img src="brand/part_baseplate.png" alt="" />
+            <img src="brand/part_box.png" alt="" />
+            <img src="brand/part_cutout.png" alt="" />
+          </div>
+          <h2>Start your first project</h2>
+          <p>Keep baseplates, boxes and cutouts together in one place.</p>
+          <button class="primary" id="firstProject">+ New project</button>
+        </div>
+        <p class="storageNote">Local projects live in this browser. Download a backup before clearing site data.</p>
       </div>
       <div class="home-credits">
         <span>Designed by <a href="https://asyounis.github.io/" target="_blank" rel="noopener">Ali Younis</a></span>
@@ -57,6 +62,36 @@
         <a href="https://github.com/asyounis/gridstow" target="_blank" rel="noopener">View on GitHub ↗</a>
       </div>
     </div>
+    <div id="workspace" hidden>
+      <div id="rail">
+        <strong id="projectTitle"></strong>
+        <small id="locationName"></small>
+        <div class="bar">
+          <button id="renameProject">Rename</button>
+          <button id="downloadProject">Download</button>
+        </div>
+        <h2>Add a part</h2>
+        <div id="addParts">
+          <button id="choosePlate"><img src="brand/part_baseplate.png" alt="" />Baseplate</button>
+          <button id="chooseBox"><img src="brand/part_box.png" alt="" />Box</button>
+          <button id="chooseCutout"><img src="brand/part_cutout.png" alt="" />Cutout</button>
+        </div>
+        <h2 id="partsTitle">Parts</h2>
+        <div id="parts"></div>
+        <div class="bar" id="partTools" hidden>
+          <button id="renamePart">Rename</button>
+          <button id="copyPart">Duplicate</button>
+          <button id="deletePart">Delete</button>
+        </div>
+        <div id="saveError" role="alert" hidden>
+          <p></p><button id="retry">Retry save</button><button id="recover">Save local copy</button>
+        </div>
+      </div>
+      <div id="emptyParts">
+        <img src="brand/part_box.png" alt=""/>
+        <h1>Add your first part</h1>
+        <p>Choose a baseplate, box or cutout to start designing.</p>
+      </div>
     <main hidden>
       <aside id="design">
         <div class="title">
@@ -626,11 +661,11 @@
         </div>
       </div>
     </main>
+    </div>
     <dialog>
       <h2>How to use</h2>
       <p>
-        Choose a part to start. Use <b>Change part</b> to switch between
-        designs. Edits save in this browser. Open <b>Projects</b> to name, reopen or download a design.
+        Create or open a project. Choose a part type to add a design, or select a saved part to edit it. Edits autosave to the project’s chosen location.
       </p>
       <p>
         <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter
@@ -716,39 +751,19 @@
       <div id="filamentGrid"></div>
     </dialog>
     <dialog id="library" aria-labelledby="libraryTitle">
-      <fieldset id="projectActions">
-        <div class="projectRow"><h1 id="libraryTitle">Projects</h1><button id="closeProjects" aria-label="Close projects">×</button></div>
-        <div id="currentProject">
-          <div class="projectRow">
-            <input id="projectName" aria-label="Project name" maxlength="80" />
-            <button id="saveProject">Save locally</button>
-          </div>
-          <div class="projectRow">
-            <button id="downloadProject">Download .gridstow</button>
-            <button id="newProject">Start new</button>
-          </div>
+      <form id="createProject">
+        <h1 id="libraryTitle">New project</h1>
+        <label>Project name<input id="projectName" required maxlength="80" placeholder="Workshop drawer" autofocus /></label>
+        <label>Save to<select id="destination">
+          <option value="local">Local · This browser</option>
+          <option value="drive" disabled>Google Drive · Connect first</option>
+        </select></label>
+        <p id="createError" role="alert"></p>
+        <div class="bar">
+          <button type="button" id="cancelCreate">Cancel</button>
+          <button id="saveProject" class="primary">Create project</button>
         </div>
-        <p role="status" id="projectStatus"></p>
-        <div class="projectRow"><h2>This browser</h2>
-          <button id="importProject">Import file</button>
-          <input id="projectFile" type="file" accept=".gridstow" hidden />
-        </div>
-        <p>Edits autosave here. Clearing site data removes local projects.</p>
-        <div id="localFiles"></div>
-        <div id="driveSection" hidden>
-          <h2>Google Drive</h2>
-          <p>Connect to use My Drive / Gridstow. Only “Save to Drive” uploads your design. Photos stay on your device.</p>
-          <button id="connectDrive">Connect Google Drive</button>
-          <div id="drivePanel" hidden>
-            <div class="projectRow">
-              <button id="uploadProject">Save to Drive</button>
-              <button id="refreshDrive">Refresh</button>
-              <button id="disconnectDrive">Disconnect</button>
-            </div>
-            <div id="driveFiles"></div>
-          </div>
-        </div>
-      </fieldset>
+      </form>
     </dialog>
   </body>
 </html>
