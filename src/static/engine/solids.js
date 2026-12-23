@@ -2,6 +2,7 @@ import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
 import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
+import { hinge, plug } from "./lid.js";
 import { slotWidth, range } from "./plan.js";
 import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
@@ -319,13 +320,7 @@ function box(spec, solid = false, colored = false) {
         [wall, height - Math.abs(2.6 - wall) - 0.4],
         [2.6, height - 0.4],
       );
-    profile.push(
-      [2.6, height],
-      [1.9, height + 0.7],
-      [1.9, height + 2.5],
-      [0.6, top],
-      [0.6, top + 1],
-    );
+    profile.push(...lipRings(height), [0.6, top + 1]);
   } else if (!solid) profile.push([wall, top + 1]);
   let shell = profile.length
     ? subtract(outer, [loft(profile.map((p) => level(...p)))])
@@ -402,10 +397,356 @@ function box(spec, solid = false, colored = false) {
         ),
       ),
     ];
-  const body = union([shell, ...feet]);
+  let body = union([shell, ...feet]);
+  if (spec.lid) body = fitLid(body, spec, outer);
   if (!insert) return [body];
   const [text, rest] = body.split(insert).map(keep);
   return [rest, text];
+}
+// The rings cut away above the floor of a box to leave a stacking lip.
+const lipRings = (z) => [
+  [2.6, z],
+  [1.9, z + 0.7],
+  [1.9, z + 2.5],
+  [0.6, z + 3.8],
+];
+// A box given by two opposite corners.
+const brick = ([x, y, z], [u, v, w]) =>
+  move(keep(M.cube([u - x, v - y, w - z])), x, y, z);
+// A shape drawn from the side as [y, z], and a rod, both running along x.
+const along = (profile, from, to) =>
+  hull([from, to].flatMap((x) => profile.map(([y, z]) => [x, y, z])));
+const rod = (y, z, radius, from, to) =>
+  move(
+    keep(
+      keep(M.cylinder(to - from, radius, radius, 48, false)).rotate([0, 90, 0]),
+    ),
+    from,
+    y,
+    z,
+  );
+
+// Build a lid with its underside at zero, then turn flat ones over to print.
+function lid(spec) {
+  const { w, h, lid: shape, box: host } = spec;
+  const { type, seated, base, rise, flip } = shape;
+  const level = ([inset, z]) =>
+    ring(
+      w - 2 * inset,
+      h - 2 * inset,
+      Math.max(0.5, 3.75 - inset),
+      z,
+      w / 2,
+      h / 2,
+    );
+  const stackUp = (rings) => loft(rings.map(level));
+  const body =
+    type === "hinged" || type === "latch"
+      ? hingedLid(spec, stackUp)
+      : seated
+        ? seatedLid(spec, stackUp)
+        : pluggedLid(host, shape, stackUp);
+  const height = rise - base + (type === "stack" ? 3.8 : 0);
+  return flip ? move(keep(body.rotate([180, 0, 0])), 0, h, height) : body;
+}
+function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
+  const stack = type === "stack";
+  // The upper slope rests on the slope of the box's lip and centers the lid.
+  // Everything below it keeps the gap.
+  const outside = stackUp([
+    [2.6 + gap, 0],
+    [1.9 + gap, 0.7],
+    [1.9 + gap, 2.5 - gap],
+    [0, 4.4],
+    [0, rise + (stack ? 3.8 : 0)],
+  ]);
+  const inside = 3.8 + gap;
+  if (stack)
+    return subtract(outside, [
+      stackUp([
+        [inside, 1.6],
+        [inside, rise + 0.5],
+      ]),
+      stackUp([...lipRings(rise), [0.6, rise + 4.8]]),
+    ]);
+  const roof = rise - 1.6;
+  const shell = subtract(outside, [
+    stackUp([
+      [inside, -1],
+      [inside, roof],
+    ]),
+  ]);
+  if (type !== "snap") return shell;
+  // Springy fingers hook under the lip. They are free up to the roof.
+  const face = 2.6 + gap,
+    reach = 2.6 - 0.35;
+  const slots = [],
+    fingers = [];
+  for (const { y, length, right } of snapSpots(host, gap, 3, face)) {
+    const from = y - length / 2,
+      to = y + length / 2;
+    const side = (shape) => (right ? mirrored(shape, w) : shape);
+    slots.push(
+      side(
+        union([
+          brick([1, from - 0.8, -1], [inside + 0.1, to + 0.8, 3.4]),
+          brick([face - 0.6, from - 0.8, -1], [inside + 0.1, to + 0.8, roof]),
+        ]),
+      ),
+    );
+    const across = (profile) =>
+      hull([from, to].flatMap((v) => profile.map(([x, z]) => [x, v, z])));
+    fingers.push(
+      side(
+        union([
+          brick([face, from, -2.2], [face + 1, to, roof + 0.4]),
+          // The catch follows the slope under the lip.
+          across([
+            [face + 0.1, gap - 0.4],
+            [reach, -0.85],
+            [reach, -1.05],
+            [face + 0.1, -2.2],
+          ]),
+        ]),
+      ),
+    );
+  }
+  return union([subtract(shell, slots), ...fingers]);
+}
+function pluggedLid(host, { type, gap, base, rise }, stackUp) {
+  const groove = Math.min(0.6, host.wall / 2);
+  return union([
+    stackUp([
+      [groove, plug],
+      [0, plug + groove],
+      [0, plug + rise],
+    ]),
+    ...plugRims(host, gap, base),
+    ...(type === "snap" ? snapRidges(host, gap, -base, 0) : []),
+  ]);
+}
+// The open space near the rim of a box, seen from above.
+function openings(spec, gap, depth) {
+  const { w, h } = spec;
+  const [body] = box(spec);
+  const upper = keep(body.trimByPlane([0, 0, 1], spec.height - depth));
+  const taken = keep(keep(upper.project()).offset(gap, "Round"));
+  const outline = section([
+    ring(w, h, 3.75, 0, w / 2, h / 2).map(([x, y]) => [x, y]),
+  ]);
+  // Drop slivers too thin to print.
+  const free = keep(
+    keep(keep(outline.subtract(taken)).offset(-0.8, "Round")).offset(
+      0.8,
+      "Round",
+    ),
+  );
+  if (free.isEmpty()) throw Error("There is no room for a lid in this box.");
+  return free;
+}
+// Rims that reach into every compartment, clear of its walls, dividers, scoop
+// and label shelf.
+function plugRims(spec, gap, base) {
+  const free = openings(spec, gap, -base);
+  const inset = (d) => keep(free.offset(-d, "Round"));
+  const rim = (outer) => keep(outer.subtract(inset(1.6)));
+  // The narrower tip guides the lid in.
+  return [
+    extrude(rim(inset(0.4)), 1),
+    move(extrude(rim(free), plug - 0.4), 0, 0, 0.6),
+  ];
+}
+// Move a shape from the left side of a box to the same spot on the right.
+const mirrored = (shape, w) => move(keep(shape.mirror([1, 0, 0])), w, 0, 0);
+// Stretches of the side walls with room for a snap.
+function snapSpots(spec, gap, depth, face) {
+  const { w, h } = spec;
+  const open = openings(spec, gap, depth);
+  return [false, true].flatMap((right) => {
+    const x = right ? w - face - 1.2 : face;
+    const strip = keep(keep(CrossSection.square([1.2, h])).translate([x, 0]));
+    const blocked = keep(strip.subtract(open))
+      .decompose()
+      .map((part) => keep(part).bounds())
+      .map(({ min, max }) => [min[1], max[1]])
+      .sort((a, b) => a[0] - b[0]);
+    return snapStretches(blocked, h).map((spot) => ({ ...spot, right }));
+  });
+}
+function snapStretches(blocked, h) {
+  const free = [];
+  let from = 0;
+  for (const [a, b] of [...blocked, [h, h]]) {
+    if (a - from >= 6) free.push([from, a]);
+    from = Math.max(from, b);
+  }
+  if (!free.length)
+    throw Error(
+      "There is no room for snaps on the sides. Use fewer compartments or another lid.",
+    );
+  // Hold long sides in two places.
+  const [longest] = free.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+  const middle = (longest[0] + longest[1]) / 2,
+    quarter = (longest[1] - longest[0]) / 4;
+  const stretches =
+    quarter > 15
+      ? [
+          [longest[0], middle],
+          [middle, longest[1]],
+        ]
+      : free.slice(0, 2);
+  return stretches.map(([a, b]) => ({
+    y: (a + b) / 2,
+    length: Math.min(12, b - a - 1.8),
+  }));
+}
+// Ridges on the plug of a lid, or the slightly larger grooves they click into.
+function snapRidges(spec, gap, rim, play) {
+  const { w, wall } = spec;
+  const deep = Math.min(0.4, wall - 0.5) + play,
+    face = play ? wall : wall + gap,
+    out = face - (wall - deep),
+    z = rim - 2.2;
+  return snapSpots(spec, gap, plug, wall + gap).map(({ y, length, right }) => {
+    const half = length / 2 + 2 * play;
+    const left = hull(
+      [y - half, y + half].flatMap((v) => [
+        [face + 0.2, v, z - out - 0.2],
+        [wall - deep, v, z],
+        [face + 0.2, v, z + out + 0.2],
+      ]),
+    );
+    return right ? mirrored(left, w) : left;
+  });
+}
+// Where the box holds the hinge, as [from, to] along the back.
+function knuckles(w) {
+  const edge = Math.min(w / 4, 14),
+    half = Math.min(3, w / 8),
+    count = Math.max(2, Math.round(w / 60));
+  return range(count).map((i) => {
+    const x = edge + ((w - 2 * edge) * i) / (count - 1);
+    return [x - half, x + half];
+  });
+}
+const latch = {
+  // Distances from the front of the box, and heights below its rim.
+  front: 0.2,
+  back: 1.4,
+  hook: 8,
+  bite: 0.5,
+  end: 10.5,
+  pocket: 13,
+  half: (w) => Math.min(8, w / 5),
+};
+function hingedLid({ w, h, lid: { type, gap, rise }, box: host }, stackUp) {
+  const { radius, pin, lift } = hinge;
+  const axis = h - radius,
+    z = radius + lift,
+    play = gap + 0.1,
+    side = Math.max(1.6, host.wall),
+    roof = rise - 1.6;
+  const outside = stackUp([
+    [0, 0],
+    [0, rise],
+  ]);
+  const front = subtract(outside, [
+    brick([-1, axis, -1], [w + 1, h + 1, rise + 1]),
+    brick([side, side, -1], [w - side, axis - radius, roof]),
+  ]);
+  // Behind the pin the lid is round, so it turns without touching the rim. A
+  // narrow flat on top gives the first layers something to hold on to.
+  const back = keep(
+    union([
+      rod(axis, z, radius, 0, w),
+      brick([0, axis - 0.1, z], [w, axis + 1.2, rise]),
+    ]).intersect(outside),
+  );
+  const tools = knuckles(w).map(([a, b]) =>
+    brick([a - play, axis - radius - play, -1], [b + play, h + 1, rise + 1]),
+  );
+  tools.push(rod(axis, z, pin / 2, -1, w + 1));
+  // Room for a fingernail.
+  if (type === "hinged")
+    tools.push(brick([w / 2 - 8, -1, -1], [w / 2 + 8, 0.8, 1]));
+  const body = subtract(union([front, back]), tools);
+  if (type === "hinged") return body;
+  const { front: y, back: inner, hook, bite, end } = latch,
+    from = w / 2 - latch.half(w),
+    to = w / 2 + latch.half(w),
+    out = gap + bite;
+  return union([
+    body,
+    brick([from, y, -end], [to, inner, rise - 1]),
+    along(
+      [
+        [inner - 0.1, out + 0.1 - hook],
+        [inner + out, -hook],
+        [inner + out, -hook - 0.3],
+        [inner - 0.1, -hook - 0.45 - 1.5 * out],
+      ],
+      from,
+      to,
+    ),
+  ]);
+}
+// Add what the box needs to hold its lid.
+function fitLid(body, spec, outer) {
+  const { w, h, height, wall, lid } = spec;
+  if (lid.type === "snap")
+    return subtract(
+      body,
+      snapRidges({ ...spec, lid: undefined }, lid.gap, height, 0.12),
+    );
+  const { radius, pin, lift } = hinge;
+  const axis = h - radius,
+    z = height + radius + lift;
+  // Each knuckle grows out of the back wall at a slope that needs no support.
+  const profile = [
+    [h - wall, height - 4],
+    [h, height - 4],
+    ...range(48).map((i) => {
+      const a = (i / 24) * Math.PI;
+      return [axis + radius * Math.cos(a), z + radius * Math.sin(a)];
+    }),
+  ];
+  const added = knuckles(w).map(([a, b]) => along(profile, a, b));
+  const tools = [rod(axis, z, pin / 2, -1, w + 1)];
+  if (lid.type === "latch") {
+    const { back, hook, bite, pocket } = latch,
+      half = latch.half(w) + lid.gap + 0.3,
+      inner = back + lid.gap,
+      thick = inner + 1.8;
+    const rim = (d) => height - d;
+    const pad = along(
+      [
+        [0, rim(0)],
+        [thick, rim(0)],
+        [thick, rim(pocket + 1)],
+        [0, rim(pocket + 1 + thick)],
+      ],
+      w / 2 - half - 1.6,
+      w / 2 + half + 1.6,
+    );
+    const above = keep(pad.trimByPlane([0, 0, 1], 5));
+    added.push(keep(above.intersect(outer)));
+    const from = w / 2 - half,
+      to = w / 2 + half;
+    tools.push(
+      brick([from, -1, rim(pocket)], [to, inner, height + 1]),
+      along(
+        [
+          [inner - 0.1, rim(hook - bite - 0.3)],
+          [inner + bite + 0.1, rim(hook - 0.1)],
+          [inner + bite + 0.1, rim(hook + 0.5)],
+          [inner - 0.1, rim(hook + 1.6)],
+        ],
+        from,
+        to,
+      ),
+    );
+  }
+  return subtract(union([body, ...added]), tools);
 }
 // Outer outline of a triangle soup seen from above. Holes are closed and
 // separate pieces joined, because each pocket has one continuous wall.
@@ -494,7 +835,11 @@ export function generate(spec, fuse = false) {
     if (!spec.kind) return [extract(plate(spec))];
     const c = spec.colors;
     let [body, text] =
-      spec.kind === "box" ? box(spec, false, c && !fuse) : carve(spec);
+      spec.kind === "box"
+        ? box(spec, false, c && !fuse)
+        : spec.kind === "lid"
+          ? [lid(spec)]
+          : carve(spec);
     if (!c || fuse) return [extract(text ? union([body, text]) : body)];
     const parts = [];
     if (c.bandMM && c.bodyColor !== c.bandColor) {

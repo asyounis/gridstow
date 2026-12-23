@@ -25,7 +25,7 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 ## Parts library
 
-Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Bins too short for a long screw are left out. Untick **Stacking lip** on a card for a version without one. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project and see it in 3D. For a cutout, **Edit tray** shows the flat layout.
+Choose **Add from library** under the three large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Width**, **Depth**, **Height** or **Stacking** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Untick **Stackable** on a card for a version without a stacking lip. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
 Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
 
@@ -49,9 +49,27 @@ Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. I
 - **Scooped front** curves the floor up to the front of every row, so you can slide small parts out with a finger. With a stacking lip, it also thickens the front wall so parts don’t catch under the lip.
 - **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Pick a **Picture** to print a small outline to the left of the text, such as a bolt from the side and the top. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
 
+### Lids
+
+Turn on **Lid** to print a lid with the box. It is a second piece with its own file, already turned the way it should print. The preview shows it raised above the box, and layouts show it closed. The box height stays the same and the lid adds to it.
+
+| Lid type | On a box without a stacking lip | On a box with a stacking lip |
+| --- | --- | --- |
+| **Flat** | Reaches 4 mm into the box. Adds 2 mm. | Drops into the lip. Adds 5.2 mm. |
+| **Stackable** | Not available | Has its own lip, so another box can sit on top. Adds 7 mm (1 U). |
+| **Snap-on** | Ridges click into grooves in the left and right walls. Adds 2 mm. | Springy fingers hook under the lip. Needs walls up to 2 mm. Adds 7 mm (1 U). |
+| **Hinged** | Opens at the back. Adds 5.5 mm. | Not available |
+| **Hinged with a latch** | Also clicks shut at the front. Needs a box at least 21 mm (3 U) high. Adds 5.5 mm. | Not available |
+
+If a type isn't available, you get a flat lid until you change the stacking lip. **Gap on each side** is the play between lid and box. It starts at 0.2 mm. Raise it if the lid is tight, or lower it if it rattles.
+
+Hinges turn on a piece of 1.75 mm filament. Line up the lid, push the filament in from the side and trim it to the width of the box. The open lid stays within the box's own cells up to 90°. To open a latch, pull the bottom of the tab toward you.
+
+The lids have not been test printed yet. Print a small box with its lid first, such as 1 × 1 cells and 3 U high, using the filament you plan to use. Snaps and latches bend a little each time, so PETG lasts longer than PLA.
+
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
 
-Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
+Boxes use the same WebAssembly geometry for preview and 3MF. Each prints as one part, plus a lid if it has one. Print setup checks the XY footprint and margin and can rotate the box on a rectangular bed. Check the Z limit on custom printers.
 
 ### Box colors
 
@@ -101,10 +119,10 @@ Boxes with half-cell sizes hold one magnet in each small foot. The holes line up
 
 ## Project settings
 
-Choose **Project settings** in the project sidebar to set magnets, height and grid size once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
+Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
 
 - **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
-- **Same height for all parts** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+- **One height for all** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
 
 - **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
 

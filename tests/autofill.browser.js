@@ -145,12 +145,8 @@ try {
   );
 
   // On a larger grid the same drawer holds fewer cells.
-  await click("#openSettings");
   await page.fill("#gridSize", "50");
-  // The warning makes the window taller, which moves the button.
-  await page.waitForSelector('#gridWarning:has-text("standard")');
-  await shot("settings");
-  await click('#projectSettings [value="save"]');
+  await click("#applyGrid");
   await page.waitForSelector('#arrangePlate option:has-text("(4 × 3)")', {
     state: "attached",
   });

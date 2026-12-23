@@ -82,7 +82,7 @@ export function setupPrint(scene, model, design, view) {
     const { plate } = design();
     const selected = inspect.selectedIndex - 1;
     const gap = 12;
-    const w = plate.widthMM + (columns - 1) * gap,
+    const w = (result.widthMM ?? plate.widthMM) + (columns - 1) * gap,
       h = plate.depthMM + (rows - 1) * gap;
     pieces.forEach((piece, index) => {
       if (selected >= 0 && selected !== index) return;
@@ -128,10 +128,8 @@ export function setupPrint(scene, model, design, view) {
         ? total === 1
           ? "Fits on one build plate."
           : total + " build plates · One piece per plate."
-        : "Plate " +
-            (selected + 1) +
-            " of " +
-            total +
+        : (pieces[selected].name ??
+              "Plate " + (selected + 1) + " of " + total) +
             " · " +
             sizeLabel(pieces[selected]) +
             (rotated ? " · Rotated 90°" : ""),
@@ -152,7 +150,11 @@ export function setupPrint(scene, model, design, view) {
     if (!volumes) return;
     const selected = inspect.selectedIndex - 1;
     $("filamentName").textContent =
-      selected < 0 ? "Filament" : "Filament for plate " + (selected + 1);
+      selected < 0
+        ? "Filament"
+        : "Filament for " +
+          (result.pieces[selected].name?.toLowerCase() ??
+            "plate " + (selected + 1));
     $("filamentAmount").textContent = amount(
       selected < 0 ? volumes.reduce((a, b) => a + b, 0) : volumes[selected],
     );
@@ -257,7 +259,11 @@ export function setupPrint(scene, model, design, view) {
           );
         result = data;
         for (const [key, arrays] of Object.entries(data.meshes))
-          geometries.set(key, geometry(arrays, params.box || params.cutout, data.holeZ));
+          geometries.set(key, geometry(
+              arrays,
+              params.box || params.cutout,
+              key === "lid" ? null : data.holeZ,
+            ));
         const multi = data.pieces.length > 1;
         inspect.replaceChildren(
           new Option(
@@ -269,7 +275,7 @@ export function setupPrint(scene, model, design, view) {
           ),
         );
         data.pieces.forEach((p, i) =>
-          inspect.add(new Option("Plate " + (i + 1) + " · " + sizeLabel(p))),
+          inspect.add(new Option((p.name ?? "Plate " + (i + 1)) + " · " + sizeLabel(p))),
         );
         inspect.hidden = false;
         $("splitCount").textContent =
@@ -367,7 +373,11 @@ export function setupPrint(scene, model, design, view) {
         new Blob([bytes], {
           type: multi ? "application/zip" : "model/" + format,
         }),
-        multi ? "gridfinity-plates.zip" : `${name}.${format}`,
+        multi
+          ? result.lid
+            ? "gridfinity-box-and-lid.zip"
+            : "gridfinity-plates.zip"
+          : `${name}.${format}`,
       );
     } catch (error) {
       if (token === revision) message(error.message, true);

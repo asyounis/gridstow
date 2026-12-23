@@ -67,8 +67,6 @@ export function magnetInputs(
       $("follows").hidden = own() || !current.magnets;
     }
     options.hidden = !magnets;
-    // An empty hidden field would silently stop a form from saving.
-    for (const [key] of fields) $(key).disabled = magnets?.size !== "other";
     if (!magnets) return;
     last = magnets;
     $("size").value = magnets.size;
