@@ -271,8 +271,13 @@ try {
   await page.click("#plateCards button");
   for (const name of ["Tool tray", "Screws", "Bolts"])
     await page.click(`.arrangePart:has-text("${name}")`);
-  await page.click("#layerUp");
+  // Carry a second box of bolts onto the box of screws.
   await page.click('.arrangePart:has-text("Bolts")');
+  for (const key of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"]) {
+    if ((await page.textContent("#layerName")) !== "1") break;
+    await page.keyboard.press(key);
+  }
+  await page.waitForSelector('#layerName:text("2")');
   await page.waitForTimeout(800);
   await shoot(help + "7-layout", wide, "#layers");
 
