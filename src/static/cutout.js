@@ -6,6 +6,12 @@ import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
 import { magnetInputs } from "./magnets.js";
+import {
+  current as project,
+  differs,
+  fresh as freshDesign,
+  ownsMagnets,
+} from "./projectSettings.js";
 import { stlImporter } from "./stl.js";
 import { hasLength, hole, resize, shapes, size } from "./shapes.js";
 
@@ -253,8 +259,10 @@ export function cutEditor(units, change) {
     },
   );
   $("cutAuto").onchange = () => {
-    if ($("cutAuto").checked) delete config.bodyMM;
-    else config.bodyMM = height.bodyMM;
+    if ($("cutAuto").checked) {
+      delete config.bodyMM;
+      if (project.height != null) config.baseMM = project.height;
+    } else config.bodyMM = height.bodyMM;
     refresh();
   };
   const fields = [];
@@ -455,8 +463,10 @@ export function cutEditor(units, change) {
       read: () => config.magnets,
       write(magnets) {
         config.magnets = magnets;
+        config.ownMagnets = differs(magnets);
         edit();
       },
+      own: () => ownsMagnets(config),
       toggle: "cutToggle",
     }),
   );
@@ -538,6 +548,15 @@ export function cutEditor(units, change) {
     $("cutMagnets").hidden = config.insert;
     $("cutLip").checked = config.lip;
     height.insert = config.insert;
+    const shared = !config.insert && project.height != null;
+    $("cutAutoName").textContent = shared
+      ? "Use project height"
+      : "Automatic height";
+    $("cutGrown").hidden = !(
+      shared &&
+      config.bodyMM == null &&
+      layout?.height > project.height
+    );
     height.stackable = config.lip && !config.insert;
     height.relief = config.labels.some((label) => label.style === "extruded")
       ? 0.6
@@ -1001,7 +1020,7 @@ export function cutEditor(units, change) {
       showRing = false;
       pending = false;
       fresh = null;
-      config = saved ?? defaultCutout();
+      config = saved ?? freshDesign("Cutout", defaultCutout());
       labels.reset();
       bandHeight = 3;
       layout = null;

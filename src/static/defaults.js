@@ -19,6 +19,10 @@ export const defaultBox = {
   rows: 1,
   scoop: false,
   magnets: null,
+  // Set once a box follows the project settings or gets its own values.
+  ownMagnets: undefined,
+  ownHeight: undefined,
+  freeMM: undefined,
 };
 
 export const defaultCutout = () => ({

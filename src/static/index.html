@@ -74,6 +74,7 @@
           <button id="renameProject">Rename</button>
           <button id="downloadProject">Save to file</button>
         </div>
+        <button id="openSettings">Project settings</button>
         <h2>Layouts</h2>
         <div id="arrangements"></div>
         <button id="newArrangement">+ New layout</button>
@@ -387,7 +388,7 @@
           </select>
           <h2>Height <small id="cutHeightReadout"></small></h2>
           <label class="cutToggle"
-            >Automatic height<input type="checkbox" id="cutAuto" checked
+            ><span id="cutAutoName">Automatic height</span><input type="checkbox" id="cutAuto" checked
           /></label>
           <div class="pair" id="cutHeight">
             <div class="step">
@@ -403,6 +404,9 @@
             <select id="cutHeightUnit" aria-label="Cutout height unit"></select>
           </div>
           <p id="cutHeightNote"></p>
+          <p id="cutGrown" hidden>
+            Taller than the project height, because a pocket needs the room.
+          </p>
           <label id="lipLine" class="cutToggle"
             >Stacking lip<input type="checkbox" id="cutLip"
           /></label>
@@ -439,6 +443,8 @@
             </select>
           </div>
           <p id="heightNote"></p>
+          <p id="followsHeight" class="follows" hidden>Follows the project settings.</p>
+          <button id="followHeight" class="follow" type="button" hidden>Restore project default</button>
           <h2>Thickness <small>Millimeters</small></h2>
           <div class="pair" id="boxThickness"></div>
           <h2>Compartments <small id="compartmentSize"></small></h2>
@@ -982,6 +988,33 @@
         <button class="guideBack">Back</button>
         <button class="guideNext primary" autofocus>Next</button>
       </div>
+    </dialog>
+    <dialog id="projectSettings" aria-labelledby="settingsTitle">
+      <form method="dialog">
+        <h1 id="settingsTitle">Project settings</h1>
+        <p>Every part follows these unless you change it on that part.</p>
+        <section id="projectMagnets"></section>
+        <label class="line" id="allMagnetsLine"><span></span><input id="allMagnets" type="checkbox" /></label>
+        <section id="projectHeights">
+          <h2>Height</h2>
+          <label class="line">Same height for all parts<input id="sharedHeight" type="checkbox" /></label>
+          <div id="sharedHeightOptions" hidden>
+            <div class="pair">
+              <input id="sharedHeightValue" type="number" step="any" aria-label="Project height" required />
+              <select id="sharedHeightUnit" aria-label="Project height unit">
+                <option value="7">Grid units (U)</option>
+                <option value="1">Millimeters</option>
+              </select>
+            </div>
+            <p>For boxes and solid cutout blocks. Includes the feet but not the 3.8 mm stacking lip. A cutout with deeper pockets grows to fit them.</p>
+          </div>
+        </section>
+        <label class="line" id="allHeightLine"><span></span><input id="allHeight" type="checkbox" /></label>
+        <div class="bar">
+          <button type="button" id="cancelSettings">Cancel</button>
+          <button value="save" class="primary">Save settings</button>
+        </div>
+      </form>
     </dialog>
     <dialog id="formatPicker" aria-labelledby="formatTitle">
       <h2 id="formatTitle">Choose a file format</h2>

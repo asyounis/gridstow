@@ -1,0 +1,94 @@
+// Settings shared by every part of a project. Parts store the values they end
+// up with, plus whether each value is their own or follows the project.
+const lip = 3.8;
+
+// Null means no magnets, and that every part picks its own height.
+export const defaults = { magnets: null, height: null };
+// The settings of the open project, for the part editors.
+export const current = { ...defaults };
+
+const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const differs = (magnets, settings = current) =>
+  !equal(magnets ?? null, settings.magnets);
+
+// Parts saved before project settings existed keep what they were given.
+export const ownsMagnets = ({ magnets, ownMagnets }) => ownMagnets ?? !!magnets;
+export const ownsHeight = ({ ownHeight }) => ownHeight ?? true;
+
+// Whether a setting applies to a part, and whether the part overrides it.
+export function overrides({ type, design }) {
+  return {
+    magnets: !(type === "Cutout" && design.insert) && ownsMagnets(design),
+    height:
+      type === "Box"
+        ? ownsHeight(design)
+        : type === "Cutout" && !design.insert && design.bodyMM != null,
+  };
+}
+
+// Return the design with the project's values wherever it follows them. A part
+// whose own value matches the project's no longer differs, so it follows again.
+export function follow(type, design, settings = current) {
+  const next = structuredClone(design);
+  if (!ownsMagnets(next)) next.magnets = structuredClone(settings.magnets);
+  else if (!differs(next.magnets, settings)) next.ownMagnets = false;
+  if (type === "Baseplate") return next;
+  const { height } = settings;
+  const before = [next.bodyMM, next.baseMM];
+  if (type === "Box") {
+    if (height != null && next.bodyMM === height) next.ownHeight = false;
+    if (ownsHeight(next)) delete next.freeMM;
+    else if (height != null) {
+      // Remember the height to go back to when the project stops setting one.
+      next.freeMM ??= next.bodyMM;
+      next.bodyMM = height;
+    } else {
+      next.bodyMM = next.freeMM ?? next.bodyMM;
+      delete next.freeMM;
+    }
+  } else if (!next.insert && height != null && next.bodyMM === height)
+    delete next.bodyMM;
+  if (type === "Cutout") {
+    // Automatic height starts at the project's and grows for deeper pockets.
+    if (height == null) delete next.baseMM;
+    else next.baseMM = height;
+  }
+  // The band can't reach below the part.
+  if (
+    next.bandMM &&
+    !next.insert &&
+    (next.bodyMM !== before[0] || next.baseMM !== before[1])
+  ) {
+    const body = next.bodyMM ?? next.baseMM ?? 14;
+    const top = body + (next.stackable || next.lip ? lip : 0);
+    next.bandMM = Math.min(next.bandMM, +(top - 0.2).toFixed(3));
+  }
+  return next;
+}
+
+// A new part follows the project from the start.
+export const fresh = (type, design, settings = current) =>
+  follow(
+    type,
+    {
+      ...design,
+      ownMagnets: false,
+      ...(type === "Box" ? { ownHeight: false } : {}),
+    },
+    settings,
+  );
+
+// Apply the settings to every part. `all` names the ones that also replace
+// values set on single parts.
+export function applySettings(parts, settings, all = {}) {
+  return parts.map((part) => {
+    const design = structuredClone(part.design);
+    const own = overrides(part);
+    if (all.magnets && own.magnets) design.ownMagnets = false;
+    if (all.height && own.height) {
+      if (part.type === "Box") design.ownHeight = false;
+      else delete design.bodyMM;
+    }
+    return { ...part, design: follow(part.type, design, settings) };
+  });
+}

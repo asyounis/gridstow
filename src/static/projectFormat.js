@@ -3,6 +3,18 @@ import { pictures } from "./engine/labelPictures.js";
 import { shapes } from "./shapes.js";
 import { maxNodes } from "./engine/relief.js";
 
+function readMagnets(m, check) {
+  let values;
+  try {
+    values = measures(m);
+    magnetHole(m);
+  } catch {
+    check(false);
+  }
+  const { size } = m;
+  return size === "other" ? { size, ...values } : { size };
+}
+
 // Rebuild from known fields. Imported JSON must never supply markup to the SVG editor.
 export function readProject(data, colors) {
   function check(ok) {
@@ -37,16 +49,10 @@ export function readProject(data, colors) {
   function magnets(m) {
     if (m === undefined) return {};
     if (m === null) return { magnets: null };
-    let values;
-    try {
-      values = measures(m);
-      magnetHole(m);
-    } catch {
-      check(false);
-    }
-    const { size } = m;
-    return { magnets: size === "other" ? { size, ...values } : { size } };
+    return { magnets: readMagnets(m, check) };
   }
+  // Whether the part keeps its own value instead of the project's.
+  const own = (key) => (d[key] === undefined ? {} : { [key]: bool(d[key]) });
   check(data?.version === 1 && data.design && data.print);
   const { type, name, design: d, print } = data;
   check(text(name).trim() && name.length <= 80);
@@ -71,6 +77,7 @@ export function readProject(data, colors) {
       style: choice(d.style, ["solid", "lightweight", "ultralight"]),
       color: choice(d.color, colors),
       ...magnets(d.magnets),
+      ...own("ownMagnets"),
     };
     return project;
   }
@@ -82,12 +89,15 @@ export function readProject(data, colors) {
     wall: number(d.wall, 0, 10),
     floor: number(d.floor, 0, 168),
     ...magnets(d.magnets),
+    ...own("ownMagnets"),
   });
   if (type === "Box") {
     Object.assign(design, {
       width: cell(d.width),
       depth: cell(d.depth),
       bodyMM: number(d.bodyMM, 14, 168),
+      ...own("ownHeight"),
+      ...(d.freeMM == null ? {} : { freeMM: number(d.freeMM, 14, 168) }),
       stackable: bool(d.stackable),
       label: d.label === null ? null : text(d.label),
       // Boxes saved before label pictures existed have no entry.
@@ -115,6 +125,7 @@ export function readProject(data, colors) {
     spacing: number(d.spacing),
   });
   if (d.bodyMM != null) design.bodyMM = number(d.bodyMM, 1, 168);
+  if (d.baseMM != null) design.baseMM = number(d.baseMM, 14, 168);
   if (d.frame)
     design.frame = { cols: cell(d.frame.cols), rows: cell(d.frame.rows) };
   function relief(r) {
@@ -185,6 +196,23 @@ function invalid() {
 }
 const named = (name) =>
   typeof name === "string" && !!name.trim() && name.length <= 80;
+
+// Projects saved before project settings existed have no entry.
+function readSettings(data) {
+  if (data === undefined) return {};
+  const check = (ok) => ok || invalid();
+  const { magnets, height } = data ?? {};
+  check(
+    height === null ||
+      (Number.isFinite(height) && height >= 14 && height <= 168),
+  );
+  return {
+    settings: {
+      magnets: magnets === null ? null : readMagnets(magnets, check),
+      height,
+    },
+  };
+}
 
 // Arrangements refer to parts by id. Files saved before ids existed get new ones.
 function readParts(list, colors) {
@@ -262,6 +290,7 @@ export function readCollection(data, colors) {
   return {
     version: 2,
     name,
+    ...readSettings(data.settings),
     parts,
     arrangements: arrangements.map((a) => readArrangement(a, ids)),
   };
