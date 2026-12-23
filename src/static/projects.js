@@ -6,6 +6,7 @@ import {
 import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
+import { rename, finishRename } from "./rename.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -58,9 +59,6 @@ function action(label, fn) {
 }
 function parse(data) {
   return readCollection(data, colors);
-}
-function rename(name) {
-  return prompt("New name", name)?.trim().slice(0, 80);
 }
 function backup(project) {
   const a = document.createElement("a");
@@ -301,16 +299,29 @@ export function projects(snapshot, restore) {
     );
     save();
   }
-  function render() {
+  // Update names without rebuilding the list, so a click on another part
+  // still lands when it is also what ends a rename.
+  function showNames() {
     const { name, parts } = active.project;
     $("projectTitle").textContent = name;
-    $("locationName").textContent = locationName(active);
+    $("projectTitle").setAttribute("aria-label", "Rename project " + name);
     document.title = name + " · Grid Stow";
     $("partName").textContent = parts[selected]?.name ?? "";
     $("editPartName").setAttribute(
       "aria-label",
       "Rename part " + $("partName").textContent,
     );
+    [...$("parts").children].forEach((row, index) => {
+      const { name } = parts[index];
+      row.querySelector(".partButton span").firstChild.data = name;
+      row
+        .querySelector(".rowRename")
+        ?.setAttribute("aria-label", "Rename part " + name);
+    });
+  }
+  function render() {
+    const { parts } = active.project;
+    $("locationName").textContent = locationName(active);
     $("partsTitle").textContent = "Parts (" + parts.length + ")";
     resetThumbnails();
     const tools = $("partTools");
@@ -334,16 +345,16 @@ export function projects(snapshot, restore) {
         row.append(button);
         if (index === selected) row.append(tools);
         else {
-          const edit = action("", () => renamePart(index));
+          const edit = action("", () => renameRow(index));
           edit.className = "rowRename";
           edit.title = "Rename part";
-          edit.setAttribute("aria-label", "Rename part " + part.name);
           edit.append($("editPartName").querySelector("i").cloneNode(true));
           row.append(edit);
         }
         return row;
       }),
     );
+    showNames();
     if (selected >= 0)
       tools.parentElement.scrollIntoView({
         block: "nearest",
@@ -351,6 +362,7 @@ export function projects(snapshot, restore) {
       });
   }
   function select(index, newType) {
+    finishRename();
     changed();
     selected = -1;
     const parts = active.project.parts;
@@ -378,6 +390,7 @@ export function projects(snapshot, restore) {
     saved();
   }
   async function leave() {
+    finishRename();
     changed();
     if (!(await flush())) {
       history.pushState({ project: active.id, drive: !!active.link }, "");
@@ -447,25 +460,32 @@ export function projects(snapshot, restore) {
     $(id).onclick = $(id.replace("choose", "card")).onclick = () =>
       select(active.project.parts.length, type);
   $("closePart").onclick = () => select(-1);
-  $("renameProject").onclick = () => {
-    const name = rename(active.project.name);
-    if (name) {
-      active.project.name = name;
-      render();
+  $("projectTitle").onclick = $("renameProject").onclick = () => {
+    const { project } = active;
+    rename($("projectTitle"), "Project name", project.name, (name) => {
+      project.name = name;
+      showNames();
       save();
-    }
+    });
   };
-  function renamePart(index) {
+  function renamePart(index, target) {
     const part = active.project.parts[index];
-    const name = rename(part.name);
-    if (!name || name === part.name) return;
-    part.name = name;
-    if (index === selected) last = JSON.stringify(snapshot(name));
-    render();
-    save();
+    rename(target, "Part name", part.name, (name) => {
+      changed();
+      active.project.parts[index].name = name;
+      if (index === selected) last = JSON.stringify(snapshot(name));
+      showNames();
+      save();
+    });
   }
-  $("editPartName").onclick = $("renamePart").onclick = () =>
-    renamePart(selected);
+  function renameRow(index) {
+    renamePart(
+      index,
+      $("parts").children[index].querySelector(".partButton span"),
+    );
+  }
+  $("editPartName").onclick = () => renamePart(selected, $("editPartName"));
+  $("renamePart").onclick = () => renameRow(selected);
   $("copyPart").onclick = () => {
     changed();
     const parts = active.project.parts;

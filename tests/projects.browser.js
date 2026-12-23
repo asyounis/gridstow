@@ -86,12 +86,19 @@ try {
     await click("#saveProject");
     await page.waitForSelector("#workspace");
   }
-  await create("Drawer", "local");
+  async function rename(selector, name, key = "Enter") {
+    await click(selector);
+    await page.fill(".nameInput", name);
+    await page.keyboard.press(key);
+    assert.equal(await page.locator(".nameInput").count(), 0);
+  }
+  await create("Desk", "local");
+  await rename("#projectTitle", "Drawer");
+  assert.equal(await page.textContent("#projectTitle"), "Drawer");
   await click("#cardPlate");
   await page.fill("#size0", "9");
   assert.equal(await page.textContent("#partName"), "Baseplate 1");
-  page.once("dialog", (d) => d.accept("Top drawer"));
-  await click("#editPartName");
+  await rename("#editPartName", "Top drawer");
   assert.match(await page.textContent(".partButton"), /Top drawer/);
   assert.equal(await page.textContent("#partName"), "Top drawer");
   await click("#next");
@@ -103,8 +110,7 @@ try {
   await page.waitForSelector(".choices");
   assert.equal(await page.locator(".choices button").count(), 3);
   assert(await page.isHidden("main"));
-  page.once("dialog", (d) => d.accept("Lower drawer"));
-  await click(".partRow:last-child .rowRename");
+  await rename(".partRow:last-child .rowRename", "Lower drawer");
   assert(await page.isHidden("main"));
   assert.match(
     await page.textContent(".partRow:last-child .partButton"),
@@ -123,8 +129,17 @@ try {
   assert.equal(await page.inputValue("#size0"), "9");
   assert(await page.isVisible(".partRow:first-child #partTools"));
   assert.equal(await page.textContent("#partName"), "Top drawer");
-  page.once("dialog", (d) => d.accept("Tool drawer"));
-  await click("#renamePart");
+  await rename("#editPartName", "Discarded", "Escape");
+  await rename("#editPartName", "  ");
+  assert.equal(await page.textContent("#partName"), "Top drawer");
+  // Clicking another part saves the name and still opens that part.
+  await click("#editPartName");
+  await page.fill(".nameInput", "Middle drawer");
+  await click(".partRow:last-child .partButton");
+  assert.equal(await page.textContent("#partName"), "Lower drawer");
+  await click(".partRow:first-child .partButton");
+  assert.equal(await page.textContent("#partName"), "Middle drawer");
+  await rename("#renamePart", "Tool drawer");
   assert.equal(await page.textContent("#partName"), "Tool drawer");
   await click("#next");
   assert.equal(await page.inputValue("#bedX"), "222");

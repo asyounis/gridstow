@@ -120,7 +120,21 @@ h1 {
   font-size: 24px;
 }
 #design .title h1 {
+  flex: 1;
   min-width: 0;
+}
+.nameInput {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  text-align: left;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+#design .title .nameInput {
+  padding: 3px 5px;
+  margin-left: -6px;
 }
 #editPartName {
   font: inherit;
@@ -1315,7 +1329,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #library #cancelCreate { background:white; color:var(--ink); }
 #workspace { display:grid; grid-template-columns:clamp(205px,17vw,260px) minmax(0,1fr); }
 #rail { height:calc(100dvh - var(--header-height)); overflow:auto; padding:24px 15px; background:var(--concrete); border-right:1px solid var(--line); }
-#projectTitle { display:block; font:600 21px/1.25 var(--headline); overflow-wrap:anywhere; }
+#projectTitle, #rail > .nameInput { display:block; width:calc(100% + 12px); margin:-4px -6px; padding:4px 6px; font:600 21px/1.25 var(--headline); text-align:left; overflow-wrap:anywhere; }
+#projectTitle { background:transparent; }
 #rail h2 { margin:24px 0 9px; color:var(--muted); font-size:14px; }
 #rail .bar { gap:4px; margin-top:8px; }
 #rail .bar button { background:transparent; padding:4px; font-size:12px; }
@@ -1334,6 +1349,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #rail { height:auto; padding:12px 18px; border-bottom:1px solid var(--line); }
   #rail h2 { margin:10px 0 5px; }
   #projectTitle, #rail .bar { display:inline-flex; margin:0 6px 0 0; max-width:100%; }
+  #projectTitle { width:auto; margin-left:-6px; }
+  #rail > .nameInput { display:inline-block; min-width:140px; margin:0 6px 0 -6px; vertical-align:middle; }
   #addParts,#parts { display:flex; overflow:auto; }
   #addParts button,#parts .partButton { flex:none; max-width:220px; }
   #parts { max-height:170px; }
@@ -1417,6 +1434,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   width:100%;
 }
 .partRow { position:relative; }
+.partRow .nameInput { position:absolute; top:14px; left:64px; right:6px; width:auto; height:34px; padding:4px 6px; font-size:16px; }
+.partRow:has(.nameInput) .rowRename { visibility:hidden; }
 #parts .partButton[aria-pressed=false] { padding-right:32px; }
 .rowRename { position:absolute; top:50%; right:2px; transform:translateY(-50%); color:var(--muted); }
 .rowRename svg { width:15px; height:15px; }
