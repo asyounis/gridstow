@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { assumptions } from "../src/static/estimate.js";
 
 const config = {
   build: { outDir: "../../output/browser/arrange" },
@@ -113,7 +114,7 @@ try {
     (await page.textContent("#layoutFilamentAmount")).slice(6),
   );
   assert(Math.abs(sum - total) <= 3, `${sum} g is far from ${total} g`);
-  assert.match(await page.textContent("#layoutFilamentNote"), /^Estimate/);
+  assert.equal(await page.textContent("#layoutFilamentNote"), assumptions);
   assert.equal(await page.textContent("#printTotal"), "4 total");
   await shot("stacked");
   await click("#layerDown");

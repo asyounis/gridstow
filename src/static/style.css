@@ -1861,6 +1861,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #layoutFilament b { font-family:var(--mono); font-weight:500; }
 #layoutFilamentNote { margin-top:8px; font-size:12px; }
 #filament { margin:8px 0 0; }
+#filamentNote { text-align:left; line-height:1.45; }
 footer :is(#filament, #filamentNote)[hidden] { display:none; }
 #arrangeSelected { display:block; right:22px; top:22px; max-width:310px; padding:12px 14px; }
 #arrangeSelected h2 { margin:0 0 3px; color:var(--ink); overflow-wrap:anywhere; }
