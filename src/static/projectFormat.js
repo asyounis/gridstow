@@ -110,9 +110,17 @@ export function readProject(data, colors) {
     ...pitch,
   });
   if (type === "Box") {
+    // Boxes saved before half sizes existed have no entry.
+    const halfCells = bool(d.halfCells ?? false);
+    const size = (n) => {
+      if (!halfCells) return cell(n);
+      check(Number.isInteger(n * 2));
+      return number(n, 0.5, 12);
+    };
     Object.assign(design, {
-      width: cell(d.width),
-      depth: cell(d.depth),
+      width: size(d.width),
+      depth: size(d.depth),
+      halfCells,
       bodyMM: number(d.bodyMM, 14, 168),
       ...own("ownHeight"),
       ...(d.freeMM == null ? {} : { freeMM: number(d.freeMM, 14, 168) }),
@@ -127,6 +135,11 @@ export function readProject(data, colors) {
       columns: cell(d.columns ?? 1),
       rows: cell(d.rows ?? 1),
       scoop: bool(d.scoop ?? false),
+      // Boxes saved before diagonal dividers existed have straight ones.
+      diagonal: bool(d.diagonal ?? false),
+      slots: number(cell(d.slots ?? 3), 2),
+      angle: number(d.angle ?? 45, 15, 75),
+      lean: choice(d.lean ?? "right", ["left", "right"]),
     });
     return project;
   }
@@ -261,12 +274,13 @@ function readArrangement(data, ids) {
   )
     invalid();
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  const half = (n, max) => whole(n * 2, max * 2);
   return {
     name,
     plate,
     items: items.map((item) => {
       const { part, x, y, turn } = item ?? {};
-      if (!ids.has(part) || !whole(x, 11) || !whole(y, 11) || !whole(turn, 3))
+      if (!ids.has(part) || !half(x, 11.5) || !half(y, 11.5) || !whole(turn, 3))
         invalid();
       return { part, x, y, turn };
     }),

@@ -198,13 +198,53 @@ export function compartment(box) {
     [depth, rows],
   ].map(([cells, n]) => (cells * pitch - 0.5 - (n + 1) * wall) / n);
 }
+// Width of each slot between parallel diagonal dividers, measured square to
+// them. `angle` is in degrees from the front wall.
+export function slotWidth({ w, h, wall, slots, angle }) {
+  const a = (angle * Math.PI) / 180;
+  const across = (w - 2 * wall) * Math.sin(a) + (h - 2 * wall) * Math.cos(a);
+  return (across - (slots - 1) * wall) / slots;
+}
+export const boxSlot = (box) =>
+  slotWidth({
+    ...box,
+    w: box.width * pitchOf(box) - 0.5,
+    h: box.depth * pitchOf(box) - 0.5,
+  });
+function diagonals(c, shelf) {
+  const slots = num(c.slots, 2, 12),
+    angle = num(c.angle, 15, 75),
+    wall = num(c.wall, 0.8, 3);
+  if (!Number.isInteger(slots))
+    throw Error("Compartments must be a whole number.");
+  if (!["left", "right"].includes(c.lean))
+    throw Error("Dividers must lean left or right.");
+  const width = boxSlot(c);
+  if (width < 10)
+    throw Error(
+      "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
+    );
+  // The back corner compartment is a triangle. This is its length along the
+  // side wall, and the shelf reaches 15 mm in from the back of the box.
+  const corner = width / Math.cos((angle * Math.PI) / 180);
+  if (shelf && corner + wall - 15 < 15)
+    throw Error(
+      "The label shelf would cover the back corner. Use fewer compartments, a larger box or no shelf.",
+    );
+  return { slots, angle, lean: c.lean };
+}
 export function boxPlan(data) {
   const c = data.box,
     pitch = pitchOf(c),
-    nx = num(c.width, 1, 12),
-    ny = num(c.depth, 1, 12);
-  if (!Number.isInteger(nx) || !Number.isInteger(ny))
-    throw Error("Width and depth must be whole grid units.");
+    foot = c.halfCells ? 0.5 : 1,
+    nx = num(c.width, foot, 12),
+    ny = num(c.depth, foot, 12);
+  if (!Number.isInteger(nx / foot) || !Number.isInteger(ny / foot))
+    throw Error(
+      c.halfCells
+        ? "Width and depth must be in steps of half a cell."
+        : "Width and depth must be whole grid units.",
+    );
   const height =
     c.bodyMM === undefined ? num(c.height, 2, 24) * 7 : num(c.bodyMM, 14, 168);
   const mode = c.labelMode ?? "engrave",
@@ -223,11 +263,14 @@ export function boxPlan(data) {
   const picture = (label != null && mode !== "blank" && c.picture) || null;
   if (picture && !Object.hasOwn(pictures, picture))
     throw Error("Choose a picture from the list.");
-  const columns = num(c.columns ?? 1, 1, 12),
-    rows = num(c.rows ?? 1, 1, 12);
+  const diagonal = c.diagonal ? diagonals(c, label != null) : null;
+  // The columns and rows wait unused while the dividers are diagonal.
+  const straight = diagonal ? { ...c, columns: 1, rows: 1 } : c;
+  const columns = num(straight.columns ?? 1, 1, 12),
+    rows = num(straight.rows ?? 1, 1, 12);
   if (!Number.isInteger(columns) || !Number.isInteger(rows))
     throw Error("Columns and rows must be whole numbers.");
-  const [across, along] = compartment(c);
+  const [across, along] = compartment(straight);
   if ((columns > 1 && across < 10) || (rows > 1 && along < 10))
     throw Error(
       "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
@@ -237,9 +280,18 @@ export function boxPlan(data) {
     throw Error(
       "The label shelf would cover the back row. Use fewer rows, a deeper box or no shelf.",
     );
+  if (label != null && ny < 1 && along + num(c.wall, 0.8, 3) - 15 < 8)
+    throw Error(
+      "The label shelf would nearly close this box. Use a deeper box or no shelf.",
+    );
+  const magnets = magnetHole(c.magnets);
+  // The hole starts 8 mm from the cell edge and must stay inside the foot.
+  if (magnets && foot < 1 && magnets.diameter > pitch - 23.4)
+    throw Error("Half-size feet on this grid are too small for these magnets.");
   return single(data, {
     kind: "box",
     pitch,
+    foot,
     nx,
     ny,
     w: nx * pitch - 0.5,
@@ -253,8 +305,9 @@ export function boxPlan(data) {
     mode,
     columns,
     rows,
+    diagonal,
     scoop: !!c.scoop,
-    magnets: magnetHole(c.magnets),
+    magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
 }

@@ -4,6 +4,8 @@ import { pla } from "./colors.js";
 export const defaultBox = {
   width: 3,
   depth: 2,
+  // Half-size feet, for sizes and places in steps of half a cell.
+  halfCells: false,
   bodyMM: 42,
   stackable: false,
   bodyColor: pla.Orange,
@@ -17,6 +19,11 @@ export const defaultBox = {
   floor: 1.2,
   columns: 1,
   rows: 1,
+  // Diagonal dividers replace the columns and rows while they are on.
+  diagonal: false,
+  slots: 3,
+  angle: 45,
+  lean: "right",
   scoop: false,
   magnets: null,
   // Set once a box follows the project settings or gets its own values.

@@ -5,7 +5,7 @@ import { magnetInputs } from "./magnets.js";
 import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
 import { geometry } from "./print.js";
-import { compartment, pitchOf } from "./engine/plan.js";
+import { boxSlot, compartment, pitchOf } from "./engine/plan.js";
 
 export async function boxGeometry(box, channel = "box") {
   // The design preview has no printer constraint. Print setup checks the selected bed.
@@ -33,9 +33,9 @@ export const overall = (box) =>
   +(box.bodyMM + (box.stackable ? 3.8 : 0)).toFixed(3);
 
 export const compartmentSize = (box) =>
-  compartment(box)
+  (box.diagonal ? [boxSlot(box)] : compartment(box))
     .map((mm) => +Math.max(0, mm).toFixed(1))
-    .join(" × ") + " mm each";
+    .join(" × ") + (box.diagonal ? " mm wide" : " mm each");
 
 export function heightInputs(
   box,
@@ -119,33 +119,42 @@ export function heightInputs(
 
 export function boxInputs(box, update, units) {
   const controls = [];
-  for (const [id, key, label, min, max, step] of [
-    ["boxSize", "width", "Width (X)", 1, 12, 1],
-    ["boxSize", "depth", "Depth (Y)", 1, 12, 1],
+  for (const [id, key, label, low, max, fine] of [
+    ["boxSize", "width", "Width (X)", 0.5, 12, 0.5],
+    ["boxSize", "depth", "Depth (Y)", 0.5, 12, 0.5],
     ["boxThickness", "wall", "Wall", 0.8, 3, 0.1],
     ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
     ["boxCompartments", "columns", "Columns (X)", 1, 12, 1],
     ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
+    ["boxSlots", "slots", "Compartments", 2, 12, 1],
+    ["boxSlots", "angle", "Angle (°)", 15, 75, 5],
   ]) {
     const div = document.createElement("div");
-    div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" min="${min}" max="${max}" step="${step}"><button aria-label="Increase ${label}">+</button></div>`;
+    div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" max="${max}"><button aria-label="Increase ${label}">+</button></div>`;
     document.getElementById(id).append(div);
     const input = div.querySelector("input");
+    // Sizes count whole cells until the box uses half cells.
+    const whole = () => id === "boxSize" && !box.halfCells;
+    const step = () => (whole() ? 1 : fine);
+    const min = () => (whole() ? 1 : low);
     const sync = (editing = false) => {
+      input.min = min();
+      input.step = step();
       if (!editing) input.value = box[key];
-      input.previousElementSibling.disabled = box[key] <= min;
+      input.previousElementSibling.disabled = box[key] <= min();
       input.nextElementSibling.disabled = box[key] >= max;
     };
     controls.push(sync);
     function change(n) {
-      const value = Math.round(T.MathUtils.clamp(n, min, max) / step) * step;
+      const value =
+        Math.round(T.MathUtils.clamp(n, min(), max) / step()) * step();
       const before = box[key];
       box[key] = +value.toFixed(1);
       sync();
       if (box[key] !== before) update();
     }
-    input.previousElementSibling.onclick = () => change(box[key] - step);
-    input.nextElementSibling.onclick = () => change(box[key] + step);
+    input.previousElementSibling.onclick = () => change(box[key] - step());
+    input.nextElementSibling.onclick = () => change(box[key] + step());
     input.oninput = () => {
       if (input.value && input.validity.valid) {
         box[key] = input.valueAsNumber;
@@ -160,6 +169,14 @@ export function boxInputs(box, update, units) {
     sync();
   }
   const $ = (id) => document.getElementById(id);
+  $("halfCells").onchange = () => {
+    box.halfCells = $("halfCells").checked;
+    if (!box.halfCells)
+      for (const key of ["width", "depth"]) box[key] = Math.ceil(box[key]);
+    controls.forEach((sync) => sync());
+    $("halfNote").hidden = !box.halfCells;
+    update();
+  };
   const unit = $("heightUnit");
   const syncHeight = heightInputs(box, update, units, {
     height: $("box-height"),
@@ -182,6 +199,30 @@ export function boxInputs(box, update, units) {
     update();
     $("box-height").focus();
   };
+  function syncDividers() {
+    $("boxCompartments").hidden = box.diagonal;
+    $("diagonalOptions").hidden = !box.diagonal;
+    for (const button of $("dividerStyle").children)
+      button.setAttribute(
+        "aria-pressed",
+        (button.dataset.style === "diagonal") === box.diagonal,
+      );
+    for (const button of $("dividerLean").children)
+      button.setAttribute("aria-pressed", button.dataset.lean === box.lean);
+  }
+  controls.push(syncDividers);
+  for (const button of $("dividerStyle").children)
+    button.onclick = () => {
+      box.diagonal = button.dataset.style === "diagonal";
+      syncDividers();
+      update();
+    };
+  for (const button of $("dividerLean").children)
+    button.onclick = () => {
+      box.lean = button.dataset.lean;
+      syncDividers();
+      update();
+    };
   $("scoop").onchange = () => {
     box.scoop = $("scoop").checked;
     update();
@@ -260,6 +301,8 @@ export function boxInputs(box, update, units) {
   function reset(savedUnit = "U") {
     controls.forEach((sync) => sync());
     unit.value = savedUnit;
+    $("halfCells").checked = box.halfCells;
+    $("halfNote").hidden = !box.halfCells;
     $("bandEnabled").checked = !!box.bandMM;
     $("bandHeight").value = box.bandMM || 3;
     $("stackable").checked = box.stackable;

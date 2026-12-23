@@ -2,7 +2,7 @@ import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
 import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
-import { range } from "./plan.js";
+import { slotWidth, range } from "./plan.js";
 import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
 const wasm = await init();
@@ -217,10 +217,9 @@ function shelfLabel(text, picture, w) {
 }
 
 // Dividers and scooped fronts, added inside the walls of an open box.
-function compartments(
-  { w, h, height, stack, wall, floor, label, mode, columns, rows, scoop },
-  outer,
-) {
+function compartments(spec, outer) {
+  const { w, h, height, stack, wall, floor, label, mode } = spec;
+  const { columns, rows, diagonal, scoop } = spec;
   const bottom = 4.75 + floor,
     base = 4.75 + floor / 2;
   // Stay below a label shelf, so dividers never cross its text, and below the
@@ -240,6 +239,37 @@ function compartments(
       slab(wall / 2, (j + 1) * (deep + wall), w - wall, wall),
     ),
   ];
+  if (diagonal) {
+    const { slots, lean } = diagonal;
+    const step = slotWidth({ w, h, wall, ...diagonal }) + wall,
+      length = w + h;
+    const turn = lean === "right" ? diagonal.angle : -diagonal.angle;
+    // End halfway into the walls, including the rounded corners.
+    const inside = extrude(
+      section([
+        ring(w - wall, h - wall, 3.75 - wall / 2, 0, w / 2, h / 2).map(
+          ([x, y]) => [x, y],
+        ),
+      ]),
+      height,
+    );
+    const slabs = range(slots - 1).map((i) =>
+      move(
+        keep(
+          move(
+            keep(M.cube([length, wall, top - base])),
+            -length / 2,
+            (i + 1 - slots / 2) * step - wall / 2,
+            base,
+          ).rotate([0, 0, turn]),
+        ),
+        w / 2,
+        h / 2,
+        0,
+      ),
+    );
+    added.push(keep(union(slabs).intersect(inside)));
+  }
   if (scoop)
     for (const j of range(rows)) {
       const start = j * (deep + wall);
@@ -275,7 +305,9 @@ function compartments(
 function box(spec, solid = false, colored = false) {
   const { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets } =
     spec;
-  const { pitch = standard } = spec;
+  // Half-size feet fit anywhere in a socket that starts or ends at their edge.
+  const { pitch = standard, foot: step = 1 } = spec;
+  const across = pitch * step;
   const top = height + (stack ? 3.8 : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
@@ -299,7 +331,10 @@ function box(spec, solid = false, colored = false) {
     ? subtract(outer, [loft(profile.map((p) => level(...p)))])
     : outer;
   let insert;
-  if (!solid && (spec.columns > 1 || spec.rows > 1 || spec.scoop))
+  if (
+    !solid &&
+    (spec.columns > 1 || spec.rows > 1 || spec.diagonal || spec.scoop)
+  )
     shell = union([shell, ...compartments(spec, outer)]);
   if (label != null) {
     const raised = mode === "raised",
@@ -336,22 +371,38 @@ function box(spec, solid = false, colored = false) {
   }
   let foot = loft(
     [
-      [pitch - 6.4, 0.8, 0],
-      [pitch - 4.8, 1.6, 0.8],
-      [pitch - 4.8, 1.6, 2.6],
-      [pitch - 0.5, 3.75, 4.75],
+      [across - 6.4, 0.8, 0],
+      [across - 4.8, 1.6, 0.8],
+      [across - 4.8, 1.6, 2.6],
+      [across - 0.5, 3.75, 4.75],
     ].map(([s, r, z]) => ring(s, s, r, z)),
   );
-  if (magnets)
-    foot = subtract(foot, [magnetHoles(magnets, -1, magnets.depth, pitch)]);
-  const body = union([
-    shell,
-    ...range(nx).flatMap((i) =>
-      range(ny).map((j) =>
-        move(foot, pitch * (i + 0.5) - 0.25, pitch * (j + 0.5) - 0.25, 0),
-      ),
+  const holes = magnets && magnetHoles(magnets, -1, magnets.depth, pitch);
+  if (holes && step === 1) foot = subtract(foot, [holes]);
+  let feet = range(nx / step).flatMap((i) =>
+    range(ny / step).map((j) =>
+      move(foot, across * (i + 0.5) - 0.25, across * (j + 0.5) - 0.25, 0),
     ),
-  ]);
+  );
+  // Half-size feet hold one magnet each. The holes repeat by whole cells from
+  // the back left corner, so they face the plate's when that corner is on a line.
+  if (holes && step < 1)
+    feet = [
+      subtract(
+        union(feet),
+        range(Math.ceil(nx)).flatMap((i) =>
+          range(Math.ceil(ny)).map((j) =>
+            move(
+              holes,
+              pitch * (i + 0.5) - 0.25,
+              pitch * (ny - j - 0.5) - 0.25,
+              0,
+            ),
+          ),
+        ),
+      ),
+    ];
+  const body = union([shell, ...feet]);
   if (!insert) return [body];
   const [text, rest] = body.split(insert).map(keep);
   return [rest, text];
@@ -504,10 +555,7 @@ const testGap = 4,
   testEdge = 2,
   testText = 4;
 const block = (w, h, z) =>
-  extrude(
-    section([ring(w, h, 2, 0, w / 2, h / 2).map(([x, y]) => [x, y])]),
-    z,
-  );
+  extrude(section([ring(w, h, 2, 0, w / 2, h / 2).map(([x, y]) => [x, y])]), z);
 const engraved = (text, x, y, z) =>
   move(extrude(lettering(text, { size: testText }), 1), x, y, z - 0.6);
 // Holes open upward like a baseplate's in the back row, and downward like a
