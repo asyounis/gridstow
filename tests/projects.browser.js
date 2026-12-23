@@ -361,6 +361,23 @@ try {
     await click("#deleteCut");
     await page.waitForSelector("#next:enabled");
   }
+  // A hole grid is one object with its own shape, count and wall.
+  await click("#cutObjects [data-hole-grid]");
+  await page.fill("#cutWidth", "7");
+  await page.fill("#hole-columns", "6");
+  await page.fill("#hole-rows", "2");
+  await page.selectOption("#holeShape", "hexagon");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll('#layout g[data-index="2"] polygon').length ===
+      13,
+  );
+  await page.waitForSelector("#next:enabled");
+  assert(await page.isHidden("#finger"));
+  assert.equal(await page.inputValue("#cutWidth"), "7");
+  assert.equal((await pockets()).length, 3);
+  await click("#deleteCut");
+  await page.waitForSelector("#next:enabled");
   // An STL part is turned onto a clicked face, then keeps its contour on reload.
   const stl = (name, buffer) =>
     page.setInputFiles("#stlFile", { name, mimeType: "model/stl", buffer });

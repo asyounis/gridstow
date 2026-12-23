@@ -71,6 +71,13 @@ try {
 
   // Exact positions for cutouts and labels.
   await press("#cardCutout");
+  // The picture guide opens on Next and hands the focus back.
+  await press("#openGuide");
+  await focused("#guideNext");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('#guideCount:text("Step 2 of")');
+  await page.keyboard.press("Escape");
+  await focused("#openGuide");
   await press('#emptyCut [data-shape="rectangle"]');
   await focused("#cutWidth");
   await page.waitForSelector("#next:enabled");
