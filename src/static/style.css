@@ -1853,6 +1853,12 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #printList button { min-width:0; padding:8px 0; text-align:left; overflow-wrap:anywhere; }
 #printList button:hover { color:var(--red); background:none; }
 #printList b { font-family:var(--mono); font-weight:500; }
+#printList small { margin-left:auto; white-space:nowrap; }
+#layoutFilament { display:flex; justify-content:space-between; gap:10px; margin-top:8px; padding-top:12px; border-top:1px solid var(--line); }
+#layoutFilament b { font-family:var(--mono); font-weight:500; }
+#layoutFilamentNote { margin-top:8px; font-size:12px; }
+#filament { margin:8px 0 0; }
+footer :is(#filament, #filamentNote)[hidden] { display:none; }
 #arrangeSelected { display:block; right:22px; top:22px; max-width:310px; padding:12px 14px; }
 #arrangeSelected h2 { margin:0 0 3px; color:var(--ink); overflow-wrap:anywhere; }
 #arrange #arrangeSelected .bar { margin-top:9px; }
