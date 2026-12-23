@@ -6,6 +6,7 @@ import {
 import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
+import { rename, finishRename } from "./rename.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -58,40 +59,6 @@ function action(label, fn) {
 }
 function parse(data) {
   return readCollection(data, colors);
-}
-// Swap a name for a text field. Enter or leaving the field saves the new name,
-// Escape or an empty name keeps the old one.
-let finishRename;
-function rename(target, label, name, commit) {
-  finishRename?.();
-  const input = element("input", "", "nameInput");
-  input.value = name;
-  input.maxLength = 80;
-  input.setAttribute("aria-label", label);
-  const opener = document.activeElement;
-  finishRename = (keep = true) => {
-    finishRename = null;
-    const value = input.value.trim();
-    target.hidden = false;
-    input.remove();
-    if (keep && value && value !== name) commit(value);
-  };
-  input.onblur = () => finishRename?.();
-  input.onkeydown = (e) => {
-    if (e.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
-    e.preventDefault();
-    finishRename(e.key === "Enter");
-    opener.focus();
-  };
-  // Match the name's height so the page doesn't shift under the pointer.
-  if (target.localName === "button")
-    input.style.height = target.offsetHeight + "px";
-  if (target.id === "projectTitle")
-    input.style.width = target.offsetWidth + "px";
-  target.hidden = true;
-  (target.closest(".partButton") ?? target).after(input);
-  input.focus();
-  input.select();
 }
 function backup(project) {
   const a = document.createElement("a");
@@ -395,7 +362,7 @@ export function projects(snapshot, restore) {
       });
   }
   function select(index, newType) {
-    finishRename?.();
+    finishRename();
     changed();
     selected = -1;
     const parts = active.project.parts;
@@ -423,7 +390,7 @@ export function projects(snapshot, restore) {
     saved();
   }
   async function leave() {
-    finishRename?.();
+    finishRename();
     changed();
     if (!(await flush())) {
       history.pushState({ project: active.id, drive: !!active.link }, "");
