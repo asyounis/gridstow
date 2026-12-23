@@ -1,3 +1,4 @@
+// Library parts: 3D printer nozzles, hotends and tools.
 import {
   bins as openBins,
   board,

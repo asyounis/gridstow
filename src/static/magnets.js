@@ -1,3 +1,4 @@
+// The Magnets section, used by every part and by the project settings.
 import {
   limits,
   magnetHole,
@@ -17,6 +18,7 @@ const fields = [
   ["extra", "Extra depth (mm)"],
 ];
 
+// What the holes will look like, in a sentence.
 export function magnetNote(magnets, style) {
   const { diameter, depth } = magnetHole(magnets);
   const holes = `Holes are ${diameter} mm wide and ${depth} mm deep, four per cell. `;

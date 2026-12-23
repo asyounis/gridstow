@@ -1,3 +1,4 @@
+// Library parts: baseplates that fill the drawers of popular furniture.
 import { pla } from "../colors.js";
 import { cellsIn, fitPlate, standard } from "../engine/grid.js";
 

@@ -1,3 +1,6 @@
+// Projects: the list on the start page, the sidebar of the open project, and
+// saving. Local projects live in the browser's database, and others in Google
+// Drive. Both hold the format of projectFormat.js.
 import { element, plural } from "./elements.js";
 import {
   watchThumbnail,
@@ -41,6 +44,8 @@ import { offerShared, shareDesign } from "./shareDialog.js";
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
 const openDatabase = database("gridstow", "projects");
+// Run one operation on the project database. `expected` is the version the
+// caller last saw.
 async function storage(method, value, expected) {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -77,6 +82,7 @@ function action(label, fn) {
 function parse(data) {
   return readCollection(data, colors);
 }
+// Download a project as a file.
 function backup(project) {
   downloadBlob(
     new Blob([JSON.stringify(project)], { type: "application/json" }),

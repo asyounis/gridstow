@@ -1,3 +1,13 @@
+// The baseplate's grid and its picture on screen.
+//
+// The preview is drawn here from simple faces instead of asking the worker for
+// the real solid, so it follows every keystroke. It only has to look right:
+// seams, dovetails and the exact printed shape come from engine/solids.js. The
+// two must be changed together.
+//
+// Previews use three.js directions: x to the right, y up and z toward the
+// front, with the plate centered on zero. Zero height is the underside of the
+// sockets.
 import * as T from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -96,6 +106,8 @@ function rounded(path, radius) {
       [c, d] = path[(i + 1) % path.length];
     const before = Math.hypot(x - a, y - b),
       after = Math.hypot(c - x, d - y);
+    // u and v are the directions into and out of the corner. Turning the other
+    // way means an inner corner, which stays sharp.
     const [ux, uy] = [(x - a) / before, (y - b) / before],
       [vx, vy] = [(c - x) / after, (d - y) / after];
     if (ux * vy - uy * vx < 0) return [[x, y]];
@@ -113,6 +125,8 @@ function rounded(path, radius) {
 // the ledge with its holes, the opening of a frame and the bottom below it.
 function magnetCell(hole, floor, solid, pitch, width, depth) {
   const triangles = [];
+  // A rounded rectangle, going around its four corners. w and h are half its
+  // size.
   const ring = (w, h, r) =>
     [0, 1, 2, 3].flatMap((corner) =>
       Array.from({ length: 9 }, (_, i) => {
@@ -195,6 +209,8 @@ export function trayWalls(plate, { style, magnets, walls }) {
         ];
       }),
     );
+  // Join each outline of the wall's cross section to the next. The shades set
+  // the faces apart.
   const profile = section(walls, -plateBase(style, magnetHole(magnets)));
   const rings = profile.map(ring);
   rings.slice(1).forEach((next, k) => {
@@ -226,6 +242,8 @@ export function trayWalls(plate, { style, magnets, walls }) {
       }
   return colored(positions, shades);
 }
+// A shape from loose triangles, each corner with its own gray. The gray is
+// multiplied with the filament color.
 function colored(positions, shades) {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
@@ -300,6 +318,9 @@ export function baseplate(plate, style, magnets) {
         }
         return points;
       }
+      // From the rim down into the socket, as [inset, height, corner radius].
+      // These are the socket sizes of solids.js, measured from the edge of the
+      // cell.
       const outer = ring(0, rim),
         bottom = ring(0, floor);
       let last = outer;
@@ -334,6 +355,7 @@ export function baseplate(plate, style, magnets) {
         last = ring(pitch, floor, 0);
       }
       band(bottom, 0.7);
+      // The outside of the plate. Edges between two cells need no face.
       bottom.forEach((p, i) => {
         const j = (i + 1) % bottom.length,
           q = bottom[j];

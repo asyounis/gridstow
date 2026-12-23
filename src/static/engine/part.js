@@ -1,3 +1,4 @@
+// Turns an imported STL model into the outline and contour of a pocket.
 import { sampleRelief } from "./relief.js";
 import { silhouette } from "./solids.js";
 
@@ -25,10 +26,12 @@ export function tracePart({ positions, matrix: m }) {
     throw Error("This part is over 500 mm. Check the file units.");
   if (Math.min(size[0], size[1]) < 0.5 || size[2] < 0.01)
     throw Error("This part is too small or flat. Check the file units.");
+  // Center the part and put its lowest point at zero.
   const shift = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]];
   for (let i = 0; i < p.length; i++) p[i] -= shift[i % 3];
   return {
     size,
+    // Outlines are y-down, like the drawing on screen.
     points: silhouette(p).map(([x, y]) => [x, -y]),
     relief: sampleRelief(p, size),
   };

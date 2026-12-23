@@ -1,3 +1,4 @@
+// Library parts: boards, cables, components and soldering.
 import { bins, frontCutout, scooped, small } from "./holders.js";
 
 const cables = [

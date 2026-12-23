@@ -1,3 +1,4 @@
+// Library parts: trays and holders for SD and microSD cards.
 import { board, grid } from "./holders.js";
 
 // Wikipedia, "Comparison of memory cards": SD 24 × 32 × 2.1 mm,

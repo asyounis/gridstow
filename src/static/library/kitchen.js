@@ -1,3 +1,4 @@
+// Library parts: cutlery, utensils, coffee, spices and clips.
 import { bins, box, frontCutout, grid, scooped, small } from "./holders.js";
 
 const long = { units: 6, heights: [4, 6], ...frontCutout };

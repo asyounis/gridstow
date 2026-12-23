@@ -1,3 +1,4 @@
+// The kinds of lids, and the numbers that box, lid and preview share.
 import { num } from "./plan.js";
 
 // Millimeters. The gap is the play between the lid and the box on each side.

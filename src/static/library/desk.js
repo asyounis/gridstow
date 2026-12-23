@@ -1,3 +1,4 @@
+// Library parts: pens, markers, notes and office supplies.
 import { bins, frontCutout, grid, scooped, small } from "./holders.js";
 
 // Pilot G2: 11 mm, unsharpen.com/pen/pilot-g2-gel. Sharpie Fine Point: 13.1 mm,

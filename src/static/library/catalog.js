@@ -1,3 +1,6 @@
+// The list of ready-made parts, with their categories, search and filters. The
+// parts themselves are in the other files of this folder, one per kind of
+// thing.
 import { standard } from "../engine/grid.js";
 import batteries from "./batteries.js";
 import bits from "./bits.js";

@@ -11,6 +11,7 @@ const area = ({ width, depth }) => width * depth;
 const tall = (spec) => spec.height + (spec.lip ? lipHeight : 0);
 const carries = (spec) => spec.lip && !spec.raised;
 
+// Compare two scores by their first number that differs. Higher wins.
 function better(a, b) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return false;
@@ -49,6 +50,8 @@ function board({ width, depth }) {
     },
   };
 }
+// The largest empty rectangle in cells. Leftover space is more useful in one
+// piece. `depths` counts the free cells in a row upward from here.
 function largestGap(rows, width) {
   const depths = Array(width).fill(0);
   let most = 0;
@@ -122,6 +125,8 @@ function pack(shapes, grid, socket) {
   function offer(spots) {
     const { rows, toggle } = board(grid);
     for (const { x, y, w, d } of spots) toggle(x, y, w, d);
+    // In order of importance: cells covered, parts placed, no loose sides,
+    // parts facing the way they were designed, and the space left in one piece.
     const next = [
       covered(spots),
       spots.length,
@@ -139,6 +144,8 @@ function pack(shapes, grid, socket) {
     (s) => s.d,
     (s) => s.w,
   ];
+  // Which free spot to take: from the back, the shortest reach to the front,
+  // from the left, or the shortest reach to the right.
   const rules = [
     ({ x, y }) => [y, x],
     ({ x, y, d }) => [y + d, x],
@@ -381,6 +388,8 @@ export function autofill(
     const bases = copies.filter((part) => carries(specs.get(part)));
     const bearing = (a, b) =>
       carries(specs.get(b)) - carries(specs.get(a)) || big(a, b);
+    // Stacking on the fullest plate isn't always best, so also start from only
+    // the parts that can carry others, and from an empty plate.
     const starts = [items, flat(bases, specs, grid), []];
     // Fewer stacks leave room on the plate for parts that can't go on top.
     // Take turns between the parts, so every size gets a stack of its own.

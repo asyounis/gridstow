@@ -1,3 +1,5 @@
+// The Fit test window, which makes a small print for trying magnet holes,
+// pockets and labels.
 import { job } from "./api.js";
 import { pla } from "./colors.js";
 import { pictures } from "./engine/labelPictures.js";
@@ -14,6 +16,7 @@ let ready = false,
   timer,
   choices;
 
+// The choices in the form, as a job for the worker.
 function read() {
   return fitTestRequest({
     pitch: current.pitch,
@@ -31,6 +34,7 @@ function status(text, error = false) {
   $("fitTestStatus").textContent = text;
   $("fitTestStatus").classList.toggle("error", error);
 }
+// Check the form and draw a new picture once typing pauses.
 function refresh() {
   const token = ++revision;
   clearTimeout(timer);

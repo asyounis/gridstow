@@ -1,3 +1,5 @@
+// Checks the choices of the fit test, a small print for finding the right
+// clearances, and works out its sizes.
 import { hole } from "../shapes.js";
 import { pictures } from "./labelPictures.js";
 import { measures, widest } from "./magnets.js";

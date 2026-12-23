@@ -23,6 +23,7 @@ const grip = {
   corner: 13,
   soften: 1,
 };
+// How far the handle spreads where it meets the wall, for strength.
 const flare = 6;
 export const handleRise = grip.opening + grip.bar;
 
@@ -105,6 +106,7 @@ export function trayHandles(walls, w, h) {
     end = half + post,
     pad = deep - thickness;
   // Right half of each outline from the bottom up. `c` pulls the edges back.
+  // From the wall straight up, then in at 45° to the top of the grip.
   const outer = (c) => [
     [end - c, top],
     [end - c, top + opening],

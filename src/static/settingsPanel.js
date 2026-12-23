@@ -1,3 +1,4 @@
+// The project settings in the sidebar: shared magnets, height and grid size.
 import { magnetInputs } from "./magnets.js";
 import { defaultBox } from "./defaults.js";
 import { largest, smallest, standard } from "./engine/grid.js";

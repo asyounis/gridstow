@@ -56,6 +56,8 @@ function lipGap(p, side, x, y) {
   const own = clockwise[(clockwise.indexOf(side) - p.item.turn + 4) % 4];
   return p.spec.gaps?.[own]?.find(([a, b]) => along > a && along < b);
 }
+// What the rules need to know about a part, as a spec: size in cells, height in
+// millimeters, whether it has a lip, and which kind of feet it stands on.
 export function boxSpec(box) {
   const { width, depth, bodyMM, stackable, halfCells, magnets } = box;
   const lid = lidOf(box);
@@ -113,6 +115,8 @@ export function footprint({ turn }, { width, depth }) {
 export const half = 0.5;
 // Sockets have walls along the grid lines, and at the end of a half cell.
 const isWall = (n, end) => Number.isInteger(n) || n === end;
+// Every half-cell square a part covers. Half a cell is the smallest step, so
+// these are the units for finding what lies underneath.
 export function* quarters({ x, y, w, d }) {
   for (let j = y; j < y + d; j += half)
     for (let i = x; i < x + w; i += half) yield [i, j];
@@ -152,6 +156,10 @@ function balanced({ x, y, w, d }, points) {
   );
 }
 
+// Set one item down on what is already there. `surface` maps each half-cell
+// square to the topmost part on it. Returns the item with its height, its
+// layer, what it stands on, which of its sides are held in place, and an error
+// if it can't stand there.
 export function land(item, specs, grid, surface) {
   const spec = specs.get(item.part);
   const [w, d] = footprint(item, spec);
@@ -228,6 +236,7 @@ export function land(item, specs, grid, surface) {
   p.error = problem();
   return p;
 
+  // The first reason why the item can't stand here, as a sentence for the user.
   function problem() {
     const name = quote(spec.name);
     const advice = spec.hollow ? " Turn on Half-cell sizes for it." : "";
@@ -333,6 +342,7 @@ function lock(placed) {
     p.slides = Object.keys(directions).filter((name) => !p.held.has(name));
 }
 
+// Land all items from the bottom up.
 export function stack(items, specs, grid) {
   const surface = new Map();
   const placed = items.map((item) => {

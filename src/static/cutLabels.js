@@ -1,3 +1,5 @@
+// The text labels of a cutout tray: the panel section and dragging them on the
+// board. cutout.js passes in what the two share.
 import { pitchOf } from "./engine/plan.js";
 
 const $ = (id) => document.getElementById(id);
@@ -171,6 +173,8 @@ export function labelEditor({
     if (selected)
       $("turnHandle")?.setAttribute("transform", `rotate(${angle})`);
   }
+  // Start dragging a label or its corner. Returns a function that gives the new
+  // position or size for each move, or null if no label was hit.
   function start(e, point) {
     const g = e.target.closest("[data-label]");
     if (!g) return null;

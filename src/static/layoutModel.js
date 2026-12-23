@@ -17,6 +17,8 @@ export const partGeometry = ({ type, design }, channel) =>
   cutGeometry(design, channel);
 
 const cutSpecs = new WeakMap();
+// The size of a part for the placement rules. A cutout's size needs the worker,
+// so keep it until the part changes.
 export async function measure(part, channel) {
   const { type, design } = part;
   if (type === "Box") return boxSpec(design);

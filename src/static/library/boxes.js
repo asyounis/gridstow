@@ -1,3 +1,4 @@
+// Library parts: plain and divided boxes, boxes with lids, and risers.
 import { box, riser } from "./holders.js";
 
 const range = [1, 2, 3, 4, 5, 6];

@@ -1,3 +1,7 @@
+// Starts the app and ties it together: the 3D view, the baseplate panel, and
+// switching between the editors. The other editors have files of their own
+// (box.js, riser.js and cutout.js), and projects.js looks after the parts and
+// saving them.
 import { projects } from "./projects.js";
 import { previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
@@ -40,6 +44,7 @@ import {
 } from "./engine/grid.js";
 
 const $ = (id) => document.getElementById(id);
+// The icons, each as one line drawing on a 24 × 24 grid.
 const paths = {
   pencil: "M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1",
@@ -103,6 +108,7 @@ const units = {
   in: { scale: 25.4, step: 0.125, digits: 5 },
   ft: { scale: 304.8, step: 0.01, digits: 6 },
 };
+// The state of the open baseplate.
 let custom = false,
   halfCells = false,
   alignX = 1,
@@ -114,6 +120,7 @@ let custom = false,
   ownMagnets = false,
   topView = false,
   bottomView = false;
+// What Print setup shows instead of the part itself, if it is open.
 let printView = null;
 let isBox = false,
   isRiser = false,
@@ -124,6 +131,8 @@ const riser = { ...defaultRiser };
 const partHeight = () =>
   isBox ? overall(box) : isRiser ? lifted(riser) : modelHeight;
 const editor = document.querySelector("main");
+// Counts shapes asked for. A shape that arrives after a newer request is
+// dropped.
 let generation = 0,
   pending;
 
@@ -133,6 +142,7 @@ function outline() {
   const [widthMM, depthMM] = outerSize(plate.widthMM, plate.depthMM, walls);
   return { widthMM, depthMM };
 }
+// Units apply only to baseplates sized by dimensions.
 function unit() {
   if (printView || isBox || isRiser || isCut) return "mm";
   return custom ? $("unit").value : "mm";
@@ -151,6 +161,7 @@ function select(id, index) {
     b.setAttribute("aria-pressed", i === index),
   );
 }
+// Describe the picture for screen readers.
 function describe() {
   const { widthMM, depthMM } = printView || outline();
   const text = previewText({
@@ -172,6 +183,7 @@ function describe() {
   if (canvas.getAttribute("aria-label") !== text)
     canvas.setAttribute("aria-label", text);
 }
+// Draw the 3D view, then the size lines on top of it.
 function render() {
   if (editor.hidden) return;
   renderer.render(scene, camera);
@@ -183,6 +195,7 @@ function render() {
     const p = new T.Vector3(x, 0, z).project(camera);
     return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2];
   }
+  // A size line between two points on screen, with its label upright.
   function measure(a, b, value) {
     // Reverse the projected winding below the plate to keep labels outside.
     if (controls.getPolarAngle() > Math.PI / 2) [a, b] = [b, a];
@@ -212,6 +225,7 @@ function render() {
     project(x, -z),
     project(-x, -z),
   ];
+  // Measure the two sides that face the viewer.
   const front = controls.getAzimuthalAngle();
   const i = Math.cos(front) >= 0 ? 0 : 2,
     j = Math.sin(front) >= 0 ? 1 : 3;
@@ -219,6 +233,7 @@ function render() {
     measure(points[i], points[i + 1], 2 * x) +
     measure(points[j], points[(j + 1) % 4], 2 * z);
 }
+// Fit the part into the view with room for the size lines.
 function resize() {
   const w = viewer.clientWidth,
     h = viewer.clientHeight;
@@ -245,6 +260,7 @@ function resize() {
   renderer.setSize(w, h);
   render();
 }
+// Center the view. `top` picks the view from above or the angled one.
 function fit(top) {
   const direction = camera.position.clone().sub(controls.target);
   camera.zoom = 1;
@@ -345,6 +361,8 @@ function updateRiser() {
 
 const showPlateNotes = () =>
   showNotes("Baseplate", { walls, magnets, color: $("plateColor").value });
+// Redraw the baseplate and its panel. `editing` is the field being typed in,
+// which is left alone.
 function update(editing) {
   const { pitch } = project;
   plate = plateLayout({ dimensions, custom, halfCells, alignX, alignY, pitch });
@@ -573,6 +591,8 @@ $("reset").onclick = () => {
 $("reset").click();
 new ResizeObserver(resize).observe(viewer);
 
+// Print setup asks for the open part each time, because it can change in
+// between.
 setupPrint(
   scene,
   model,
@@ -592,6 +612,7 @@ setupPrint(
   },
 );
 
+// Switch to the editor for this type of part.
 function showPart(type, in3d) {
   generation++;
   clearTimeout(pending);
@@ -642,6 +663,7 @@ onBusy((message) => {
 const printerFields = [
   ...document.querySelectorAll("#printer input[id], #printer select[id]"),
 ].filter((field) => field.id !== "fitSheet");
+// The open part as it is saved in a project.
 function snapshot(name) {
   const print = Object.fromEntries(
     printerFields.map((field) => [
@@ -693,6 +715,8 @@ function restorePrint(print) {
   }
 }
 const defaultPrint = snapshot("").print;
+// Open a saved part, or a new one if it has no design yet. Without a part,
+// close the editor.
 function restore(part, in3d) {
   generation++;
   clearTimeout(pending);
@@ -740,6 +764,8 @@ function restore(part, in3d) {
 }
 library = projects(snapshot, restore);
 addTips();
+// Any use of the panels may have changed the part. projects.js compares it and
+// saves it if it did.
 for (const event of ["input", "change", "click", "focusout"])
   document.addEventListener(event, (e) => {
     if (

@@ -1,3 +1,11 @@
+// Finds the outlines of objects in a photo, with OpenCV, and decodes HEIC
+// photos.
+//
+// `capture` runs twice. Without corners it looks for the sheet of paper. With
+// the corners the user confirmed, it straightens the photo so the paper is a
+// true rectangle, traces every dark shape on it, and uses the paper's known
+// size to turn pixels into millimeters.
+
 // Release OpenCV matrices after each operation, including validation failures.
 export async function capture({ size: [w, h], pixels, corners, paper }) {
   if (
@@ -18,6 +26,9 @@ export async function capture({ size: [w, h], pixels, corners, paper }) {
   const mat = () => keep(new cv.Mat());
   const quad = (points) =>
     keep(cv.matFromArray(4, 1, cv.CV_32FC2, points.flat()));
+  // Split the image into dark and light at the level that separates them best,
+  // and list the outlines from large to small. `border` blanks the edge of the
+  // paper.
   function contours(src, k, invert, border = 0) {
     const blur = mat(),
       mask = mat();
@@ -73,6 +84,8 @@ export async function capture({ size: [w, h], pixels, corners, paper }) {
         }
         cv.approxPolyDP(hull, approx, 0.018 * cv.arcLength(hull, true), true);
         const p = points(approx);
+        // The largest shape with four corners is the paper. Start its corners
+        // at the top left.
         if (p.length === 4 && cv.contourArea(approx) > 0.08 * w * h) {
           const sums = p.map(([a, b]) => a + b),
             start = sums.indexOf(Math.min(...sums));
@@ -127,6 +140,7 @@ export async function capture({ size: [w, h], pixels, corners, paper }) {
         cv.approxPolyDP(c, approx, 0.25 * scale, true);
         const p = points(approx);
         if (p.length < 3) continue;
+        // Turn long objects upright, so their width and length can be typed in.
         const { mu20: xx, mu02: yy, mu11: xy } = cv.moments(approx);
         const angle =
           Math.hypot(xx - yy, 2 * xy) > 0.05 * (xx + yy)

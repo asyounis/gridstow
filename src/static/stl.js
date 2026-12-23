@@ -1,3 +1,6 @@
+// The window for importing an STL model as a pocket. The user turns the part
+// the way it should lie and sets how deep it sinks into the tray. The worker
+// then traces it.
 import { arrowTurn } from "./access.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -8,6 +11,7 @@ import { job } from "./api.js";
 const $ = (id) => document.getElementById(id);
 const down = new T.Vector3(0, 0, -1);
 
+// Read a file and reject anything that isn't a usable model.
 export function readStl(buffer) {
   let positions;
   try {
@@ -46,9 +50,12 @@ export const layFace = (quaternion, normal) =>
     .setFromUnitVectors(normal.clone().applyQuaternion(quaternion), down)
     .multiply(quaternion)
     .normalize();
+// Half the part's height, so it is easy to take out.
 export const defaultDepth = (height) =>
   Math.max(0.2, Math.min(160, Math.round(height * 5) / 10));
 
+// The 3D view in the window. Dragging turns the camera, the rings turn the part
+// and a click on a face lays it flat.
 function createView(changed) {
   const canvas = $("stlView");
   const renderer = new T.WebGLRenderer({
@@ -225,6 +232,8 @@ export function stlImporter(done, fail) {
     depth = $("stlDepth"),
     units = $("stlUnits");
   let view, part, frame, size, target;
+  // Recalculate the size and the level of the tray's surface after a turn or a
+  // new depth.
   function update() {
     if (!part) return;
     const { pivot, setTray } = view;

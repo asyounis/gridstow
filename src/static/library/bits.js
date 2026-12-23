@@ -1,3 +1,4 @@
+// Library parts: holders for screwdriver bits, drill bits and sockets.
 import { bins, board, grid, inches, sloped } from "./holders.js";
 
 // Hex bits: ISO 1173 1/4" drive is 6.35 mm across flats. The 4 mm drive is

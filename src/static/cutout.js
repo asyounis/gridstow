@@ -1,3 +1,19 @@
+// The cutout editor: a tray with pockets for real objects. This file has the
+// photo import, the 2D board where objects are dragged and turned, and the
+// panel beside it.
+//
+// The worker lays out the tray after every change (engine/layout.js) and sends
+// back where each object goes. The board shows that answer. Three things keep
+// fast editing and slow answers apart:
+//
+// `revision` counts changes. An answer to an older one is dropped.
+//
+// `pending` is an arrangement that was asked for and not applied yet. If
+// another change overtakes the answer, the next request asks for it again.
+//
+// `fresh` is a shape that was just added and is still being sized. Until
+// something else is done, it looks for a new free place every time its size
+// changes.
 import { lipHeight } from "./engine/grid.js";
 import { arrowMove, clampPoint, cornerText, layoutText } from "./access.js";
 import { job } from "./api.js";
@@ -21,6 +37,7 @@ import { hasLength, hole, resize, shapes, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
 
+// The tray as a 3D shape, centered for previews.
 export async function cutGeometry(cutout, channel = "cutout") {
   const result = await job(
     "plan",
@@ -43,12 +60,14 @@ export async function cutGeometry(cutout, channel = "cutout") {
     h / 2,
   );
 }
+// Where the pointer is, in the millimeters of a drawing.
 function local(svg, e) {
   return new DOMPoint(e.clientX, e.clientY).matrixTransform(
     svg.getScreenCTM().inverse(),
   );
 }
 
+// Open a photo and shrink it to at most 3200 pixels per side.
 async function photoCanvas(source) {
   // Some pickers transcode a HEIC to JPEG but preserve its name. Others
   // supply the original HEIF bytes with an empty or misleading MIME type.
@@ -89,6 +108,8 @@ async function photoCanvas(source) {
   }
 }
 
+// The window for tracing a photo. The user marks the corners of the paper,
+// whose known size gives the scale.
 function photos(add) {
   const dialog = $("calibrate"),
     svg = $("calImage"),
@@ -176,6 +197,8 @@ function photos(add) {
       const ctx = canvas.getContext("2d");
       const rgba = ctx.getImageData(0, 0, w, h).data,
         gray = new Uint8Array(w * h);
+      // Tracing needs only brightness. Green counts double, as it does to the
+      // eye.
       for (let i = 0; i < gray.length; i++)
         gray[i] = (rgba[4 * i] + 2 * rgba[4 * i + 1] + rgba[4 * i + 2]) / 4;
       photo = { size: [w, h], pixels: gray };
@@ -219,6 +242,8 @@ function photos(add) {
   };
 }
 
+// Set up the editor. `change` is called with the finished layout, or with null
+// while there is none.
 export function cutEditor(units, change) {
   let config = defaultCutout(),
     selected = 0,
@@ -271,12 +296,14 @@ export function cutEditor(units, change) {
   };
   const fields = [];
   let editTimer;
+  // A change that is still being typed. Wait for a pause before laying it out.
   function edit() {
     ++revision;
     change(null);
     clearTimeout(editTimer);
     editTimer = setTimeout(() => refresh(), 180);
   }
+  // A number field that updates the tray while typing.
   function liveNumber(input, read, write) {
     const sync = () => {
       const value = read();
@@ -300,6 +327,8 @@ export function cutEditor(units, change) {
       if (e.key === "Enter") input.blur();
     };
   }
+  // Add a labeled number field for one value of the selected object, or of the
+  // whole tray with `global`.
   function field(group, key, label, min, max, global = false) {
     const wrapper = document.createElement("label");
     wrapper.textContent = label;
@@ -366,6 +395,7 @@ export function cutEditor(units, change) {
     );
     return input;
   });
+  // Find a new place for the shape that is being sized.
   function refit() {
     if (current() !== fresh?.item) return;
     config.frame = fresh.frame;
@@ -516,6 +546,7 @@ export function cutEditor(units, change) {
       config.bandMM = value;
     },
   );
+  // Bring the panel in line with the design.
   function controls() {
     const item = current();
     labels.sync();
@@ -581,6 +612,7 @@ export function cutEditor(units, change) {
     syncHeight(document.activeElement === $("cutHeightValue"));
     fields.forEach((sync) => sync());
   }
+  // Show the board, the 3D preview or the empty state.
   function view() {
     const show = active && !$("design").hidden;
     $("cutBoard").hidden = !show || preview;
@@ -595,10 +627,12 @@ export function cutEditor(units, change) {
     preview = !preview;
     view();
   };
+  // Hold the tray at its current size, so moving an object doesn't resize it.
   function keepFrame() {
     if (!layout || layout.cols > 12 || layout.rows > 12) return;
     config.frame = { cols: layout.cols, rows: layout.rows };
   }
+  // The user placed something by hand, so stop arranging automatically.
   function pinLayout() {
     if (!layout) return;
     pending = false;
@@ -674,6 +708,7 @@ export function cutEditor(units, change) {
     );
     return `<polygon points="${centers.join(" ")}" fill="transparent" stroke="transparent" stroke-width="4"/>`;
   }
+  // Draw the tray and its pockets. Conflicts are red.
   function draw() {
     if (!layout) return;
     const { widthMM: w, depthMM: h, paths, bad, radius } = layout;
@@ -695,6 +730,8 @@ export function cutEditor(units, change) {
     drawRing();
     labels.draw();
   }
+  // Lay out the tray again. `pack` is true to arrange everything, or { keep }
+  // to place only the items after the first `keep`.
   async function refresh(pack = false) {
     clearTimeout(editTimer);
     editTimer = null;
@@ -820,6 +857,8 @@ export function cutEditor(units, change) {
   };
   const bearing = (point, origin) =>
     (Math.atan2(point.y - origin.y, point.x - origin.x) * 180) / Math.PI;
+  // The angle for a dragged handle. It snaps to every 45° unless Alt or Option
+  // is held.
   function dragAngle(point, free) {
     const delta = bearing(point, drag) - bearing(drag.start, drag);
     const raw = drag.angle + delta;
@@ -835,6 +874,7 @@ export function cutEditor(units, change) {
       `translate(${x} ${y}) scale(${1 / board.getScreenCTM().a})`,
     );
   }
+  // A drag starts on a label, on the turning handle or on an object.
   board.onpointerdown = (e) => {
     if (drag || e.button !== 0 || !layout) return;
     const moveLabel = labels.start(e, local(board, e));
@@ -981,6 +1021,7 @@ export function cutEditor(units, change) {
   );
   $("reorientCut").onclick = () =>
     importer.edit(sources.get(current()), current());
+  // Add a drawn shape or a grid of holes.
   function addShape(shape, grid) {
     if (config.items.length >= 64) {
       $("cutError").textContent = "Use up to 64 objects.";

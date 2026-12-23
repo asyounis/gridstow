@@ -1,3 +1,5 @@
+// The queue of jobs for the geometry worker.
+
 // One job at a time bounds WASM memory and prevents simultaneous photo decodes.
 let worker,
   active,
@@ -20,6 +22,7 @@ export function onBusy(callback) {
   notify = callback;
 }
 
+// Answer the running job and start the next one.
 function complete({ value, error }) {
   clearTimeout(deadline);
   clearTimeout(indicator);
@@ -29,6 +32,7 @@ function complete({ value, error }) {
   active = null;
   start();
 }
+// Stop the worker by force. The next job starts a new one.
 function reset(message) {
   worker?.terminate();
   worker = null;
@@ -79,6 +83,8 @@ function start() {
     reset(error.message);
   }
 }
+// Run a job in the worker. A newer job on the same `channel` replaces one that
+// is still waiting, so quick edits don't pile up.
 export function job(op, data, channel) {
   return new Promise((resolve, reject) => {
     if (channel) {

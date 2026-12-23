@@ -1,9 +1,11 @@
+// Settings shared by every part of a project: magnets, height and grid size.
+// Parts store the values they end up with, plus whether each value is their own
+// or follows the project.
 import { cellsIn, fitPlate, lipHeight, standard } from "./engine/grid.js";
 import { lowest, pitchOf } from "./engine/plan.js";
 import { tiltPlan } from "./engine/tilt.js";
 
-// Settings shared by every part of a project. Parts store the values they end
-// up with, plus whether each value is their own or follows the project.
+// The tallest part, without its stacking lip.
 export const tallest = 168;
 
 // Null means no magnets, and that every part picks its own height.

@@ -1,3 +1,7 @@
+// Reads and writes projects in the user's Google Drive, in a folder named
+// Gridstow. The app asks only for access to files it made itself, and the
+// access token stays in memory, so closing the page signs out.
+
 // Load Google Identity Services only on an explicit connection request.
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 export const configured = !!clientId;
@@ -66,6 +70,8 @@ export async function connect() {
 export function connected() {
   return !!folder;
 }
+// Every call to Drive goes through here, so errors get a message the user can
+// act on.
 async function request(path, options = {}, upload = false) {
   if (!token || Date.now() >= expires) {
     disconnect();
@@ -117,6 +123,8 @@ export async function driveFiles(extension = ".gridstow") {
 export function download(file) {
   return request("/" + encodeURIComponent(file.id) + "?alt=media");
 }
+// Make sure the file is still the version this page last saw, so a change from
+// another device isn't overwritten.
 async function checkVersion(link) {
   const current = (await files()).find((f) => f.id === link.id);
   if (!link.version || current?.version !== link.version)

@@ -1,3 +1,4 @@
+// The parts library window: the category tree, search, filters and part cards.
 import { watchThumbnail } from "../thumbnails.js";
 import { current } from "../projectSettings.js";
 import { partIcon } from "../partCards.js";
@@ -44,6 +45,8 @@ const toggles = {
   scoop: "Scooped front",
   cutouts: "Finger cutout",
 };
+// Build the card of one part. Its choices and picture follow what is picked on
+// it.
 function makeCard(item) {
   const li = document.createElement("li");
   const button = element("button", "add");
@@ -311,6 +314,7 @@ function renderFilters(query) {
   $("filterCount").textContent = ticked ? ticked + " on" : "";
 }
 
+// Show the parts that match the search, category and filters.
 function refresh(stay) {
   const query = $("librarySearch").value;
   const found = search(list, query, chosen);

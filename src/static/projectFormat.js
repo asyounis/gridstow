@@ -1,3 +1,10 @@
+// Reads projects and parts from storage, files and share links. All of these
+// can hold anything, so nothing is used as it comes. Every value is checked and
+// copied into a new object, and fields that aren't listed here are dropped.
+//
+// A value out of range rejects the whole file. The editors must therefore never
+// save something this file would refuse. Saved fields can't be renamed either,
+// and new ones need a default for older files.
 import { magnetHole, measures } from "./engine/magnets.js";
 import { pictures } from "./engine/labelPictures.js";
 import { largest, longest, smallest } from "./engine/grid.js";

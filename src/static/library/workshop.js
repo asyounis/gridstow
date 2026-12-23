@@ -1,3 +1,5 @@
+// Library parts: hex keys, wrenches, router bits, collets, blades and measuring
+// tools.
 import {
   bins,
   board,

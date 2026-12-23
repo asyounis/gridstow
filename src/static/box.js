@@ -1,3 +1,5 @@
+// The box editor, and the 3D shape of boxes and risers for previews. The number
+// and height fields here are shared with the riser and cutout editors.
 import { lipHeight } from "./engine/grid.js";
 import { job } from "./api.js";
 import { filamentPicker } from "./filaments.js";
@@ -65,6 +67,7 @@ export async function boxGeometry(box, channel = "box", raise = 0) {
   return centered(geo, box);
 }
 
+// Height including the lip.
 export const overall = (box) =>
   +(box.bodyMM + (box.stackable ? lipHeight : 0)).toFixed(3);
 
@@ -102,6 +105,8 @@ export function notchSize(box) {
   };
 }
 
+// The height field with its unit and lip switch. In millimeters it shows the
+// height with the lip, and in U without it, as Gridfinity counts.
 export function heightInputs(
   box,
   update,

@@ -1,3 +1,5 @@
+// Writes the files people download: STL, colored 3MF, and ZIP archives of
+// either.
 import { strToU8, zipSync } from "fflate";
 
 // Orient the entire assembly together so text and bands stay at the right Z.
@@ -15,6 +17,9 @@ function orient(parts, rotate) {
     for (let i = 0; i < v.length; i++) v[i] -= origin[i % 3];
   return oriented;
 }
+// A binary STL: an 80-byte title, the number of triangles, then 50 bytes for
+// each with its direction and three corners. Triangles without an area are left
+// out.
 function stl({ v, f }) {
   const bytes = new Uint8Array(84 + (50 * f.length) / 3);
   bytes.set(strToU8("Grid Stow (mm)"));
@@ -47,6 +52,7 @@ function stl({ v, f }) {
   view.setUint32(80, count, true);
   return bytes.subarray(0, 84 + 50 * count);
 }
+// One solid as 3MF text.
 function mesh({ v, f }) {
   const xml = ["<mesh><vertices>"];
   for (let i = 0; i < v.length; i += 3)
@@ -58,6 +64,8 @@ function mesh({ v, f }) {
     xml.push(`<triangle v1="${f[i]}" v2="${f[i + 1]}" v3="${f[i + 2]}"/>`);
   return xml.join("") + "</triangles></mesh>";
 }
+// One file for one piece. A 3MF file is a ZIP with XML inside. Each color is an
+// object of its own, and one parent object keeps them together in the slicer.
 export function serialize(input, format, rotate, kind) {
   const parts = orient(input, rotate);
   if (format === "stl") return stl(parts[0]);
@@ -97,6 +105,7 @@ export function serialize(input, format, rotate, kind) {
 export function bundle(files, fmt) {
   return zipSync(Object.fromEntries(files), { level: fmt === "stl" ? 3 : 0 });
 }
+// The pieces of one part. A single piece needs no archive.
 export function archive(files, fmt, names) {
   if (files.length === 1) return files[0];
   return zipSync(

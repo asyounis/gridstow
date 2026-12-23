@@ -1,3 +1,5 @@
+// Library parts: bins for screws, nuts, washers and inserts, with a label and
+// picture for every size.
 import { INCH, box } from "./holders.js";
 
 // Lengths are the common ones out of what is listed at:

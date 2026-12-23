@@ -1,6 +1,10 @@
+// Fits rectangles into a tray, for Auto arrange and for new objects. Both
+// functions keep a list of the free rectangles that are left. Every rectangle
+// placed splits them.
 import { standard } from "./grid.js";
 import { compare } from "./plan.js";
 
+// The box around some points, as [left, top, right, bottom].
 export function bounds(points) {
   let a = Infinity,
     b = Infinity,
@@ -50,6 +54,14 @@ function remaining(free, x, y, X, Y) {
       ),
   );
 }
+// Arrange all shapes from scratch in as few cells as possible. There is no
+// quick way to find the best answer, so try every tray width, two orders
+// (longest first and largest first), and objects as they are or straightened.
+// In each, put every object as far back, then as far left, as it goes. The
+// smallest and squarest tray wins, with the least turning.
+//
+// The free space is `gap` larger than the tray, because every object also takes
+// up a gap on its right and front.
 export function arrange(shapes, gap, edge, align, pitch = standard) {
   let best;
   for (const straighten of align ? [false, true] : [false]) {

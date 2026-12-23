@@ -47,8 +47,11 @@ const adapt = (cells, pitch) =>
 
 // A tray keeps a 2 mm floor above its 4.75 mm feet. The rest is pocket.
 const depthFor = (units) => 7 * units - 6.75;
+// Outer size of a part this many cells long. Parts are half a millimeter
+// smaller than their cells.
 const side = (cells, pitch) => pitch * cells - 0.5;
 const round = (n) => +n.toFixed(3);
+// A cutout tray, with what its library card shows.
 const tray = (cols, rows, lip, items, labels = []) => ({
   type: "Cutout",
   stackable: lip,
@@ -61,6 +64,7 @@ const tray = (cols, rows, lip, items, labels = []) => ({
   design: { ...defaultCutout(), lip, frame: { cols, rows }, items, labels },
 });
 
+// The size of an outline along one axis.
 const extent = (points, axis) => {
   const values = points.map((p) => p[axis]);
   return Math.max(...values) - Math.min(...values);

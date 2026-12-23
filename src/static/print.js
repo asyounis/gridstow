@@ -1,3 +1,6 @@
+// Print setup: the printer form, how a part splits into build plates, the
+// filament estimate and the download. Every change plans the part again in the
+// worker.
 import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { amount } from "./estimate.js";
@@ -7,6 +10,9 @@ import * as T from "three";
 const $ = (id) => document.getElementById(id);
 const presets = { X2D: 256, P1S: 256, "A1 mini": 180 };
 
+// Turn a mesh from the worker into a three.js shape. `box` is set for
+// everything but baseplates, and `holeZ` lists the heights of magnet hole
+// ceilings.
 export function geometry(encoded, box, holeZ = []) {
   const [points, indices] = encoded;
   const geo = new T.BufferGeometry();
@@ -38,6 +44,8 @@ export function geometry(encoded, box, holeZ = []) {
   return geo.rotateX(-Math.PI / 2);
 }
 
+// Save a file through a link that is clicked right away. The address must stay
+// valid until the browser has started the download.
 export function downloadBlob(blob, name) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
@@ -46,6 +54,8 @@ export function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
+// `design` returns the open part and `view` resizes the 3D view for what is
+// shown.
 export function setupPrint(scene, model, design, view) {
   const group = new T.Group();
   scene.add(group);
@@ -53,6 +63,7 @@ export function setupPrint(scene, model, design, view) {
     save = $("export"),
     form = $("printer");
   form.onsubmit = (event) => event.preventDefault();
+  // Results of an older request are dropped if the revision has moved on.
   let revision = 0,
     timer,
     result,
@@ -76,6 +87,7 @@ export function setupPrint(scene, model, design, view) {
     }
     group.clear();
   }
+  // Show all pieces with gaps between them, or one piece on its printer bed.
   function show() {
     clear();
     const { pieces, columns, rows, bed, rotated } = result;
@@ -170,6 +182,7 @@ export function setupPrint(scene, model, design, view) {
     }
   }
 
+  // Check the form, then ask for a new plan once typing pauses.
   function refresh() {
     const token = ++revision;
     clearTimeout(timer);

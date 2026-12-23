@@ -1,3 +1,4 @@
+// The Download models window, for saving several parts at once.
 import { job, cancelJob } from "./api.js";
 import { buildModels, fileName, isEmpty } from "./models.js";
 import { downloadBlob } from "./print.js";
@@ -10,6 +11,7 @@ let project,
   session = 0,
   busy = false;
 
+// Update the buttons and return the ticked parts.
 function sync() {
   const available = rows.filter(({ part }) => !isEmpty(part));
   const chosen = available.filter(({ box }) => box.checked);

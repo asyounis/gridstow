@@ -1,3 +1,11 @@
+// Checks a design and works out what to print: how a baseplate splits into
+// pieces that fit the printer, and the exact numbers for each box, riser and
+// lid. Anything that can't be printed throws an error whose text is shown to
+// the user.
+//
+// A plan lists `pieces`, each with a `spec`. The spec has everything solids.js
+// needs to build the piece, and nothing else, so equal specs can share one
+// shape.
 import { pictures } from "./labelPictures.js";
 import { largest, lipHeight, smallest, standard } from "./grid.js";
 import { cover, fitsHalf, magnetHole } from "./magnets.js";
@@ -14,6 +22,7 @@ export function num(n, min, max) {
 // Designs without a grid size use the standard one.
 export const pitchOf = ({ pitch = standard }) => num(pitch, smallest, largest);
 export const range = (n) => Array.from({ length: n }, (_, i) => i);
+// Compare lists by their first number that differs.
 export const compare = (a, b) => {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
   return 0;
@@ -53,6 +62,8 @@ function partition(count, first, last, capacity, data, limit) {
   search(count, [], 0);
   return best?.spans;
 }
+// Plan for the bed as it is and turned a quarter. The turned plan is used only
+// if it needs fewer pieces.
 function bedOptions(data, fit) {
   const bed = [num(data.bedX, 1, 2000), num(data.bedY, 1, 2000)],
     margin = num(data.margin, 0, 100);
@@ -65,6 +76,7 @@ function bedOptions(data, fit) {
   }
   return best;
 }
+// A plan with one piece, for parts that are never split.
 export function single(data, spec) {
   const { w, h } = spec;
   const result = bedOptions(data, (x, y, rotate) =>
@@ -92,6 +104,7 @@ export function single(data, spec) {
     );
   return result;
 }
+// What every baseplate piece shares.
 function common(data) {
   const style = data.style ?? (data.solid ? "solid" : "lightweight");
   if (!["solid", "lightweight", "ultralight"].includes(style))
@@ -102,6 +115,8 @@ function common(data) {
     magnets: magnetHole(data.magnets),
   };
 }
+// Split a baseplate. Columns and rows are split separately, so all seams run
+// straight through the whole plate.
 export function platePlan(data) {
   const { width, depth, left, right, back, front } = data.plate;
   const pitch = pitchOf(data.plate);
@@ -212,6 +227,7 @@ function trayPlan(data, walls) {
     );
   return { ...plan, widthMM, depthMM };
 }
+// Two single cells that join with a dovetail, for testing the clearance.
 export function sample(data) {
   const pitch = pitchOf(data.plate ?? {});
   const spec = {
@@ -230,6 +246,8 @@ export function sample(data) {
     { ...spec, west: true },
   ];
 }
+// The filament colors of a part, and how much of its top is in the band color.
+// `top` is the part's full height.
 export function colors(c, top) {
   const result = { bandMM: num(c.bandMM ?? 0, 0, +(top - 0.2).toFixed(3)) };
   if (result.bandMM && result.bandMM < 0.2)
@@ -264,6 +282,7 @@ export const boxSlot = (box) =>
     w: box.width * pitchOf(box) - 0.5,
     h: box.depth * pitchOf(box) - 0.5,
   });
+// Check dividers that run diagonally through a box.
 function diagonals(c, shelf) {
   const slots = num(c.slots, 2, 12),
     angle = num(c.angle, 15, 75),
@@ -309,6 +328,7 @@ function slopedPlan(data) {
     colors: c.bodyColor ? colors(c, size.bodyMM) : null,
   });
 }
+// Check a box and turn it into a plan, with its lid as a second piece.
 export function boxPlan(data) {
   if (data.box.tilt) return slopedPlan(data);
   const c = data.box,
@@ -430,6 +450,7 @@ function withLid(plan, lid) {
 // Risers can be as low as one height unit. Magnets in the feet and under the
 // bin on top need a closed layer between them.
 export const lowest = 7;
+// Check a riser, a hollow frame that lifts a bin.
 export function riserPlan(data) {
   const c = data.riser,
     pitch = pitchOf(c),

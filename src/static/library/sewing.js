@@ -1,3 +1,4 @@
+// Library parts: bobbins and sewing supplies.
 import { bins, frontCutout, grid, scooped, small } from "./holders.js";
 
 // Diameter and width. L and M: Coats bobbin catalog. Class 15: WAWAK bobbin

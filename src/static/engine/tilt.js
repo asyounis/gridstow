@@ -1,3 +1,6 @@
+// Works out the size of angled holders and where their holes go. The top slopes
+// up toward the back. Positions are measured along the slope as if it were
+// flat, because solids.js cuts it flat and then turns it.
 import { range } from "./plan.js";
 import { hole } from "../shapes.js";
 
@@ -31,6 +34,7 @@ const across = (points, axis) =>
 // the left, `v` up the slope from the front edge, and `front` is the height of
 // that edge.
 export function tiltPlan({ depth, rows }, pitch) {
+  // Stack the rows up the slope, each with its labels in front of its holes.
   let v = edge;
   const lines = rows.map((row) => {
     const items = row.map(({ shape, width, text }) => {
@@ -73,6 +77,8 @@ export function tiltPlan({ depth, rows }, pitch) {
     row.center += spare * (i + 1);
     row.label += spare * (i + 1);
   });
+  // Tall enough to keep a floor below the deepest hole. The slope's front edge
+  // is lower than the back by the box's depth × tan(slope).
   const lowest = Math.max(
     base + 1,
     ...bottoms().map(([at, r]) => base + depth * cos - (at - r) * sin),

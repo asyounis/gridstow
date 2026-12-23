@@ -1,3 +1,4 @@
+// Library parts: coins and the junk drawer, medicine and the bathroom.
 import { bins, board, frontCutout, scooped, small } from "./holders.js";
 
 const medium = [

@@ -1,3 +1,11 @@
+// Lays out the pockets of a cutout tray in 2D: adds clearance and finger
+// recesses, finds places for objects and labels, checks what is too close and
+// picks the tray's size. The editor shows the result, and `cutPlan` hands it to
+// solids.js.
+//
+// GEOS does the outline math. Outlines and positions are y-down millimeters,
+// like the drawing on screen, from the top left of the tray. The solids are
+// y-up, so `cuts` and `specs` flip y at the end.
 import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
 import { feetHeight, largest, lipHeight, smallest } from "./grid.js";
@@ -6,6 +14,8 @@ import { magnetHole } from "./magnets.js";
 import { scoped, lettering } from "./solids.js";
 import { arrange, bounds, place, translate, rotate } from "./packing.js";
 const g = await init();
+// GEOS keeps its shapes outside JavaScript's memory. Remember each one and free
+// them all when a layout is done.
 const handles = [];
 function keep(p) {
   if (!p) throw Error("Invalid object outline. Try a clearer photo.");
@@ -23,6 +33,9 @@ const rect = (a, b, c, d) => [
   [c, d],
   [a, d],
 ];
+// The turn that lines an outline up with the tray, from the smallest rectangle
+// around it. Stays within 45° either way, so objects turn as little as
+// possible.
 function alignment(points) {
   const [a, b] = exterior(
     keep(g.GEOSMinimumRotatedRectangle(geometry("MultiPoint", points))),
@@ -30,6 +43,9 @@ function alignment(points) {
   const degrees = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
   return ((225 - degrees) % 90) - 45;
 }
+// The pocket shapes of one object, turned to its angle: the outline plus
+// clearance, then any finger recesses. A hole grid gives one shape per hole.
+// Each has its own depth `z`.
 function object(item) {
   const { points, finger, angle } = item;
   if (points.length < 3 || points.length > 4096)
@@ -40,6 +56,7 @@ function object(item) {
   }
   num(angle, -36000, 36000);
   let outline = polygon(points);
+  // Growing a self-crossing outline by zero untangles it.
   if (!g.GEOSisValid(outline)) outline = keep(g.GEOSBuffer(outline, 0, 6));
   if (g.GEOSGeomTypeId(outline) !== 3 || g.GEOSisEmpty(outline))
     throw Error("Invalid object outline. Try a clearer photo.");
@@ -82,6 +99,8 @@ function object(item) {
     let centers;
     if (finger === "auto") {
       const [a, b, c, d] = bounds(parts[0].points);
+      // Automatic recesses go where a line across the middle of the long side
+      // meets the pocket's edges, so a finger fits on both sides.
       const line = geometry(
         "LineString",
         c - a > d - b
@@ -122,6 +141,9 @@ function object(item) {
     points: rotate(part.points, angle),
   }));
 }
+// Try a grid of places for a new label, from the front to the back and nearest
+// the middle first. Take the first free one that also keeps 2 mm from the front
+// and back edges, or else any free one.
 function findSpace(box, w, h, m, obstacles) {
   const [a, b, c, d] = bounds(box);
   const xs = range(41)
@@ -143,6 +165,7 @@ function findSpace(box, w, h, m, obstacles) {
   }
   return first ?? [w / 2, h / 2];
 }
+// Place and check the labels. This works in the tray's y-up coordinates.
 function labels(list, result) {
   if (list.length > 32) throw Error("Use up to 32 labels.");
   const { widthMM: w, depthMM: h, lip, cuts } = result,
@@ -204,6 +227,10 @@ function automatic(minimum, baseMM) {
   const base = baseMM == null ? 14 : num(baseMM, 14, 168);
   return minimum <= base + 1e-8 ? base : 7 * Math.ceil(minimum / 7);
 }
+// Lay out a whole tray. `pack` is true to arrange everything from scratch,
+// { keep } to find room only for the items after the first `keep`, and false to
+// leave everything in place. `sheet` skips the labels for the paper-thin fit
+// test.
 function calculate(config, pack, sheet) {
   const items = config.items.map((o) => ({ ...o }));
   if (!items.length || items.length > 64) throw Error("Use 1–64 objects.");
@@ -220,6 +247,7 @@ function calculate(config, pack, sheet) {
     throw Error("Use up to 800 grid holes in one tray.");
   const insert = config.insert,
     lip = config.lip && !insert;
+  // An insert is smaller than the box it goes into by the wall and a gap.
   const inset = insert ? num(config.wall, 0.8, 3) + num(config.fit, 0, 5) : 0;
   const gap = num(config.spacing, 0.5, 20),
     marginMM = Math.max(gap, lip ? lipHeight : 2),
@@ -228,6 +256,9 @@ function calculate(config, pack, sheet) {
   const pitch = pitchOf(config),
     // The grid that the positions were made for, until the tray is refitted.
     was = pack ? null : config.wasPitch;
+  // The tray size in whole cells for a set of points, and how far to move them
+  // so they sit inside its margins. A `frame` is a size the tray can't go
+  // below, and `from` the size it had before.
   function footprint(points, frame, size = pitch, from) {
     const [a, b, c, d] = bounds(points);
     const cells = (span, key) =>
@@ -354,6 +385,7 @@ function calculate(config, pack, sheet) {
     list = list.map((label) =>
       label.x == null ? label : { ...label, x: label.x + dx, y: label.y + dy },
     );
+  // Mark both objects of every pair that is closer than the spacing.
   const bad = new Set();
   placed.forEach((parts, i) => {
     for (let j = 0; j < i; j++)
@@ -366,6 +398,7 @@ function calculate(config, pack, sheet) {
         bad.add(j);
       }
   });
+  // The deepest pocket, the floor under it and the feet set the least height.
   const deepest = Math.max(
     ...all.map((p) => p.z),
     config.labels?.some((l) => l.style === "engraved") ? 0.6 : 0,
@@ -417,10 +450,14 @@ function compute(config, pack, sheet) {
     while (handles.length) g.GEOSGeom_destroy(handles.pop());
   }
 }
+// For the editor: everything but the parts only solids.js needs.
 export function layout(config, pack = false) {
   const { cuts, specs, ...result } = compute(config, pack, false);
   return result;
 }
+// For previews and files: a spec that solids.js can carve. With `fitSheetMM` it
+// is a thin sheet with the outlines cut through, to check them against the real
+// objects.
 export function cutPlan(data) {
   const c = data.cutout,
     sheet = "fitSheetMM" in data;

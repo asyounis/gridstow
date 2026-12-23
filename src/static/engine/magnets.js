@@ -1,3 +1,4 @@
+// Magnet sizes and the holes they need, shared by every kind of part.
 import { standard as standardPitch } from "./grid.js";
 import { num } from "./plan.js";
 
@@ -34,6 +35,7 @@ export function measures(magnets) {
   if (!Object.hasOwn(sizes, size)) throw Error("Choose a magnet size.");
   return { ...sizes[size], ...clearance };
 }
+// The hole for a saved choice, or null for no magnets.
 export function magnetHole(magnets) {
   if (!magnets) return null;
   const { diameter, thickness, side, extra } = measures(magnets);

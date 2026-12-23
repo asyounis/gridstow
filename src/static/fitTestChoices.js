@@ -1,3 +1,4 @@
+// The choices of the Fit test window, free of any DOM.
 import { measures, sizes, standard } from "./engine/magnets.js";
 import { pitchOf } from "./engine/plan.js";
 

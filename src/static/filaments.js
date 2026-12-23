@@ -1,3 +1,4 @@
+// The window for choosing a filament color, shared by all color buttons.
 import { pla } from "./colors.js";
 export { pla };
 
@@ -25,6 +26,8 @@ for (const [name, hex] of Object.entries(pla)) {
 }
 document.getElementById("closePalette").onclick = () => dialog.close();
 
+// Make a button open the window. Returns a function that shows a color on the
+// button without choosing it.
 export function filamentPicker(button, onSelect) {
   const role = button.dataset.filament;
   button.setAttribute("aria-haspopup", "dialog");

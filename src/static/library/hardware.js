@@ -1,3 +1,4 @@
+// Library parts: holders and bins for magnets, bearings, O-rings and springs.
 import { INCH, bins, grid, scooped, small } from "./holders.js";
 
 const pictured = (picture) => ({ picture, scoop: [true] });

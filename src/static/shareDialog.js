@@ -1,3 +1,5 @@
+// The two windows for share links: one to copy a link, one to accept a design
+// that came with one.
 import { layoutSubject } from "./arrangement.js";
 import { partIcon } from "./partCards.js";
 import { downloadBlob } from "./print.js";

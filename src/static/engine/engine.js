@@ -1,3 +1,6 @@
+// The entry point for all geometry. `run` takes a job from the app, plans it,
+// builds the solids and returns either meshes for a preview or finished files.
+// It runs in the worker, and directly in the tests.
 import { platePlan, boxPlan, riserPlan, sample } from "./plan.js";
 import { ledge, plateBase } from "./magnets.js";
 import { generate, fitPair, fitTest, plastic } from "./solids.js";
@@ -23,6 +26,8 @@ export function parts(spec, fuse = false) {
   }
   return cache.get(key).value;
 }
+// Merge the solids of one piece into one mesh, with the color of each stretch
+// of vertices.
 function combine(parts) {
   const vertices = new Float32Array(parts.reduce((n, p) => n + p.v.length, 0));
   const indices = new Uint32Array(parts.reduce((n, p) => n + p.f.length, 0));
@@ -39,6 +44,7 @@ function combine(parts) {
     parts[0].color ? parts.map((p) => [p.v.length / 3, p.color]) : null,
   ];
 }
+// Load the 2D layout engine only when a job needs it, because it is large.
 export async function run(op, data) {
   if (op === "layout")
     return (await import("./layout.js")).layout(data.cutout, data.pack);

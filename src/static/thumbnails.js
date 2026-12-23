@@ -1,3 +1,4 @@
+// The small pictures of parts and layouts, drawn when they scroll into view.
 import * as T from "three";
 import { plateLayout, plateModel } from "./baseplate.js";
 import { layoutGeometry, partGeometry } from "./layoutModel.js";

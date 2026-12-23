@@ -39,6 +39,7 @@ function thumbnail(part) {
   return img;
 }
 
+// The 3D view of the drawer, with its camera and lights.
 function createView(container) {
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 6000);
@@ -102,6 +103,8 @@ function createView(container) {
   return { scene, controls, render, fit, aim, describe };
 }
 
+// Set up the drawer view. `changed` saves, and the other callbacks add a
+// baseplate, open a part in its editor and start Auto-fill.
 export function arranger(changed, addPlate, openPart, addDrawer) {
   const root = $("arrange"),
     stage = $("arrangeView"),
@@ -245,10 +248,13 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     }
     group.clear();
   }
+  // Where the grid starts, measured from the center of the plate.
   const corner = () => [
     grid.left - grid.widthMM / 2,
     grid.back - grid.depthMM / 2,
   ];
+  // Draw the parts. `moving` are the ones being dragged, which are shown
+  // see-through on top.
   function draw(list = placed, moving = new Set()) {
     clear();
     const limit = Math.max(active, ...[...moving].map((p) => p.layer));

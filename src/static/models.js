@@ -1,3 +1,4 @@
+// Turns saved parts into print jobs and names their files, free of any DOM.
 import { plateLayout } from "./baseplate.js";
 
 // Turn saved printer fields into the numbers the generator expects.

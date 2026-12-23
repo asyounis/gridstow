@@ -1,3 +1,14 @@
+// Builds every 3D shape as a watertight solid with Manifold: baseplates, boxes,
+// lids, risers, cutout trays and the fit test.
+//
+// All sizes are millimeters. A solid starts at x = 0, y = 0, with x to the
+// right, y to the back and z up from the bed. plan.js has already checked the
+// numbers, so the specs that arrive here can be built as they are.
+//
+// Most shapes are stacks of rounded rectangles. `ring` draws one at a height,
+// and `loft` joins rings into a solid. The number pairs and triples below are
+// those cross sections: how far each ring is inset or how wide it is, its
+// corner radius and its height.
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
 import {
@@ -35,6 +46,8 @@ function keep(handle) {
   handles.push(handle);
   return handle;
 }
+// The smallest solid without dents around a set of points. Between two flat
+// outlines it makes a straight-sided or tapered block.
 const hull = (points) => keep(M.hull(points));
 const union = (parts) => keep(M.union(parts));
 const subtract = (base, tools) =>
@@ -42,8 +55,13 @@ const subtract = (base, tools) =>
 const move = (s, ...xyz) => keep(s.translate(xyz));
 const extrude = (s, h) => keep(s.extrude(h));
 const section = (paths) => keep(new CrossSection(paths, "NonZero"));
+// Join each ring to the next one. A hull has no dents, so a shape that narrows
+// and widens again needs one hull per step.
 const loft = (rings) =>
   union(rings.slice(1).map((ring, i) => hull([...rings[i], ...ring])));
+// A rounded rectangle w × h at height z, as points around its center. `square`
+// turns off the rounding per corner: back right, back left, front left, front
+// right.
 function ring(w, h, r, z, cx = 0, cy = 0, square = []) {
   return [
     [1, 1],
@@ -74,7 +92,14 @@ function magnetHoles({ diameter }, bottom, top, pitch) {
     ),
   );
 }
+// The dovetail that locks two baseplate pieces together, pointing right from
+// the edge of a piece. It gets wider toward its end, so pieces can only be
+// lifted apart. `gap` makes the matching slot: larger all around, open below
+// and a little taller, with a wider bottom edge for the first layer, which
+// prints slightly too wide. Without a gap it is the tab itself.
 function joint(gap) {
+  // The sides slant 1 mm per 2 mm, so moving the slanted edge out by `offset`
+  // widens the neck by offset × √(1 + 0.5²).
   function profile(offset, z) {
     const neck = 3.5 + offset * Math.hypot(1, 0.5),
       end = 3 + offset;
@@ -91,6 +116,9 @@ function joint(gap) {
     hull([...profile(gap + 0.25, 0), ...profile(gap, 0.25)]),
   ]);
 }
+// One printed piece of a baseplate: a slab with a socket cut out for every
+// cell. `l` and `b` are the padding on the left and back, and east, west, north
+// and south say which sides join another piece.
 function plate({
   pitch = standard,
   nx,
@@ -111,6 +139,7 @@ function plate({
 }) {
   const solid = style === "solid",
     base = plateBase(style, magnets, tabs);
+  // Corners stay square where another piece continues.
   const outline = ring(w, h, 4, 0, w / 2, h / 2, [
     east || north,
     west || north,
@@ -121,6 +150,7 @@ function plate({
     extrude(section([outline]), base + (style === "ultralight" ? 2.2 : 5)),
   ];
   const top = base + ledge;
+  // A hole through the floor of a cell, to save plastic.
   const opening = ([a, b], [c, d]) => {
     const w = b - a,
       h = d - c,
@@ -133,6 +163,9 @@ function plate({
   };
   // Everything cut from one cell, from its back left corner. The profile is the
   // same for every size. Only the straight sides change.
+  //
+  // The socket mirrors a foot: a 45° slope, a straight part and another 45°
+  // slope. Each ring is [how much smaller than the cell, corner radius, height].
   function cell(across, along) {
     const tools = [
       loft(
@@ -173,6 +206,7 @@ function plate({
     range(Math.ceil(n)).map((i) => [i * pitch, pitch * Math.min(1, n - i)]);
   const columns = sizes(nx),
     rows = sizes(ny);
+  // Cells of one size are identical, so cut each size once and move copies.
   const cells = new Map();
   const cuts = columns.flatMap(([x, across]) =>
     rows.map(([y, along]) => {
@@ -225,6 +259,11 @@ function trayWalls(walls, w, h, base) {
   return added;
 }
 
+// Turn text into a flat shape, centered on zero. `size` sets the height in
+// millimeters. Without it, the text is as large as `available` width allows.
+// The font stores each letter as commands: m starts an outline, l is a straight
+// line, and q is a curve with one control point, drawn here in six straight
+// steps.
 export function lettering(text, { size, available }) {
   let x = 0;
   const paths = [];
@@ -332,6 +371,8 @@ function compartments(spec, outer) {
   ];
   if (diagonal) {
     const { slots, lean } = diagonal;
+    // Draw the dividers straight around the center of the box, then turn them
+    // together.
     const step = slotWidth({ w, h, wall, ...diagonal }) + wall,
       length = w + h;
     const turn = lean === "right" ? diagonal.angle : -diagonal.angle;
@@ -368,6 +409,7 @@ function compartments(spec, outer) {
       const lip = !j && stack,
         front = lip ? Math.max(wall, 2.6) : start + wall;
       const r = scoopRadius(deep, top - bottom);
+      // A quarter circle from the floor up the front wall, seen from the side.
       const curve = range(25).map((i) => {
         const a = (i / 24) * (Math.PI / 2);
         return [front + r - r * Math.sin(a), bottom + r - r * Math.cos(a)];
@@ -419,6 +461,8 @@ function sloped({ w, h, tilt }, block, colored) {
 function feet({ pitch = standard, foot: step = 1, nx, ny, magnets }) {
   // Half-size feet fit anywhere in a socket that starts or ends at their edge.
   const across = pitch * step;
+  // Each ring is [how much smaller than the cell, corner radius, height]. The
+  // standard Gridfinity foot: 0.8 mm at 45°, 1.8 mm straight, 2.15 mm at 45°.
   let foot = loft(
     [
       [across - 6.4, 0.8, 0],
@@ -453,12 +497,17 @@ function feet({ pitch = standard, foot: step = 1, nx, ny, magnets }) {
     ),
   ];
 }
+// A box, or with `solid` the block that cutout trays are carved from. With
+// `colored`, the label is returned as a separate second solid, so it can print
+// in its own color.
 function box(spec, solid = false, colored = false) {
   const { w, h, height, stack, wall, floor, label, mode } = spec;
   const top = height + (stack ? lipHeight : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
   const outer = hull([...level(0, feetHeight), ...level(0, top)]);
+  // The inside, from the floor up. Under a stacking lip it narrows to 2.6 mm
+  // from the outside at 45°, which prints without supports.
   const profile = solid ? [] : [[wall, feetHeight + floor]];
   if (stack) {
     if (!solid)
@@ -482,6 +531,8 @@ function box(spec, solid = false, colored = false) {
   if (label != null) {
     const raised = mode === "raised",
       z = height - (raised ? 1.4 : 0.8);
+    // A shelf along the back wall, 15 mm deep. Its underside slopes down to the
+    // wall so it prints without supports.
     const shelf = hull(
       [1, w - 1].flatMap((x) =>
         [
@@ -705,6 +756,7 @@ function lid(spec) {
   const height = rise - base + (type === "stack" ? lipHeight : 0);
   return flip ? move(keep(body.rotate([180, 0, 0])), 0, h, height) : body;
 }
+// A lid that drops into the stacking lip of a box.
 function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
   const stack = type === "stack";
   // The upper slope rests on the slope of the box's lip and centers the lid.
@@ -769,6 +821,8 @@ function seatedLid({ w, lid: { type, gap, rise }, box: host }, stackUp) {
   }
   return union([subtract(shell, slots), ...fingers]);
 }
+// A lid for a box without a lip. It covers the rim, and a frame underneath
+// plugs into the box to hold it in place.
 function pluggedLid(host, { type, gap, base, rise }, stackUp) {
   const groove = Math.min(0.6, host.wall / 2);
   return union([
@@ -829,6 +883,8 @@ function snapSpots(spec, gap, depth, face) {
     return snapStretches(blocked, h).map((spot) => ({ ...spot, right }));
   });
 }
+// The free stretches of a side wall left between the blocked ones, as one or
+// two spots for a snap.
 function snapStretches(blocked, h) {
   const free = [];
   let from = 0;
@@ -885,6 +941,8 @@ function knuckles(w) {
     return [x - half, x + half];
   });
 }
+// The catch at the front of a latching lid. The lid and the box share these
+// numbers, so the hook and the pocket it clicks into always match.
 const latch = {
   // Distances from the front of the box, and heights below its rim.
   front: 0.2,
@@ -895,6 +953,8 @@ const latch = {
   pocket: 13,
   half: (w) => Math.min(8, w / 5),
 };
+// A lid that turns on a pin along the back of the box. The lid and the box have
+// interlocking knuckles, and a piece of filament goes through both.
 function hingedLid({ w, h, lid: { type, gap, rise }, box: host }, stackUp) {
   const { radius, pin, lift } = hinge;
   const axis = h - radius,
@@ -918,6 +978,7 @@ function hingedLid({ w, h, lid: { type, gap, rise }, box: host }, stackUp) {
       brick([0, axis - 0.1, z], [w, axis + 1.2, rise]),
     ]).intersect(outside),
   );
+  // Leave room for the box's own knuckles, and drill the hole for the pin.
   const tools = knuckles(w).map(([a, b]) =>
     brick([a - play, axis - radius - play, -1], [b + play, h + 1, rise + 1]),
   );
@@ -979,6 +1040,8 @@ function fitLid(body, spec, outer) {
       inner = back + lid.gap,
       thick = inner + 1.8;
     const rim = (d) => height - d;
+    // Thicken the front wall behind the latch, so the pocket doesn't cut
+    // through it. The bottom slopes back to the wall.
     const pad = along(
       [
         [0, rim(0)],
@@ -1029,12 +1092,16 @@ export function silhouette(p) {
     const solid = (shape) =>
       section(shape.toPolygons().filter((path) => area(path) > 0));
     const shape = solid(section(triangles));
+    // Grow and shrink the shape by more and more until its pieces touch. If
+    // they are still apart, wrap everything in one hull.
     let joined = shape;
     for (const d of [0.05, 0.5, 2, 5, 15]) {
       if (joined.toPolygons().length === 1) break;
       joined = solid(keep(keep(shape.offset(d, "Round")).offset(-d, "Round")));
     }
     if (joined.toPolygons().length !== 1) joined = keep(shape.hull());
+    // Drop points that barely matter, more of them if the outline is still
+    // long.
     let outline = joined.toPolygons();
     for (let e = 0.02; e === 0.02 || outline[0]?.length > 1000; e *= 1.5)
       outline = keep(joined.simplify(e)).toPolygons();
@@ -1052,6 +1119,8 @@ function contoured(points, depth, contour) {
   const walls = move(extrude(section([points]), depth + 3), 0, 0, -1);
   return keep(keep(above.simplify(0.02)).intersect(walls));
 }
+// A cutout tray: a solid block with feet and a lip like a box, or a flat
+// insert, with the pockets and labels cut into the top.
 function carve(spec) {
   const { block, w, h, height, radius, cuts, labels } = spec;
   const base = block
@@ -1080,6 +1149,7 @@ function carve(spec) {
   }
   return [subtract(base, tools), letters.length ? union(letters) : null];
 }
+// Copy a finished solid out of Manifold's memory as vertices and triangles.
 function extract(s, name = "Body", color) {
   if (s.status() !== "NoError" || s.isEmpty())
     throw Error("Unable to generate " + name + ".");
@@ -1091,6 +1161,9 @@ function extract(s, name = "Body", color) {
     f: mesh.triVerts.slice(),
   };
 }
+// Build one piece from its spec. Colored parts come back as separate solids,
+// one per filament. `fuse` joins them again for STL files, which have no
+// colors.
 export function generate(spec, fuse = false) {
   return scoped(() => {
     if (!spec.kind) return [extract(plate(spec))];
@@ -1120,6 +1193,7 @@ export function generate(spec, fuse = false) {
     return parts;
   });
 }
+// Two small plates with a dovetail, side by side, to test the clearance.
 export function fitPair([a, b]) {
   return scoped(() => [
     extract(union([plate(a), move(plate(b), a.w + 7, 0, 0)])),
@@ -1192,6 +1266,7 @@ function magnetTest({ depth, holes }) {
   });
   return { h, solid: subtract(block(w, h, top), cuts) };
 }
+// One pocket shape at every clearance, on a block that is cut 5 mm deep.
 function pocketTest({ points, steps }) {
   const shape = section([points]);
   const shapes = steps.map((gap) => keep(shape.offset(gap, "Round")));
@@ -1218,6 +1293,7 @@ function labelTest({ text, picture, w }) {
     cut = move(extrude(glyphs, 1), w / 2, 7, top - 0.6);
   return { h, solid: subtract(union([block(w, h, top), raised]), [cut]) };
 }
+// The pieces the user asked for, in one file.
 export function fitTest({ magnets, pocket, label }) {
   return scoped(() => {
     let y = 0;

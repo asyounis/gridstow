@@ -1,3 +1,5 @@
+// Contoured pocket floors, which follow the underside of an imported 3D object.
+
 // A relief is a height map of an object's underside, seen from above in the same
 // y-down millimeters as its outline. Heights run from 0 at the lowest point to
 // `height`, packed as base64 little-endian uint16. `empty` marks open space.
@@ -6,6 +8,7 @@ const empty = 65535,
 export const maxNodes = 200_000;
 const maxSide = 400;
 
+// Heights as text, so they can be saved inside a project.
 function pack(values) {
   const bytes = new Uint8Array(values.length * 2),
     view = new DataView(bytes.buffer);
@@ -47,6 +50,9 @@ export function sampleRelief(positions, [w, h, height]) {
       // Low points are always vertices. Snap them so thin pins aren't missed.
       put(Math.round(u), Math.round(v), z);
     }
+    // Go through the grid nodes under the triangle. `s` and `r` say how far a
+    // node is along two of its sides, which gives the height there. Together
+    // they must stay within 0 to 1, or the node is outside.
     const [[a, b, c], [d, e, f], [g, m, n]] = p;
     const area = (d - a) * (m - b) - (e - b) * (g - a);
     if (Math.abs(area) < 1e-9) continue;
@@ -76,6 +82,8 @@ function filter(values, cols, rows, radius, sign) {
   const out = new Float32Array(values.length).fill(Infinity),
     windows = new Map(),
     reach = Math.floor(radius);
+  // A disc is a stack of rows of different widths. Find the lowest value along
+  // a row once per width, and then combine the rows.
   function rowMinimum(half) {
     if (!windows.has(half)) {
       const row = new Float32Array(values.length);
@@ -134,6 +142,8 @@ const thinnest = 2;
 // Work for one map, as nodes times the disc around each. Real objects stay far
 // below this. A crafted file with tiny cells would run until the page gives up.
 const maxWork = 5e10;
+// The height of the pocket floor on a grid, with clearance around the object
+// and without thin posts. Heights only ever go down, so the object always fits.
 export function pocketFloor(relief, gap) {
   const { cell } = relief,
     pad = Math.ceil(gap / cell) + 2;
@@ -154,6 +164,8 @@ export function pocketFloor(relief, gap) {
     );
   floor = filter(floor, cols, rows, radius, 1);
   fill(floor, cols, rows);
+  // Lowering and then raising by the same distance removes posts thinner than
+  // that distance and leaves wider ones as they were.
   if (post >= 1) {
     floor = filter(floor, cols, rows, post, 1);
     floor = filter(floor, cols, rows, post, -1);
@@ -176,6 +188,8 @@ export function floorMesh({ relief, gap, angle, x, y }, depth) {
   const t = (angle * Math.PI) / 180,
     c = Math.cos(t),
     s = Math.sin(t);
+  // The outer nodes in order around the grid. The walls of the mesh stand on
+  // them.
   const border = [];
   for (let i = 0; i < cols - 1; i++) border.push(i);
   for (let j = 0; j < rows - 1; j++) border.push(j * cols + cols - 1);
@@ -199,6 +213,9 @@ export function floorMesh({ relief, gap, angle, x, y }, depth) {
   const center = n + border.length;
   vertex(center, (cols - 1) / 2, (rows - 1) / 2, depth + 1);
   let at = 0;
+  // Two triangles per grid square for the floor, two per border step for the
+  // walls, and a fan of triangles from the center for the flat top. All of them
+  // face out, or Manifold rejects the mesh.
   const face = (...abc) => {
     f.set(abc, at);
     at += 3;

@@ -1,3 +1,4 @@
+// Library parts: battery holders, upright and lying down.
 import { grid, rack } from "./holders.js";
 
 // Household, CR123A and coin cells: IEC maximum sizes,

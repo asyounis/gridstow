@@ -1,3 +1,5 @@
+// Works out where finger cutouts go, how large they can be, and when they clash
+// with something else on the box.
 import { feetHeight, lipHeight } from "./grid.js";
 import { compartment, num, pitchOf } from "./plan.js";
 import { lidType } from "./lid.js";
@@ -20,6 +22,8 @@ const lipInset = 2.6;
 // How far a finger scoop reaches back from the front of each row.
 export const scoopRadius = (deep, tall) => Math.min(20, deep / 2, tall);
 
+// Why a cutout can't go on a wall that a label shelf or lid needs. Returns
+// nothing if there is no problem.
 function conflict(sides, c, lid) {
   const has = (side) => sides.includes(side);
   if (has("back") && c.label != null)

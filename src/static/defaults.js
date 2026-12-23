@@ -1,3 +1,4 @@
+// What a new box, riser or cutout starts with.
 import { pla } from "./colors.js";
 
 // New parts and the parts library both start from these designs.

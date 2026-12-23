@@ -1,3 +1,6 @@
+// The Web Worker. It answers one message per job, so the page never freezes
+// while a shape is built. Photo and geometry code load on first use. Large
+// results are handed over instead of copied.
 self.onmessage = async ({ data: { id, op, data } }) => {
   try {
     const value =
