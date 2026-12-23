@@ -62,7 +62,7 @@ Run `./scripts/make_env.bash` after checkout or dependency changes. Start the se
 | 1. Take the photo | 2. Match the paper corners |
 | :---: | :---: |
 | ![Overhead view of a screwdriver, wrench, hex key, socket and pocket knife spaced apart on white paper, on a dark wooden table](docs/photo-guide/1-photo.jpg) | ![Calibrate photo window with a dot on each corner of the paper and US Letter selected](docs/photo-guide/2-corners.jpg) |
-| Space the tools apart on white paper over a darker surface. Shoot from directly above in soft light, with all four corners showing. | Choose **Cutout → Add photo** and select your paper size. Drag any dot that missed its corner, then choose **Import objects**. |
+| Space the tools apart on white paper over a darker surface. Shoot from directly above in soft light, with all four corners showing. | Choose **Cutout → Upload image** and select your paper size. Drag any dot that missed its corner, then choose **Import objects**. |
 | **3. Arrange the pockets** | **4. Check it in 3D** |
 | ![Traced outlines of the five tools packed into a three-by-five tray](docs/photo-guide/3-layout.jpg) | ![3D preview of a turquoise tray with five tool-shaped pockets](docs/photo-guide/4-preview.jpg) |
 | Each tool becomes its own pocket. Set its depth, then drag it into place or choose **Auto arrange**. | Choose **Preview in 3D** to inspect the tray, then open **Print setup** to download it. |

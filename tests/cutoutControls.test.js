@@ -18,8 +18,8 @@ function buttons(start, end) {
 
 test("the add grid lists the four ways to add a pocket", () => {
   assert.deepEqual(buttons('id="addPocket"', "</div>"), [
-    "Add photo",
-    "Add STL",
+    "Upload image",
+    "Upload STL",
     "Add rectangle",
     "Add circle",
   ]);
