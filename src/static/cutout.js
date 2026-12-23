@@ -530,7 +530,7 @@ export function cutEditor(units, change) {
     $("emptyCut").hidden = !!current();
     board.toggleAttribute("hidden", !layout);
     $("dragHint").hidden = !layout;
-    $("pack").disabled = !current();
+    $("cutArrange").hidden = !current();
   }
   $("cutView").onclick = () => {
     preview = !preview;
