@@ -41,6 +41,8 @@ try {
     );
 
   // Opening, closing and adding never drop the focus.
+  // The form ignores a submit while the project list is still loading.
+  await page.waitForSelector("#emptyProjects");
   await press("#newProject");
   await page.keyboard.type("Workshop");
   await page.keyboard.press("Enter");

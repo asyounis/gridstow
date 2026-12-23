@@ -21,6 +21,15 @@ export function arrowMove({ key, shiftKey, altKey, ctrlKey, metaKey }) {
   return directions[key].map((n) => n * (shiftKey ? 10 : 1));
 }
 
+// Turn a 3D part in 5° steps: tip, roll, or spin with Shift.
+export function arrowTurn(e) {
+  const move = arrowMove(e);
+  if (!move) return null;
+  const [x, y] = move.map((n) => 5 * Math.sign(n));
+  if (y) return ["x", y];
+  return [e.shiftKey ? "z" : "y", x];
+}
+
 export function clampPoint(point, [width, height]) {
   return [width, height].map((n, i) => Math.max(0, Math.min(n - 1, point[i])));
 }

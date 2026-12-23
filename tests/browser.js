@@ -14,7 +14,11 @@ const workerPath =
 mkdirSync("output/browser", { recursive: true });
 try {
   for (const type of [chromium, firefox, webkit]) {
-    const browser = await type.launch();
+    // Headless Firefox has no WebGL on GitHub's GPU-less runners. CI opens a
+    // window on a virtual display instead.
+    const browser = await type.launch({
+      headless: !(process.env.CI && type === firefox),
+    });
     try {
       const page = await browser.newPage();
       page.setDefaultTimeout(10000);

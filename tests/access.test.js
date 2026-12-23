@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import {
   arrowMove,
+  arrowTurn,
   cellText,
   clampPoint,
   cornerText,
@@ -24,6 +25,12 @@ test("arrow keys move by one, or ten with Shift", () => {
     { key: "ArrowUp", metaKey: true },
   ])
     assert.equal(arrowMove(e), null);
+});
+test("arrow keys tip, roll and spin a 3D part in 5° steps", () => {
+  assert.deepEqual(arrowTurn({ key: "ArrowDown" }), ["x", 5]);
+  assert.deepEqual(arrowTurn({ key: "ArrowLeft" }), ["y", -5]);
+  assert.deepEqual(arrowTurn({ key: "ArrowRight", shiftKey: true }), ["z", 5]);
+  assert.equal(arrowTurn({ key: "Enter" }), null);
 });
 test("corners stay on the photo and report where they are", () => {
   assert.deepEqual(clampPoint([-5, 900], [400, 800]), [0, 799]);

@@ -188,11 +188,10 @@ try {
   );
   await shot("conflict");
   await click('.partButton:has-text("Baseplate 1")');
-  page.once("dialog", (d) => {
-    assert.match(d.message(), /Utensils/);
-    d.accept();
-  });
   await click("#deletePart");
+  assert.match(await page.textContent("#confirmMessage"), /Utensils/);
+  await shot("delete");
+  await click("#confirmAction");
   await click('#arrangements button:text("Utensils")');
   await page.waitForSelector("#plateChoice");
   await page.setViewportSize({ width: 390, height: 800 });

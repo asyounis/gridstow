@@ -1,9 +1,10 @@
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
 import { range } from "./plan.js";
+import { floorMesh } from "./relief.js";
 const wasm = await init();
 wasm.setup();
-const { Manifold: M, CrossSection } = wasm;
+const { Manifold: M, CrossSection, Mesh } = wasm;
 
 // Manifold handles live outside JS garbage collection. All construction runs
 // synchronously inside one scope. Only copied arrays leave it.
@@ -251,6 +252,49 @@ function box(
   const [text, rest] = body.split(insert).map(keep);
   return [rest, text];
 }
+// Outer outline of a triangle soup seen from above. Holes are closed and
+// separate pieces joined, because each pocket has one continuous wall.
+export function silhouette(p) {
+  return scoped(() => {
+    const triangles = [];
+    for (let i = 0; i < p.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map((k) => [p[i + k], p[i + k + 1]]);
+      const area =
+        (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (Math.abs(area) > 1e-9)
+        triangles.push(area > 0 ? [a, b, c] : [a, c, b]);
+    }
+    const area = (path) =>
+      path.reduce((sum, [x, y], i) => {
+        const [u, v] = path[(i + 1) % path.length];
+        return sum + x * v - y * u;
+      }, 0) / 2;
+    const solid = (shape) =>
+      section(shape.toPolygons().filter((path) => area(path) > 0));
+    const shape = solid(section(triangles));
+    let joined = shape;
+    for (const d of [0.05, 0.5, 2, 5, 15]) {
+      if (joined.toPolygons().length === 1) break;
+      joined = solid(keep(keep(shape.offset(d, "Round")).offset(-d, "Round")));
+    }
+    if (joined.toPolygons().length !== 1) joined = keep(shape.hull());
+    let outline = joined.toPolygons();
+    for (let e = 0.02; e === 0.02 || outline[0]?.length > 1000; e *= 1.5)
+      outline = keep(joined.simplify(e)).toPolygons();
+    if (outline.length !== 1)
+      throw Error("Unable to outline this part. Try another orientation.");
+    return outline[0];
+  });
+}
+// The pocket walls follow the outline and the floor follows the object.
+function contoured(points, depth, contour) {
+  const { v, f } = floorMesh(contour, depth);
+  const above = keep(
+    new M(new Mesh({ numProp: 3, vertProperties: v, triVerts: f })),
+  );
+  const walls = move(extrude(section([points]), depth + 3), 0, 0, -1);
+  return keep(keep(above.simplify(0.02)).intersect(walls));
+}
 function carve(spec) {
   const { block, w, h, height, radius, cuts, labels } = spec;
   const base = block
@@ -259,8 +303,15 @@ function carve(spec) {
         section([ring(w, h, radius, 0, w / 2, h / 2).map(([x, y]) => [x, y])]),
         height,
       );
-  const tools = cuts.map(([points, z]) =>
-    move(extrude(section([points]), z + 1), 0, 0, height - z),
+  const tools = cuts.map(([points, z, contour]) =>
+    move(
+      contour
+        ? contoured(points, z, contour)
+        : extrude(section([points]), z + 1),
+      0,
+      0,
+      height - z,
+    ),
   );
   const letters = [];
   for (const { text, size, angle, x, y, style } of labels) {

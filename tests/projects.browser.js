@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { BoxGeometry } from "three";
 import { readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 
@@ -26,6 +27,10 @@ try {
   page.setDefaultTimeout(6000);
   const url = server.resolvedUrls.local[0];
   const errors = [];
+  page.on("dialog", (d) => {
+    errors.push("Browser popup: " + d.message());
+    d.dismiss();
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   let folder,
     file,
@@ -164,11 +169,15 @@ try {
   await page.fill(".nameInput", "Drawer");
   await click('.projectRow button:text("Duplicate")');
   await page.waitForSelector('.openProject:text("Drawer copy")');
-  page.once("dialog", (d) => d.accept());
   await page
     .locator(".projectRow", { hasText: "Drawer copy" })
     .getByText("Delete")
     .click();
+  assert.equal(
+    await page.textContent("#confirmTitle"),
+    'Delete "Drawer copy"?',
+  );
+  await click("#confirmAction");
   await page.waitForFunction(
     () => document.querySelectorAll(".projectRow").length === 1,
   );
@@ -203,8 +212,8 @@ try {
   await page.waitForSelector("#disconnectDrive");
   assert(!file);
   const move = async (label) => {
-    page.once("dialog", (d) => d.accept());
-    await page.getByText(label, { exact: true }).click();
+    await page.locator(".projectRow").getByText(label, { exact: true }).click();
+    await click("#confirmAction");
   };
   await move("Move to Drive");
   await page.waitForSelector('.badge:text("Google Drive")');
@@ -262,9 +271,22 @@ try {
   await click(".partRow:first-child .partButton");
   await click("#copyPart");
   assert.equal(await page.locator(".partButton").count(), 3);
-  page.once("dialog", (d) => d.accept());
+  // Only the action button deletes, even after an earlier yes.
+  for (const cancel of [
+    () => page.keyboard.press("Escape"),
+    () => page.keyboard.press("Enter"),
+    () => click("#confirm .cancel"),
+  ]) {
+    await click("#deletePart");
+    await cancel();
+    await page.waitForSelector("#confirm", { state: "hidden" });
+    assert.equal(await page.locator(".partButton").count(), 3);
+  }
   await click("#deletePart");
-  assert.equal(await page.locator(".partButton").count(), 2);
+  await click("#confirmAction");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".partButton").length === 2,
+  );
   await click("#projects");
   await page.waitForSelector("#home:not([inert])");
   await page.setInputFiles("#projectFile", {
@@ -305,6 +327,50 @@ try {
   assert.equal(await page.inputValue("#cutLength"), "18");
   await page.selectOption("#objects", "1");
   assert.equal(await page.inputValue("#cutWidth"), "24");
+  // An STL part is turned onto a clicked face, then keeps its contour on reload.
+  const stl = (name, buffer) =>
+    page.setInputFiles("#stlFile", { name, mimeType: "model/stl", buffer });
+  await stl("broken.stl", Buffer.from("not a model"));
+  await page.waitForSelector('#cutError:text("Choose an STL file")');
+  const triangles = new BoxGeometry(40, 20, 10).toNonIndexed().attributes
+    .position.array;
+  const model = Buffer.alloc(84 + (50 * triangles.length) / 9);
+  model.writeUInt32LE(triangles.length / 9, 80);
+  triangles.forEach((v, i) =>
+    model.writeFloatLE(v, 96 + 50 * Math.floor(i / 9) + 4 * (i % 9)),
+  );
+  await stl("Bracket.stl", model);
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
+  assert.equal(await page.inputValue("#stlDepth"), "5");
+  // Eighteen 5° key presses match the 90° button. Shift spins instead.
+  await page.focus("#stlView");
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowDown");
+  await page.waitForSelector('#stlSize:text("40 × 10 × 20 mm")');
+  for (let i = 0; i < 18; i++) await page.keyboard.press("ArrowUp");
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
+  await click('#stlTurns [data-axis="x"][data-degrees="90"]');
+  await page.waitForSelector('#stlSize:text("40 × 10 × 20 mm")');
+  // The middle of the view shows the top or a long side of the part.
+  await page.locator("#stlView").click();
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
+  await page.fill("#stlDepth", "7");
+  await click("#addStl");
+  await page.waitForSelector("#orientStl", { state: "hidden" });
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.inputValue("#cutName"), "Bracket");
+  assert.equal(await page.inputValue("#cut-depth"), "7");
+  assert(await page.isVisible("#reorientCut"));
+  await saved();
+  await page.reload();
+  await page
+    .locator(".projectRow", { hasText: "By hand" })
+    .locator(".openProject")
+    .click();
+  await click(".partButton");
+  await page.waitForSelector("#next:enabled");
+  await page.selectOption("#objects", "2");
+  assert.equal(await page.inputValue("#cut-depth"), "7");
+  assert(await page.isHidden("#reorientCut"));
   // Download several parts at once, choosing them in the popup.
   for (const card of ["#cardBox", "#cardPlate", "#cardCutout"]) {
     await click("#closePart");
