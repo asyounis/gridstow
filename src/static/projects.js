@@ -6,7 +6,7 @@ import {
 import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
-import { rename, finishRename } from "./rename.js";
+import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
 
 const $ = (id) => document.getElementById(id);
@@ -81,6 +81,23 @@ async function load(entry) {
   const data = entry.link ? await drive.download(entry.link) : entry.project;
   return { ...entry, project: parse(data) };
 }
+// Save over an existing project and record its new revision on the entry.
+async function write(entry, project) {
+  if (entry.link) {
+    entry.link = await drive.upload(project, entry.link);
+    entry.modified = Date.now();
+  } else {
+    const modified = Math.max(entry.modified + 1, Date.now());
+    await storage("put", { id: entry.id, modified, project }, entry);
+    entry.modified = modified;
+  }
+}
+function edited(entry) {
+  return new Date(entry.modified).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
 function locationName(entry) {
   return entry.link ? "Google Drive" : "Local";
 }
@@ -93,7 +110,8 @@ export function projects(snapshot, restore) {
     selected = -1,
     arranging = -1,
     last,
-    busy = false;
+    busy = false,
+    renaming = Promise.resolve();
   const dialog = $("library");
   const list = $("projectList");
   const status = $("projectStatus");
@@ -115,10 +133,12 @@ export function projects(snapshot, restore) {
   }
   async function run(fn) {
     if (busy) return;
+    finishRename();
     busy = true;
     status.textContent = $("createError").textContent = "";
     $("dashboard").inert = $("createProject").inert = true;
     try {
+      await renaming;
       await fn();
     } catch (error) {
       (dialog.open ? $("createError") : status).textContent = error.message;
@@ -161,18 +181,33 @@ export function projects(snapshot, restore) {
       run(async () => open(await load(entry))),
     );
     title.className = "openProject";
-    const info = element(
-      "small",
-      new Date(entry.modified).toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }),
-    );
+    const info = element("small", edited(entry));
     if (!entry.link)
       info.prepend(count(entry.project.parts?.length ?? 1) + " · ");
     title.append(info);
     div.append(title, element("span", locationName(entry), "badge"));
     const actions = element("div", "", "bar");
+    // Update the row in place and leave the page usable while this saves.
+    // Other actions wait for it, so the click that ends a rename still works.
+    actions.append(
+      action("Rename", () =>
+        rename(title, "Project name", entry.name, (name) => {
+          const label = title.firstChild;
+          label.data = name;
+          status.textContent = "";
+          renaming = renaming.then(async () => {
+            try {
+              await renameEntry(entry, name, load, write);
+              info.lastChild.data = edited(entry);
+            } catch (error) {
+              label.data = entry.name;
+              status.textContent = error.message;
+              connection();
+            }
+          });
+        }),
+      ),
+    );
     if (drive.connected())
       actions.append(
         action(entry.link ? "Move to local" : "Move to Drive", () =>
@@ -255,12 +290,7 @@ export function projects(snapshot, restore) {
       dirty = false;
       const project = structuredClone(active.project);
       try {
-        if (active.link) active.link = await drive.upload(project, active.link);
-        else {
-          const modified = Math.max(active.modified + 1, Date.now());
-          await storage("put", { id: active.id, modified, project }, active);
-          active.modified = modified;
-        }
+        await write(active, project);
       } catch (error) {
         dirty = true;
         $("saveState").textContent = "Unsaved";

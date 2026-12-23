@@ -151,6 +151,27 @@ try {
   ]);
   assert.equal(backup.suggestedFilename(), "Drawer.gridstow");
   await click("#projects");
+  // Clicking another action while renaming saves the name first.
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Garage");
+  await page.keyboard.press("Enter");
+  assert.match(await page.textContent(".openProject"), /^Garage/);
+  await click('.projectRow button:text("Rename")');
+  await page.fill(".nameInput", "Drawer");
+  await click('.projectRow button:text("Duplicate")');
+  await page.waitForSelector('.openProject:text("Drawer copy")');
+  page.once("dialog", (d) => d.accept());
+  await page
+    .locator(".projectRow", { hasText: "Drawer copy" })
+    .getByText("Delete")
+    .click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".projectRow").length === 1,
+  );
+  await click(".openProject");
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.textContent("#projectTitle"), "Drawer");
+  await click("#projects");
   await click("#connectDrive");
   await page.waitForSelector("#disconnectDrive");
   assert(!file);
@@ -162,6 +183,23 @@ try {
   await page.waitForSelector('.badge:text("Google Drive")');
   assert.equal(await page.locator(".projectRow").count(), 1);
   assert.equal(file.name, "Drawer.gridstow");
+  await rename('.projectRow button:text("Rename")', "Cabinet");
+  await click(".openProject");
+  await page.waitForSelector("#workspace");
+  assert.equal(await page.textContent("#projectTitle"), "Cabinet");
+  assert.equal(file.name, "Cabinet.gridstow");
+  assert.equal(project.name, "Cabinet");
+  await click("#projects");
+  // A Drive conflict restores the old name and explains why.
+  const { version } = file;
+  await page.waitForSelector("#home:not([hidden]) #dashboard:not([inert])");
+  await page.waitForSelector(".openProject");
+  file.version = "50";
+  await rename('.projectRow button:text("Rename")', "Lost");
+  await page.waitForSelector('#projectStatus:text("Drive file changed")');
+  assert.match(await page.textContent(".openProject"), /^Cabinet/);
+  assert.equal(file.name, "Cabinet.gridstow");
+  file.version = version;
   assert.equal(project.parts[0].name, "Tool drawer");
   assert.equal(project.parts[0].type, "Baseplate");
   assert.deepEqual(
@@ -209,6 +247,37 @@ try {
   });
   await page.waitForSelector("#workspace");
   assert.equal(await page.locator(".partButton").count(), 1);
+  // Cutaways added by hand need no photo and keep their size after a reload.
+  await click("#projects");
+  await page.waitForSelector("#home:not([inert])");
+  await create("By hand", "local");
+  await click("#cardCutout");
+  await click('#emptyCut [data-shape="rectangle"]');
+  await page.fill("#cutWidth", "55");
+  await page.fill("#cutLength", "18");
+  await click('#cutObjects [data-shape="circle"]');
+  assert(await page.isHidden("#cutLength"));
+  // The other pocket makes room, even if typing outruns the first layout.
+  await page.fill("#cutWidth", "24");
+  await page.waitForSelector("#next:enabled");
+  await page.fill("#cutWidth", "60");
+  await page.waitForSelector("#next:disabled");
+  await page.waitForSelector("#next:enabled");
+  await page.fill("#cutWidth", "24");
+  await page.waitForSelector("#next:disabled");
+  await page.waitForSelector("#next:enabled");
+  await saved();
+  await page.reload();
+  await page
+    .locator(".projectRow", { hasText: "By hand" })
+    .locator(".openProject")
+    .click();
+  await click(".partButton");
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.inputValue("#cutWidth"), "55");
+  assert.equal(await page.inputValue("#cutLength"), "18");
+  await page.selectOption("#objects", "1");
+  assert.equal(await page.inputValue("#cutWidth"), "24");
   assert.deepEqual(errors, []);
   console.log(
     "Multi-part editing, migration, moves and simulated Drive recovery passed.",

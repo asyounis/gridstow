@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { job, cancelJob } from "../src/static/api.js";
+import { job, cancelJob, onBusy } from "../src/static/api.js";
 
 test("cancel, restart, ignore stale responses and preserve queued exports", async (t) => {
   const workers = [];
@@ -39,4 +39,42 @@ test("cancel, restart, ignore stale responses and preserve queued exports", asyn
   const recovery = job("layout", {});
   workers[2].respond("ok");
   assert.equal(await recovery, "ok");
+});
+test("slow jobs show progress, then time out and recover", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const workers = [],
+    messages = [];
+  globalThis.Worker = class {
+    constructor() {
+      workers.push(this);
+    }
+    postMessage(msg) {
+      this.message = msg;
+    }
+    terminate() {}
+  };
+  onBusy((message) => messages.push(message));
+  t.after(() => {
+    onBusy(() => {});
+    delete globalThis.Worker;
+  });
+  // The worker left by the previous test is reused until something resets it.
+  const stuck = job("download", {});
+  t.mock.timers.tick(599);
+  assert.deepEqual(messages, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(messages, ["Preparing download…"]);
+  t.mock.timers.tick(59400);
+  await assert.rejects(stuck, /timed out/);
+  assert.equal(messages.at(-1), "");
+  const thumbnail = job("plan", {}, "thumbnail");
+  messages.length = 0;
+  t.mock.timers.tick(1000);
+  assert.deepEqual(messages, []);
+  const [worker] = workers;
+  worker.onmessage({ data: { id: worker.message.id, error: "Bad design." } });
+  await assert.rejects(thumbnail, /Bad design/);
+  const next = job("plan", {});
+  worker.onmessageerror();
+  await assert.rejects(next, /Unable to read the result/);
 });

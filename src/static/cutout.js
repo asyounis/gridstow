@@ -3,6 +3,7 @@ import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
+import { circle, rectangle, resize, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
 const defaults = () => ({
@@ -217,7 +218,11 @@ export function cutEditor(units, change) {
     drag,
     preview = false,
     active = false,
-    valid = false;
+    valid = false,
+    // An arrangement still to be applied. Edits can supersede its first request.
+    pending = false,
+    // The shape just added by hand. Others make room while it is being sized.
+    fresh;
   const board = $("layout"),
     current = () => config.items[selected];
   const height = { bodyMM: 14, stackable: false, insert: false };
@@ -324,34 +329,31 @@ export function cutEditor(units, change) {
     if (showRing)
       $("turnHandle")?.setAttribute("transform", `rotate(${angle})`);
   }
-  const scaleLabel = document.createElement("label");
-  scaleLabel.textContent = "Width (mm)";
-  const width = document.createElement("input");
-  Object.assign(width, {
-    type: "number",
-    step: "any",
-    min: 1,
-    max: 700,
-    required: true,
-    title: "Rescale both axes before rotation and clearance",
+  const [width, length] = ["cutWidth", "cutLength"].map((id, axis) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    Object.assign(input, {
+      id,
+      type: "number",
+      step: "any",
+      min: 2,
+      max: 700,
+      required: true,
+    });
+    label.append(axis ? "Length (mm)" : "Width (mm)", input);
+    $("cutNumbers").append(label);
+    liveNumber(
+      input,
+      () => (current() ? +size(current().points)[axis].toFixed(2) : null),
+      (value) => {
+        const sides = size(current().points);
+        sides[axis] = value;
+        resize(current(), ...sides);
+        if (current() === fresh) pending = "fixed";
+      },
+    );
+    return input;
   });
-  scaleLabel.append(width);
-  $("cutNumbers").append(scaleLabel);
-  function span(item) {
-    const xs = item.points.map((p) => p[0]);
-    return Math.max(...xs) - Math.min(...xs);
-  }
-  liveNumber(
-    width,
-    () => (current() ? +span(current()).toFixed(2) : null),
-    (value) => {
-      const item = current();
-      const ratio = value / span(item);
-      item.points = item.points.map((p) => p.map((n) => n * ratio));
-      item.fx *= ratio;
-      item.fy *= ratio;
-    },
-  );
   field("fingerNumbers", "diameter", "Diameter (mm)", 4, 80);
   field("fingerNumbers", "fingerDepth", "Recess depth (mm)", 0.2, 160);
   field("fingerPosition", "fx", "Offset X (mm)", -500, 500);
@@ -407,7 +409,7 @@ export function cutEditor(units, change) {
     $("cutBandEnabled").checked = !!config.bandMM;
     $("cutBandOptions").hidden = !config.bandMM;
     $("objectFields").hidden = !item;
-    $("cutCount").textContent = config.items.length + " imported";
+    $("cutCount").textContent = config.items.length || "";
     $("objects").replaceChildren(
       ...config.items.map((o, i) => new Option(o.name, i)),
     );
@@ -415,6 +417,14 @@ export function cutEditor(units, change) {
     if (item) {
       if (document.activeElement !== $("cutName"))
         $("cutName").value = item.name;
+      const { shape } = item;
+      width.previousSibling.data =
+        shape === "circle" ? "Diameter (mm)" : "Width (mm)";
+      width.title = shape
+        ? "Size before clearance"
+        : "Rescale both axes before rotation and clearance";
+      length.title = "Size before clearance";
+      length.parentElement.hidden = shape !== "rectangle";
       $("finger").value = item.finger;
       $("fingerNumbers").hidden = item.finger === "off";
       $("fingerPosition").hidden = item.finger !== "manual";
@@ -457,7 +467,10 @@ export function cutEditor(units, change) {
     view();
   };
   function pinLayout() {
-    if (!layout || layout.cols > 12 || layout.rows > 12) return;
+    if (!layout) return;
+    pending = false;
+    fresh = null;
+    if (layout.cols > 12 || layout.rows > 12) return;
     config.frame = { cols: layout.cols, rows: layout.rows };
   }
   function drawRing() {
@@ -536,6 +549,7 @@ export function cutEditor(units, change) {
     clearTimeout(editTimer);
     editTimer = null;
     const token = ++revision;
+    pending = pack = pack || pending;
     if (pack || !current()) delete config.frame;
     valid = false;
     change(null);
@@ -551,6 +565,7 @@ export function cutEditor(units, change) {
     try {
       const result = await job("layout", { cutout: config, pack }, "layout");
       if (token !== revision) return;
+      pending = false;
       if (config.bodyMM != null && result.height !== config.bodyMM)
         throw Error(
           "Unable to apply these changes. Please refresh and try again.",
@@ -595,12 +610,14 @@ export function cutEditor(units, change) {
       if (token !== revision) return;
       preview = false;
       $("cutError").textContent = error.message;
+      pending = false;
       if (pack) return refresh(false);
     }
     view();
   }
   function selectObject(index) {
     labels.deselect();
+    fresh = null;
     selected = index;
     showRing = true;
     $("cutObjects").open = true;
@@ -752,7 +769,10 @@ export function cutEditor(units, change) {
       config.bodyMM = Math.max(14, config.bodyMM);
     refresh();
   };
-  $("pack").onclick = () => refresh(true);
+  $("pack").onclick = () => {
+    fresh = null;
+    refresh(true);
+  };
   $("deleteCut").onclick = () => {
     config.items.splice(selected, 1);
     if (!config.items.length) {
@@ -767,6 +787,7 @@ export function cutEditor(units, change) {
     if (config.items.length + items.length > 64)
       throw Error("Use up to 64 objects.");
     showRing = false;
+    fresh = null;
     selected = config.items.length;
     config.items.push(...items);
     preview = false;
@@ -776,6 +797,24 @@ export function cutEditor(units, change) {
   photos((shapes) =>
     add(shapes.map((points) => object(points, "Object " + ++serial))),
   );
+  function addShape(shape) {
+    if (config.items.length >= 64) {
+      $("cutError").textContent = "Use up to 64 objects.";
+      return;
+    }
+    const [name, points] =
+      shape === "circle"
+        ? ["Circle", circle(20)]
+        : ["Rectangle", rectangle(20, 40)];
+    add([{ ...object(points, `${name} ${++serial}`), shape }]);
+    fresh = current();
+    // Go straight to typing the measured size.
+    $("cutObjects").open = true;
+    width.focus();
+    width.select();
+  }
+  for (const button of document.querySelectorAll("[data-shape]"))
+    button.onclick = () => addShape(button.dataset.shape);
   $("copyCut").onclick = () => {
     if (config.items.length >= 64) return;
     add([{ ...current(), name: current().name + " copy" }]);
@@ -794,6 +833,8 @@ export function cutEditor(units, change) {
     },
     reset(saved, savedUnit = "U") {
       showRing = false;
+      pending = false;
+      fresh = null;
       config = saved ?? defaults();
       labels.reset();
       bandHeight = 3;

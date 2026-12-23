@@ -967,7 +967,7 @@ dialog p {
   line-height: 1.5;
   margin: 12px 0;
 }
-#emptyCut button,
+#startCut,
 #cutControls #upload,
 #calibrate #extract {
   background: var(--red);
@@ -975,6 +975,12 @@ dialog p {
   border: none;
   padding: 11px;
   margin: auto;
+}
+#emptyCut [data-shape] {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
 }
 #calibrate {
   width: min(680px, 95vw);
@@ -1317,6 +1323,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 .projectRow { display:flex; flex-wrap:wrap; align-items:center; padding:14px 22px; gap:18px; }
 .projectRow + .projectRow { border-top:1px solid var(--line); }
 #dashboard .openProject { display:block; flex:1 1 220px; min-width:0; text-align:left; font-size:19px; overflow-wrap:anywhere; border:0; padding:6px 0; }
+.projectRow .nameInput { flex:1 1 220px; margin:0 0 0 -9px; padding:0 8px; font:600 19px/1.25 var(--headline); }
 #dashboard .openProject:hover { background:white; color:var(--red); }
 .openProject small, #parts small { display:block; color:var(--muted); font:400 12px/1.5 Inter,sans-serif; margin-top:3px; }
 .badge { font-size:12px; border-radius:20px; padding:5px 10px; background:var(--concrete); }
@@ -1363,7 +1370,7 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   #dashboard h1 { width:100%; }
   #dashboard button { padding:9px 11px; }
   .projectRow { gap:8px; padding:12px; }
-  #dashboard .openProject { flex-basis:140px; }
+  #dashboard .openProject, .projectRow .nameInput { flex-basis:140px; }
   #driveInfo { width:100%; }
   #addParts button { padding:8px; gap:4px; font-size:13px; }
   #addParts img { display:none; }
