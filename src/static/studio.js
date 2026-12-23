@@ -20,6 +20,7 @@ import { riserGeometry, riserInputs } from "./riser.js";
 import { showNotes } from "./foldNotes.js";
 import { explainCorrections } from "./fieldNotes.js";
 import { addTips } from "./tips.js";
+import { adaptPage } from "./touch.js";
 import { magnetInputs } from "./magnets.js";
 import {
   current as project,
@@ -764,6 +765,7 @@ function restore(part, in3d) {
   showPart(type, in3d);
 }
 library = projects(snapshot, restore);
+adaptPage();
 addTips();
 keepFocus();
 explainCorrections();

@@ -398,8 +398,7 @@ dialog::backdrop {
     height: auto;
   }
   #viewer {
-    height: 45dvh;
-    min-height: 300px;
+    height: var(--viewer-height);
     position: sticky;
     top: 0;
     z-index: 3;
@@ -682,9 +681,6 @@ canvas {
     order: 3;
     width: 100%;
     margin-bottom: 6px;
-  }
-  #viewer {
-    height: 40dvh;
   }
 }
 #underside {
@@ -1063,7 +1059,7 @@ label[for="labelPicture"] {
   width: 92%;
   height: calc(100% - 155px);
   position: absolute;
-  touch-action: none;
+  touch-action: pinch-zoom;
   overflow: visible;
 }
 #layout g {
@@ -1169,7 +1165,7 @@ label[for="labelPicture"] {
 #calImage {
   width: 100%;
   height: 48vh;
-  touch-action: none;
+  touch-action: pinch-zoom;
   background: var(--concrete);
   display: block;
 }
@@ -1896,10 +1892,8 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 }
 @media(max-width:760px) {
   #arrange { display:flex; flex-direction:column-reverse; height:auto; }
-  #arrangeView { height:58dvh; min-height:380px; position:sticky; top:0; z-index:3; border-bottom:1px solid var(--line); }
+  #arrangeView { height:var(--drawer-height); position:sticky; top:0; z-index:3; border-bottom:1px solid var(--line); }
   #arrangeCamera { left:10px; top:10px; }
-  #layers { right:10px; }
-  #arrangeStatus { bottom:10px; font-size:12px; max-width:calc(100% - 20px); }
 }
 #printList { list-style:none; margin:0; padding:0; }
 #printList li { display:flex; align-items:center; justify-content:space-between; gap:10px; }
@@ -1921,15 +1915,11 @@ footer #filament[hidden] { display:none; }
   #arrangeSelected { top:78px; right:auto; left:22px; }
 }
 @media(max-width:760px) {
-  #arrangeSelected { top:64px; left:10px; max-width:calc(100% - 94px); padding:8px 10px; }
   #arrangeSelected small { display:none; }
 }
 #placedPicker { display:block; margin-top:12px; }
 #placedParts { width:100%; margin-top:6px; padding:9px; font:inherit; color:var(--ink); background:white; border:1px solid var(--control); border-radius:8px; }
 #layers #hideAbove { width:100%; height:auto; margin-top:4px; padding:7px 2px; font-size:11px; font-weight:600; line-height:1.25; text-align:center; border:1px solid var(--control); }
-@media(max-width:760px) {
-  #layer { height:96px; }
-}
 @media(min-width:1201px) and (max-height:800px) {
   #arrangeSelected { right:98px; }
 }
@@ -2100,8 +2090,8 @@ p.fieldNote:empty { display:none; }
 /* Zoomed in or on a small screen, everything has to stay in reach. */
 @media(max-width:760px) {
   /* A focused field must not hide behind the preview that stays on top. */
-  :root:has(> body > main:not([hidden])) { scroll-padding-top:calc(max(45dvh,300px) + 12px); }
-  :root:has(#arrange:not([hidden])) { scroll-padding-top:calc(max(58dvh,380px) + 12px); }
+  :root:has(> body > main:not([hidden])) { scroll-padding-top:calc(var(--viewer-height) + 12px); }
+  :root:has(#arrange:not([hidden])) { scroll-padding-top:calc(var(--drawer-height) + 12px); }
 }
 @media(max-width:760px) and (max-height:600px) {
   /* There is no room for both, so let the preview scroll away. */
@@ -2123,4 +2113,103 @@ p.fieldNote:empty { display:none; }
   #libraryFoot { display:contents; }
   #partLibrary #libraryAdded { position:sticky; bottom:42px; margin:0; padding:8px 0 4px; background:white; }
   #libraryDone { position:sticky; bottom:0; width:100%; border-radius:9px 9px 0 0; }
+}
+
+/* The bar that stands in for the sidebar while a part or layout is open and
+   the sidebar has no column of its own. */
+#railBar { display:none; }
+@media(max-width:1000px) {
+  #railBar:not([hidden]) { display:flex; gap:8px; }
+  #rail.folded { padding-block:8px; }
+  #rail.folded > :not(#railBar, #saveError) { display:none; }
+  #rail.unfolded #railBar { margin-bottom:16px; }
+  #railToggle { flex:1; min-width:0; justify-content:space-between; padding:6px 14px 6px 12px; text-align:left; border:1px solid var(--line); }
+  #railToggle > span { min-width:0; }
+  #railToggle :is(b,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #railToggle b { font-size:15px; font-weight:600; }
+  #railToggle small { font:400 12px/1.4 Inter,sans-serif; }
+  #railToggle::after { content:""; flex:none; width:7px; height:7px; border:solid var(--muted); border-width:0 1.8px 1.8px 0; transform:translateY(-2px) rotate(45deg); }
+  #railToggle[aria-expanded="true"]::after { transform:translateY(2px) rotate(225deg); }
+  #railClose { flex:none; padding-inline:14px; border:1px solid var(--line); }
+  #parts, #arrangements { align-items:flex-start; }
+  /* With the sidebar open there is room for whole rows. */
+  #rail.unfolded :is(#parts, #arrangements) { display:grid; max-height:none; overflow:visible; }
+  #rail.unfolded :is(.partButton, .layoutButton) { width:100%; max-width:none; }
+  #rail.unfolded .rowRename { width:44px; height:44px; }
+}
+
+/* Phones */
+@media(max-width:760px) {
+  :root { --viewer-height:max(42dvh,270px); --drawer-height:max(54dvh,340px); }
+  /* The first steps of a cutout are longer than the preview is tall. */
+  #viewer.empty { position:static; height:auto; }
+  #viewer.empty #cutBoard { position:static; }
+  /* The 3D library sets its display on the canvas itself. */
+  #viewer.empty > :not(#cutBoard) { display:none !important; }
+  /* So is the choice of a baseplate. */
+  #arrangeView:has(#plateChoice:not([hidden])) { position:static; height:auto; }
+  #arrangeView:has(#plateChoice:not([hidden])) > :not(#plateChoice) { display:none !important; }
+  #plateChoice { position:static; }
+  #inspect { right:64px; bottom:10px; max-width:calc(100% - 170px); }
+
+  /* Give the tray all the room, with its button in the corner. */
+  #dragHint { display:none; }
+  #layout { top:10px; height:calc(100% - 70px); }
+  #cutView { bottom:10px; padding:9px 12px; }
+
+  /* Keep the corners of the layout for buttons and the middle for parts. */
+  #layers { top:10px; right:10px; transform:none; gap:2px; padding:8px 4px 4px; }
+  #layer { display:none; }
+  #arrangeSelected { top:auto; bottom:10px; left:10px; right:10px; max-width:none; padding:8px 10px; }
+  #arrangeSelected h2 { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #arrange #arrangeSelected .bar { flex-wrap:nowrap; margin-top:6px; }
+  #arrange #arrangeSelected .bar button { flex:1 1 auto; padding-inline:6px; white-space:nowrap; }
+  #arrangeStatus { pointer-events:none; top:66px; font-size:12px; bottom:auto; left:10px; transform:none; max-width:calc(100% - 92px); text-align:left; }
+}
+@media(min-width:360px) and (max-width:760px) {
+  /* One row, which stays on top together with the preview. */
+  :root { --header-height:56px; }
+  header, header:has(#steps[hidden]) { flex-wrap:nowrap; height:var(--header-height); padding:0 10px; gap:4px; }
+  header #steps { order:0; flex:1; width:auto; min-width:0; margin:0 2px; }
+  header #steps button { padding-inline:4px; font-size:13px; white-space:nowrap; }
+  header #steps button span { display:none; }
+  header:has(#steps:not([hidden])) #projects span { display:none; }
+  header:has(#steps:not([hidden])) #projects { min-width:40px; padding:0; font-size:18px; }
+  /* A failed save has its own message below the header. */
+  header:has(#steps:not([hidden])) #saveState { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
+@media(min-width:360px) and (max-width:760px) and (min-height:601px) {
+  body > header:not(.plain) { position:sticky; top:0; z-index:5; background:white; }
+  #viewer, #arrangeView { top:var(--header-height); }
+  :root:has(> body > main:not([hidden])) { scroll-padding-top:calc(var(--header-height) + var(--viewer-height) + 12px); }
+  :root:has(#arrange:not([hidden])) { scroll-padding-top:calc(var(--header-height) + var(--drawer-height) + 12px); }
+}
+/* A phone on its side */
+@media(max-width:760px) and (max-height:500px) {
+  :root { --viewer-height:max(60dvh,200px); --drawer-height:max(70dvh,240px); }
+  #arrangeSelected { right:82px; }
+}
+@media(max-height:500px) and (min-width:761px) {
+  :root { --header-height:54px; }
+}
+
+/* Fingers need bigger targets than a mouse. These win over the sizes that each
+   panel sets for itself. */
+button, summary, label, select { touch-action:manipulation; }
+#cornerZoom { position:fixed; top:12px; left:12px; z-index:1; width:132px; height:132px; background:var(--concrete); border:3px solid white; border-radius:50%; box-shadow:0 3px 18px #0006; pointer-events:none; }
+#cornerZoom.right { left:auto; right:12px; }
+#cornerZoom path { fill:none; stroke:var(--red); stroke-width:1.5; }
+@media(pointer:coarse) {
+  /* Safari zooms the page when a field with smaller text gets the focus. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]), select { font-size:16px !important; }
+  .step button { width:38px !important; height:40px !important; }
+  .step input { padding:0 !important; }
+  .segments button, .toolbar button, .toolbar#measure, .toolbar#underside, #historyTools button,
+  #rail button:not(.help), #projects, #help, #reset, #defaults, #inspect,
+  .libraryCards .picks button, #clearFilters { min-height:40px; }
+  #historyTools button, #zoom button, header #help { min-width:40px; }
+  #rail .bar { gap:6px 10px; }
+  #rail .bar button { padding-inline:8px !important; font-size:14px; }
+  #projectSettings summary { padding-block:8px; }
+  .help::after { content:""; position:absolute; inset:-9px; }
 }

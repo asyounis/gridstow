@@ -7,7 +7,7 @@ import {
   updateThumbnail,
   resetThumbnails,
 } from "./thumbnails.js";
-import { focusOn, recoverFocus } from "./access.js";
+import { focusOn, pageTop, recoverFocus } from "./access.js";
 import {
   createHistory,
   historyKey,
@@ -492,6 +492,8 @@ export function projects(snapshot, restore) {
     );
     const { arrangements } = active.project;
     const current = arrangements[arranging]?.name ?? "";
+    $("railName").textContent = parts[selected]?.name ?? current;
+    $("railProject").textContent = name;
     $("arrangementName").textContent = current;
     $("editArrangementName").setAttribute(
       "aria-label",
@@ -509,8 +511,25 @@ export function projects(snapshot, restore) {
         ?.setAttribute("aria-label", "Rename part " + name);
     });
   }
+  // On a small screen the sidebar sits above the editor, so it folds into one
+  // bar while something is open.
+  let unfolded = false;
+  function fold() {
+    const open = selected >= 0 || arranging >= 0;
+    $("railBar").hidden = !open;
+    $("rail").classList.toggle("folded", open && !unfolded);
+    $("rail").classList.toggle("unfolded", open && unfolded);
+    $("railToggle").setAttribute("aria-expanded", unfolded);
+  }
+  $("railToggle").onclick = () => {
+    unfolded = !unfolded;
+    fold();
+    scrollTo(0, 0);
+  };
+  $("railClose").onclick = () => select(-1);
   function render() {
     const { parts } = active.project;
+    fold();
     $("locationName").textContent = locationName(active);
     $("partsTitle").textContent = "Parts (" + parts.length + ")";
     $("downloadModels").hidden = !parts.length;
@@ -582,18 +601,20 @@ export function projects(snapshot, restore) {
   let steady = false;
   function focusCurrent() {
     if (steady) return;
-    focusOn(
+    const el =
       arranging >= 0
         ? $("arrangements").children[arranging].querySelector(".layoutButton")
         : selected >= 0
           ? $("parts").children[selected].querySelector(".partButton")
-          : $("emptyParts").querySelector("h1"),
-    );
+          : $("emptyParts").querySelector("h1");
+    focusOn(el.checkVisibility() ? el : $("railToggle"));
+    pageTop();
   }
   // `added` is a new part to append: a type, and a name and design if it comes
   // from the library. The user's own parts also have a `unit` and `print`.
   function select(index, added, in3d) {
     finishRename();
+    if (!steady) unfolded = false;
     changed();
     selected = arranging = -1;
     drawer.close();

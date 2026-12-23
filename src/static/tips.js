@@ -1,6 +1,7 @@
 // The ? buttons. Each entry explains one setting in a sentence or two, by the
 // id of its control or heading. Settings that speak for themselves, such as
 // width, have none, because a ? on everything would be clutter.
+import { tapOrDrag } from "./touch.js";
 import { assumptions } from "./estimate.js";
 
 const magnets = (project) => ({
@@ -94,7 +95,7 @@ export const tips = {
 
   // Layout
   printedTitle:
-    "Click a part to add it, or drag it onto the baseplate. Drop it on a part with a stacking lip to stack it.",
+    tapOrDrag + " Drop it on a part with a stacking lip to stack it.",
   checkTitle:
     "Shows parts that can’t sit where they are, and parts that fit but could slide.",
   layoutFilamentName: assumptions,

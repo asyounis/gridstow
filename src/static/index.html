@@ -19,14 +19,14 @@
   <body>
     <header>
       <img class="logo" src="brand/logo_full_red.svg?v=13" width="106" alt="Grid Stow" />
-      <button id="projects" hidden>← Projects</button>
+      <button id="projects" aria-label="Projects" hidden>←<span>&nbsp;Projects</span></button>
       <div id="historyTools" role="group" aria-label="History" hidden>
         <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled><i data-icon="undo"></i></button
         ><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled><i data-icon="redo"></i></button>
       </div>
       <nav hidden id="steps" class="segments" aria-label="Workflow">
-        <button aria-pressed="true">1 · Design</button
-        ><button>2 · Print setup</button>
+        <button aria-pressed="true"><span>1 ·&nbsp;</span>Design</button
+        ><button><span>2 ·&nbsp;</span>Print setup</button>
       </nav>
       <span id="saveState" role="status"></span>
       <button id="help"><i data-icon="help"></i>Show tutorial</button>
@@ -75,6 +75,10 @@
     </div>
     <div id="workspace" hidden>
       <div id="rail" role="region" aria-label="Project">
+        <div id="railBar" hidden>
+          <button id="railToggle" aria-expanded="false" aria-controls="rail"><span><b id="railName"></b><small id="railProject"></small></span></button>
+          <button id="railClose">Close <span aria-hidden="true">×</span></button>
+        </div>
         <button id="projectTitle" title="Rename project"></button>
         <small id="locationName"></small>
         <div class="bar">
@@ -179,7 +183,7 @@
               <select id="arrangePlate"></select>
             </section>
             <section>
-              <h2 id="printedTitle">Printed parts <small>Click or drag</small></h2>
+              <h2 id="printedTitle">Printed parts <small><span data-touch="Tap to add">Click or drag</span></small></h2>
               <button id="fillDrawer" aria-haspopup="dialog">Auto-fill drawer</button>
               <div id="arrangeParts"></div>
               <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
@@ -1066,7 +1070,7 @@
               <li>Split the box into compartments.</li>
               <li>Turn on the <b>Stacking lip</b> so other parts lock on top.</li>
               <li>Add a <b>Label shelf</b> with a name or picture.</li>
-              <li>Click a title such as <b>Finger access</b> or <b>Lid</b> for more settings.</li>
+              <li><span data-touch="Tap">Click</span> a title such as <b>Finger access</b> or <b>Lid</b> for more settings.</li>
             </ol>
           </figcaption>
         </figure>
@@ -1089,7 +1093,7 @@
             <ol>
               <li>Search for what you want to store.</li>
               <li>Or browse the categories. <b>Filters</b> narrow them down by size.</li>
-              <li>Click a part to add it. <b>Save to my library</b> keeps your own parts here too.</li>
+              <li><span data-touch="Tap">Click</span> a part to add it. <b>Save to my library</b> keeps your own parts here too.</li>
             </ol>
           </figcaption>
         </figure>
@@ -1110,7 +1114,7 @@
             <p>Plan the drawer before you print. Parts that don’t fit turn red.</p>
             <ol>
               <li>Choose <b>+ New layout</b> and pick a baseplate.</li>
-              <li>Click or drag parts into place, or let <b>Auto-fill drawer</b> do it. <b>R</b> rotates a part.</li>
+              <li><span data-touch="Tap a part to add it and drag it into place">Click or drag parts into place</span>, or let <b>Auto-fill drawer</b> do it. <span data-touch="Rotate 90° turns the selected part."><b>R</b> rotates a part.</span></li>
               <li>Drop a part on a box with a stacking lip to stack it. The slider changes layer.</li>
             </ol>
           </figcaption>
@@ -1170,7 +1174,7 @@
           <img src="guide/3-stl.jpg" width="1200" height="900" loading="lazy" alt="Orient the part window with a bolt lying on its side, partly sunk into the tray" />
           <figcaption>
             <h2>Or add an STL model</h2>
-            <p>Have a 3D model? Choose <b>Upload STL</b>. Click the face that should point down, or drag the rings. Set how deep the part sinks in, then choose <b>Add cutaway</b>.</p>
+            <p>Have a 3D model? Choose <b>Upload STL</b>. <span data-touch="Tap">Click</span> the face that should point down, or drag the rings. Set how deep the part sinks in, then choose <b>Add cutaway</b>.</p>
           </figcaption>
         </figure>
         <figure>
@@ -1191,7 +1195,7 @@
           <img src="guide/6-pocket.jpg" width="1200" height="900" loading="lazy" alt="Depth, clearance and finger recess settings outlined for a selected wrench" />
           <figcaption>
             <h2>Set up each pocket</h2>
-            <p>Click a pocket to select it. Set its <b>Depth</b>, and raise <b>Clearance</b> for a looser fit. <b>Finger recesses</b> make room to grip the tool.</p>
+            <p>Select a pocket on the tray. Set its <b>Depth</b>, and raise <b>Clearance</b> for a looser fit. <b>Finger recesses</b> make room to grip the tool.</p>
           </figcaption>
         </figure>
         <figure>
@@ -1243,8 +1247,8 @@
         <button id="cancelPhoto">Cancel</button>
       </div>
       <p>
-        Drag the dots onto the paper corners, or press Tab to reach a dot and
-        move it with the arrow keys. Hold Shift for bigger steps. Match the sheet
+        Drag the dots onto the paper corners<span data-touch=".">, or press Tab to reach a dot and
+        move it with the arrow keys. Hold Shift for bigger steps.</span> Match the sheet
         orientation shown in the photo.
       </p>
       <div class="pair">
@@ -1268,6 +1272,10 @@
         <polygon />
         <g role="application" aria-label="Paper corners"></g>
       </svg>
+      <svg id="cornerZoom" aria-hidden="true" hidden>
+        <image />
+        <path vector-effect="non-scaling-stroke" />
+      </svg>
       <p id="cornerStatus" class="srOnly" role="status"></p>
       <p id="photoStatus" role="status"></p>
       <button id="extract">Import objects</button>
@@ -1278,7 +1286,7 @@
         <button id="cancelStl">Cancel</button>
       </div>
       <p>
-        Click a face to turn it down, or drag a colored ring to rotate. The red
+        <span data-touch="Tap">Click</span> a face to turn it down, or drag a colored ring to rotate. The red
         area sits inside the tray.
       </p>
       <canvas id="stlView" tabindex="0" role="application" aria-label="Part preview. Up and Down arrows tip the part, Left and Right roll it, and Shift with Left or Right spins it, 5 degrees at a time."></canvas>
@@ -1307,9 +1315,9 @@
         >
       </div>
       <p>
-        Part size: <span id="stlSize" role="status"></span>. Rings snap every 5°. Hold
+        Part size: <span id="stlSize" role="status"></span>. Rings snap every 5°.<span data-touch=""> Hold
         Alt/Option for free rotation. With the preview focused, arrow keys rotate
-        by 5° and Shift with Left or Right spins the part.
+        by 5° and Shift with Left or Right spins the part.</span>
       </p>
       <p id="stlStatus" role="status"></p>
       <button id="addStl">Add cutaway</button>
@@ -1369,7 +1377,7 @@
         </div>
       </div>
       <div id="libraryFoot">
-        <p id="libraryNote">Click parts to add them. Each one can be edited afterwards. Check the fit with one print before making a full set.</p>
+        <p id="libraryNote"><span data-touch="Tap">Click</span> parts to add them. Each one can be edited afterwards. Check the fit with one print before making a full set.</p>
         <p id="libraryAdded" role="status"></p>
         <button id="libraryDone" class="primary">Done</button>
       </div>

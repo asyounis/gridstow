@@ -109,6 +109,11 @@ export function focusOn(el) {
   if (!el.matches("button, input, select, [tabindex]")) el.tabIndex = -1;
   el.focus({ preventScroll: true });
 }
+// Go back to the top where the page scrolls as a whole, which is where the
+// folded sidebar shows. On larger screens each panel scrolls by itself.
+export function pageTop() {
+  if (document.getElementById("railBar").checkVisibility()) scrollTo(0, 0);
+}
 const usable = (el) =>
   el?.isConnected &&
   el !== document.body &&

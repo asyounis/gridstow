@@ -155,7 +155,8 @@ function createView(changed) {
       !start ||
       moved ||
       e.button !== 0 ||
-      Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5
+      Math.hypot(e.clientX - start[0], e.clientY - start[1]) >
+        (e.pointerType === "touch" ? 10 : 5)
     )
       return;
     const box = canvas.getBoundingClientRect();
@@ -287,10 +288,7 @@ export function stlImporter(done, fail) {
     axis[name] = 1;
     view.pivot.quaternion
       .premultiply(
-        new T.Quaternion().setFromAxisAngle(
-          axis,
-          (degrees * Math.PI) / 180,
-        ),
+        new T.Quaternion().setFromAxisAngle(axis, (degrees * Math.PI) / 180),
       )
       .normalize();
     update();

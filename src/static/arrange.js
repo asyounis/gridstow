@@ -25,6 +25,7 @@ import {
 } from "./arrangement.js";
 import { amount, layoutTotal, weight } from "./estimate.js";
 import { hotkey, needsSelection } from "./hotkeys.js";
+import { tapOrDrag, touch } from "./touch.js";
 import { block, measure, partGeometry, place, seat } from "./layoutModel.js";
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,7 @@ function createView(container) {
     const w = container.clientWidth,
       h = container.clientHeight;
     if (!w || !h) return;
+    const phone = w < 520;
     direction ??= camera.position.clone().sub(controls.target);
     Object.assign(camera, {
       left: -w / 2,
@@ -77,11 +79,13 @@ function createView(container) {
       .applyMatrix4(camera.matrixWorldInverse)
       .getSize(new T.Vector3());
     camera.zoom = Math.min(
-      // Leave room for the layer slider on both sides to stay centered.
-      Math.max(80, w - (w < 520 ? 150 : 220)) / size.x,
-      Math.max(80, h - 130) / size.y,
+      // Leave room for the layer controls on both sides to stay centered.
+      Math.max(80, w - (phone ? 150 : 220)) / size.x,
+      Math.max(80, h - (phone ? 166 : 130)) / size.y,
     );
-    camera.updateProjectionMatrix();
+    // On a phone, the buttons of the selected part cover the bottom of the view.
+    if (phone) camera.setViewOffset(w, h, 0, 22, w, h);
+    else camera.clearViewOffset();
     controls.update();
     render();
   }
@@ -609,7 +613,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
           (base.slides.length
             ? " · Can slide toward the " + base.slides.join(" and ")
             : " · Locks in") +
-          " · Press R to rotate",
+          (touch ? "" : " · Press R to rotate"),
       !!bad,
     );
   }
@@ -632,10 +636,29 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     const plane = new T.Plane(new T.Vector3(0, 1, 0), -height);
     return view.aim(e).ray.intersectPlane(plane, point);
   }
+  // A second finger turns a drag into a pinch. The orbit controls ignored the
+  // first finger while it held a part, so tell them about it now.
+  let pinching = false;
+  function pinch(first) {
+    cancelDrag();
+    pinching = true;
+    first.target.dispatchEvent(new PointerEvent("pointerdown", first));
+    pinching = false;
+  }
   stage.addEventListener(
     "pointerdown",
     (e) => {
-      if (drag || e.button !== 0 || e.target.localName !== "canvas" || !grid)
+      if (drag?.start && !e.isPrimary && e.pointerType === "touch")
+        return pinch(drag.first);
+      // Only the first finger picks up a part, so a pinch never grabs one.
+      if (
+        drag ||
+        pinching ||
+        !e.isPrimary ||
+        e.button !== 0 ||
+        e.target.localName !== "canvas" ||
+        !grid
+      )
         return;
       stage.focus({ preventScroll: true });
       const [hit] = view
@@ -651,6 +674,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
       view.controls.enabled = false;
       const { x, y } = find(selected);
       drag = { id: e.pointerId, start: hit.point, x, y, turns: 0, last: e };
+      drag.first = e;
       drag.rotate = () => {
         drag.turns = (drag.turns + 1) % 4;
         dragSelected();
@@ -868,11 +892,7 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     active = Math.max(1, layers());
     setPlate();
     refresh();
-    say(
-      placed.length
-        ? notice
-        : "Click a part to add it, or drag it onto the baseplate.",
-    );
+    say(placed.length ? notice : tapOrDrag);
     notice = "";
     loadModels(token);
   }

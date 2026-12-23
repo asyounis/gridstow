@@ -28,6 +28,7 @@ import { defaultCutout, pocket } from "./defaults.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
+import { magnified, nearestPoint, touch } from "./touch.js";
 import { pitchOf } from "./engine/plan.js";
 import { showNotes } from "./foldNotes.js";
 import { magnetInputs } from "./magnets.js";
@@ -175,23 +176,61 @@ function photos(add) {
     draw();
     $("cornerStatus").textContent = cornerText(i, corners[i], photo.size);
   };
+  // A finger hides the corner it is moving, so show it enlarged in the half of
+  // the window that the finger is not in.
+  const zoom = $("cornerZoom");
+  function magnify({ clientX }) {
+    const diameter = zoom.clientWidth;
+    const { a } = svg.getScreenCTM();
+    const [x, y, size] = magnified(corners[drag.index], a, diameter);
+    zoom.setAttribute("viewBox", [x, y, size, size].join(" "));
+    zoom
+      .querySelector("path")
+      .setAttribute(
+        "d",
+        `M${x} ${y + size / 2}h${size}M${x + size / 2} ${y}v${size}`,
+      );
+    zoom.classList.toggle("right", clientX < innerWidth / 2);
+  }
   svg.onpointerdown = (e) => {
-    if (!e.target.hasAttribute("data-index")) return;
-    drag = +e.target.dataset.index;
+    if (drag || !e.isPrimary || !photo) return;
+    const { x, y } = local(svg, e);
+    const reach = (e.pointerType === "mouse" ? 14 : 32) / svg.getScreenCTM().a;
+    const index = nearestPoint([x, y], corners, reach);
+    if (index < 0) return;
+    // Keep the dot where it is until the pointer moves, even if it was grabbed
+    // by its edge.
+    const [cx, cy] = corners[index];
+    drag = { index, id: e.pointerId, from: [cx, cy], offset: [cx - x, cy - y] };
     svg.setPointerCapture(e.pointerId);
+    if (e.pointerType === "mouse") return;
+    zoom.removeAttribute("hidden");
+    magnify(e);
   };
   svg.onpointermove = (e) => {
-    if (drag == null) return;
-    const p = local(svg, e);
-    corners[drag] = clampPoint([p.x, p.y], photo.size);
+    if (e.pointerId !== drag?.id) return;
+    const { x, y } = local(svg, e);
+    const [dx, dy] = drag.offset;
+    corners[drag.index] = clampPoint([x + dx, y + dy], photo.size);
+    draw();
+    if (!zoom.hasAttribute("hidden")) magnify(e);
+  };
+  // The browser takes over when a second finger zooms the page.
+  svg.onpointercancel = () => {
+    if (!drag) return;
+    corners[drag.index] = drag.from;
     draw();
   };
-  svg.onlostpointercapture = () => (drag = null);
+  svg.onlostpointercapture = () => {
+    drag = null;
+    zoom.setAttribute("hidden", "");
+  };
   $("upload").onclick = $("startCut").onclick = () => file.click();
   $("cancelPhoto").onclick = () => dialog.close();
   dialog.onclose = () => {
     photo = null;
-    svg.querySelector("image").removeAttribute("href");
+    for (const img of [svg, zoom].map((el) => el.querySelector("image")))
+      img.removeAttribute("href");
   };
   file.onchange = async () => {
     const source = file.files[0];
@@ -215,10 +254,14 @@ function photos(add) {
       landscape = side(0, 1) + side(2, 3) > side(1, 2) + side(3, 0);
       paper();
       svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      const img = svg.querySelector("image");
-      img.setAttribute("href", canvas.toDataURL("image/jpeg", 0.9));
-      img.setAttribute("width", w);
-      img.setAttribute("height", h);
+      const href = canvas.toDataURL("image/jpeg", 0.9);
+      for (const img of [svg, zoom].map((el) => el.querySelector("image")))
+        for (const [key, value] of Object.entries({
+          href,
+          width: w,
+          height: h,
+        }))
+          img.setAttribute(key, value);
       $("photoStatus").textContent = result.manual
         ? "Paper not found. Set all four corners manually."
         : "";
@@ -622,6 +665,8 @@ export function cutEditor(units, change) {
   function view() {
     const show = active && !$("design").hidden;
     $("cutBoard").hidden = !show || preview;
+    // The first steps are taller than the preview on a phone.
+    $("viewer").classList.toggle("empty", show && !current());
     // The board covers the 3D view, so keep Tab out of the buttons behind it.
     for (const el of $("viewer").children)
       el.inert =
@@ -693,7 +738,7 @@ export function cutEditor(units, change) {
       <circle r="3" fill="var(--ink)" stroke="white"/>
       <g id="turnHandle" transform="rotate(${angle})">
         <g transform="translate(0 -${radius})">
-          <title>Rotate ${labels.active ? "label" : "object"} · Hold Alt/Option to skip snapping</title>
+          <title>Rotate ${labels.active ? "label" : "object"}${touch ? "" : " · Hold Alt/Option to skip snapping"}</title>
           <circle r="18" fill="transparent"/>
           <circle r="12" fill="var(--ink)" stroke="white" stroke-width="2"/>
           <path d="M5 0a5 5 0 1 1-1-3M4 -7v4h-4" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round"/>

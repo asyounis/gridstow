@@ -331,6 +331,7 @@ try {
   await page.waitForSelector("#plateChoice");
   await page.setViewportSize({ width: 390, height: 800 });
   await click(".newPlate");
+  await click("#railToggle");
   await click('.layoutButton:has-text("Utensils")');
   await click('#plateCards button:has-text("Baseplate 1")');
   await page.waitForSelector('#placedCount:text("4")');

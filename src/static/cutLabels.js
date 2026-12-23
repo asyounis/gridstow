@@ -1,6 +1,7 @@
 // The text labels of a cutout tray: the panel section and dragging them on the
 // board. cutout.js passes in what the two share.
 import { pitchOf } from "./engine/plan.js";
+import { touch } from "./touch.js";
 
 const $ = (id) => document.getElementById(id);
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
@@ -157,7 +158,9 @@ export function labelEditor({
       g.innerHTML = `<rect x="${-width / 2}" y="${-height / 2}" width="${width}" height="${height}" fill="transparent" stroke="${bad || active ? color : "none"}" stroke-width="${pixel * 1.6}" stroke-dasharray="${pixel * 4} ${pixel * 2}"/>
         <path d="${path}" fill="${bad ? color : config().textColor}" fill-rule="evenodd" stroke="var(--ink)" stroke-width="${pixel * 0.55}" paint-order="stroke"/>`;
       if (active) {
-        g.innerHTML += `<circle data-resize="true" cx="${width / 2}" cy="${height / 2}" r="${pixel * 6}" fill="${color}" stroke="white" stroke-width="${pixel * 1.5}"><title>Resize label</title></circle>`;
+        // The clear circle makes the corner big enough for a finger.
+        g.innerHTML += `<circle data-resize="true" cx="${width / 2}" cy="${height / 2}" r="${pixel * (touch ? 18 : 6)}" fill="transparent"/>
+          <circle data-resize="true" cx="${width / 2}" cy="${height / 2}" r="${pixel * 6}" fill="${color}" stroke="white" stroke-width="${pixel * 1.5}"><title>Resize label</title></circle>`;
       }
       board.append(g);
     });

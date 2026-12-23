@@ -1,7 +1,7 @@
 // Print setup: the printer form, how a part splits into build plates, the
 // filament estimate and the download. Every change plans the part again in the
 // worker.
-import { fieldProblem, focusOn, recoverFocus } from "./access.js";
+import { fieldProblem, focusOn, pageTop, recoverFocus } from "./access.js";
 import { job } from "./api.js";
 import { amount } from "./estimate.js";
 import { printSettings, sampleRequest } from "./models.js";
@@ -344,10 +344,15 @@ export function setupPrint(scene, model, design, view) {
     refresh();
   }
   $("steps").children[0].onclick = () => switchTab(false);
-  $("steps").children[1].onclick = () => switchTab(true);
+  // An undo calls this without an event and keeps its place.
+  $("steps").children[1].onclick = (e) => {
+    switchTab(true);
+    if (e) pageTop();
+  };
   $("next").onclick = () => {
     switchTab(true);
     focusOn($("setupTitle"));
+    pageTop();
   };
   for (const button of $("fits").children) {
     button.onclick = () => {

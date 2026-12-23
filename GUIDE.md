@@ -84,7 +84,7 @@ Turn on **Carrying tray** under **Walls and handles** to put walls around a base
 
 Grid Stow doesn’t calculate how much weight a tray can carry. That depends on the filament and print settings, so try a loaded tray low over a table first.
 
-Drag to orbit above and below the plate. Underside jumps to a straight-on bottom view. Scroll to zoom, and right-drag to pan. On touchscreens, pinch to zoom or use two fingers to pan. Fit to view resets the camera. Reset restores all defaults.
+Drag to orbit above and below the plate. Underside jumps to a straight-on bottom view. Scroll to zoom, and right-drag to pan. On touchscreens, pinch to zoom or use two fingers to pan. On a phone, the project's parts and layouts fold into the bar above the preview. Tap it to open them. Fit to view resets the camera. Reset restores all defaults.
 
 ## Boxes
 

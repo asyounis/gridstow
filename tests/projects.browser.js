@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { unfold } from "./unfold.js";
+import { unfold, unfoldRail } from "./unfold.js";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -86,7 +86,11 @@ try {
     return r.fulfill({ json: folder });
   });
   await page.goto(url);
-  const click = (selector) => page.click(selector);
+  // Most of this runs at phone size, where the sidebar folds.
+  const click = async (selector) => {
+    if (await page.isVisible("#railBar")) await unfoldRail(page, selector);
+    await page.click(selector);
+  };
   const saved = () => page.waitForSelector('#saveState:text("Saved")');
   async function create(name, location) {
     // The first project list may still be loading.
@@ -140,6 +144,7 @@ try {
   assert.notEqual(images[0], images[1]);
   await click(".partRow:first-child .partButton");
   assert.equal(await page.inputValue("#size0"), "9");
+  await unfoldRail(page, "#partTools");
   assert(await page.isVisible(".partRow:first-child #partTools"));
   assert.equal(await page.textContent("#partName"), "Top drawer");
   await rename("#editPartName", "Discarded", "Escape");

@@ -275,6 +275,8 @@ try {
   await focused("#emptyParts h1");
   await press("#cardBox");
   assert.deepEqual(await covered(), [[], 320]);
+  await press("#railToggle");
+  assert.deepEqual(await covered(), [[], 320]);
   await press("#closePart");
   await press("#addFromLibrary");
   await page.fill("#librarySearch", "AAA");
