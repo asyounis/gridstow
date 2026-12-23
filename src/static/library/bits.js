@@ -1,4 +1,4 @@
-import { board, grid } from "./holders.js";
+import { bins, board, grid } from "./holders.js";
 
 const INCH = 25.4;
 const inches = (fraction) => {
@@ -153,10 +153,55 @@ const drives = {
     columns: 4,
   },
 };
+// ISO 2725-2:2015, impact sockets. The 1/2 inch table isn't public, so those get
+// bins.
+const impactDrives = {
+  "1/4": {
+    units: 3,
+    limits: [
+      [4, 7.8],
+      [5, 9.1],
+      [5.5, 9.7],
+      [6, 10.3],
+      [7, 11.6],
+      [8, 12.8],
+      [9, 14.1],
+      [10, 15.3],
+      [11, 16.6],
+      [12, 17.8],
+      [13, 19.1],
+      [14, 20.4],
+    ],
+    metric: [4, 5, 5.5, ...range(6, 14, 1)],
+    inch: [
+      "3/16",
+      "7/32",
+      "1/4",
+      "9/32",
+      "5/16",
+      "11/32",
+      "3/8",
+      "7/16",
+      "1/2",
+    ],
+    columns: 3,
+  },
+  "3/8": {
+    units: 4,
+    limits: [
+      [12, 20],
+      [19, 28],
+      [24, 34],
+    ],
+    metric: range(7, 19, 1),
+    inch: ["5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "11/16", "3/4"],
+    columns: 4,
+  },
+};
 // The standard has no inch sizes. They use the next metric size up.
 const outside = (limits, size) => limits.find(([most]) => size <= most)[1];
-const sockets = (system, title, unit, toSize) =>
-  Object.entries(drives).map(([drive, { units, limits, columns, ...sets }]) => {
+const sockets = (system, title, unit, toSize, from = drives) =>
+  Object.entries(from).map(([drive, { units, limits, columns, ...sets }]) => {
     const sizes = sets[system];
     return {
       name: `${title} socket holder, ${drive} inch drive`,
@@ -176,6 +221,11 @@ const sockets = (system, title, unit, toSize) =>
     };
   });
 
+const impactBins = [
+  ["1/2 inch impact socket bin", '1/2"'],
+  ["3/4 inch impact socket bin", '3/4"'],
+];
+
 export default {
   id: "bits",
   name: "Bits and sockets",
@@ -191,6 +241,28 @@ export default {
       id: "inch-sockets",
       name: "Inch sockets",
       items: sockets("inch", "Inch", "inch", inches),
+    },
+    {
+      id: "impact-sockets",
+      name: "Impact sockets",
+      items: [
+        ...sockets("metric", "Metric impact", "mm", Number, impactDrives),
+        ...sockets("inch", "Inch impact", "inch", inches, impactDrives),
+        ...bins(
+          impactBins.map(([name, label]) => [
+            name,
+            "Impact " + label,
+            "Any size, standing or lying",
+            "ratchet, wrench, nut",
+            [
+              [2, 4],
+              [2, 3],
+              [3, 4],
+            ],
+            { units: 6 },
+          ]),
+        ),
+      ],
     },
   ],
 };

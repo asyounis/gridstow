@@ -38,6 +38,73 @@ const divided = Object.entries(layouts).map(([count, compartments]) => {
   };
 });
 
+const square = [
+  [2, 2],
+  [3, 3],
+  [4, 4],
+  [3, 2],
+  [4, 2],
+  [4, 3],
+];
+const diagonal = [2, 3, 4, 5].map((slots) => ({
+  name: `Diagonal box, ${slots} compartments`,
+  detail: "For things longer than the box is wide",
+  keywords: ["bin", "divider", "dividers", "angled", "slanted", "organizer"],
+  ...box({
+    // Each compartment keeps a useful width.
+    cells: slots < 4 ? [2, 2] : [4, 4],
+    sizes: square.filter(([w, d]) => w * d >= (slots < 4 ? 4 : 9)),
+    units: 6,
+    heights: [3, 6, 9],
+    diagonal: true,
+    slots,
+    angle: 45,
+    lean: "right",
+  }),
+}));
+
+const lidded = [
+  ["Box with snap-on lid", "snap", "Clicks onto the box", {}],
+  ["Box with flat lid", "flat", "Lifts off", {}],
+  [
+    "Box with stackable lid",
+    "stack",
+    "Another box fits on the lid",
+    { stackable: [true] },
+  ],
+  [
+    "Box with hinged lid",
+    "hinged",
+    "Turns on a piece of 1.75 mm filament",
+    { stackable: [false] },
+  ],
+  [
+    "Box with latching lid",
+    "latch",
+    "Hinged, stays shut",
+    { stackable: [false] },
+  ],
+].map(([name, type, detail, options]) => ({
+  name,
+  detail,
+  keywords: ["bin", "cover", "closed", "case", "dust", "top"],
+  ...box({
+    cells: [2, 2],
+    sizes: [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+      [3, 3],
+      [4, 2],
+    ],
+    units: 6,
+    heights: [3, 6, 9],
+    lid: { type, gap: 0.2 },
+    ...options,
+  }),
+}));
+
 export default {
   id: "boxes",
   name: "Boxes",
@@ -53,5 +120,7 @@ export default {
       items: general(", blank label", "Shelf for a sticker", ["shelf"], ""),
     },
     { id: "divided", name: "Divided", items: divided },
+    { id: "diagonal", name: "Diagonal dividers", items: diagonal },
+    { id: "lids", name: "With a lid", items: lidded },
   ],
 };
