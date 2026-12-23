@@ -731,9 +731,43 @@ canvas {
 .home-credits a:hover {
   color: var(--red);
 }
-.home-credits > a {
-  justify-self: end;
-  text-align: right;
+.credit-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 18px;
+}
+header.plain {
+  min-height: var(--header-height);
+}
+.privacy {
+  display: block;
+  height: auto;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 40px 22px 60px;
+  font: 400 16px/1.6 "Inter", sans-serif;
+}
+.privacy h1 {
+  font-size: 32px;
+}
+.privacy h2 {
+  font-size: 20px;
+  margin-top: 32px;
+}
+.privacy p {
+  color: var(--ink);
+  font: inherit;
+  margin-top: 12px;
+}
+.privacy a {
+  color: var(--red);
+  text-underline-offset: 3px;
+}
+.privacy .updated {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 32px;
 }
 .compatibility {
   text-align: center;

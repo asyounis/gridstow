@@ -412,6 +412,23 @@ try {
   assert.match(await page.textContent("#modelList .error"), /larger bed/);
   assert.equal(await page.locator("#modelList input:checked").count(), 1);
   await click("#cancelModels");
+  // The privacy page opens beside the app, so a Drive connection survives.
+  await page.goto(url);
+  const [privacy] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.click("text=Privacy"),
+  ]);
+  await privacy.waitForLoadState();
+  assert.equal(await privacy.textContent("h1"), "Privacy");
+  assert.equal(
+    await privacy.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  await privacy.click("header a");
+  await privacy.waitForSelector("#newProject");
+  await privacy.close();
   assert.deepEqual(errors, []);
   console.log(
     "Multi-part editing, migration, moves and simulated Drive recovery passed.",

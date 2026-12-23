@@ -29,7 +29,14 @@ export default defineConfig({
     include: ["@techstark/opencv-js", "libheif-js/wasm-bundle.js", "fflate"],
     exclude: ["manifold-3d", "geos-wasm"],
   },
-  build: { outDir: "../../dist", emptyOutDir: true, target: "es2022" },
+  build: {
+    outDir: "../../dist",
+    emptyOutDir: true,
+    target: "es2022",
+    rollupOptions: {
+      input: ["src/static/index.html", "src/static/privacy.html"],
+    },
+  },
   plugins: [
     {
       name: "third-party-licenses",
