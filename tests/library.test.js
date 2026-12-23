@@ -15,6 +15,7 @@ import {
   summary,
   valuesOf,
   versionsOf,
+  versionWith,
 } from "../src/static/library/catalog.js";
 import { plateLayout } from "../src/static/baseplate.js";
 import { drawers } from "../src/static/library/furniture.js";
@@ -244,6 +245,36 @@ test("labels can be left out, and a filter finds either kind", () => {
       const most = (found) => Math.max(...found.get(item).map((p) => p.holds));
       assert(most(plain) >= most(labeled), item.name);
     }
+});
+test("long bins come with or without a finger cutout", () => {
+  const forks = items.find((item) => item.name === "Fork bin");
+  const { stackable, cells } = forks;
+  assert.deepEqual(forks.design.notchSides, ["front"]);
+  const plain = versionWith(forks, forks, "cutouts", false);
+  assert.deepEqual(plain.design.notchSides, []);
+  assert.deepEqual(
+    [plain.stackable, plain.design.label, plain.cells],
+    [stackable, "Forks", cells],
+  );
+});
+test("everyday things turn up in a search", () => {
+  const finds = {
+    "6x2 magnet": "6x2 magnet holder",
+    608: "608 bearings",
+    "o ring 010": "AS568-010 O-rings",
+    fork: "Fork bin",
+    "k-cup": "K-Cup pod holder",
+    "post-it": "Sticky note box, 76 × 76",
+    "band-aid": "Bandage bin",
+    toothbrush: "Toothbrush bin",
+    "raspberry pi pico": "Raspberry Pi Pico bin",
+    bobbin: "L style bobbin holder, small",
+  };
+  for (const [query, name] of Object.entries(finds))
+    assert(
+      [...search(items, query).keys()].some((item) => item.name === name),
+      query,
+    );
 });
 test("every battery holder names its battery", () => {
   const holders = items.filter((item) => item.category.id === "batteries");
