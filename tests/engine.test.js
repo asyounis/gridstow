@@ -367,3 +367,47 @@ test("block lip and manual depth settings", () => {
     assert.ok(z.some((n) => Math.abs(n - height + 12) < 1e-4));
   }
 });
+test("oversized layouts and outlines are refused", () => {
+  const square = (n) => [
+    [0, 0],
+    [n, 0],
+    [n, n],
+    [0, n],
+  ];
+  assert.throws(
+    () => layout(design([item({ points: square(600) })]), true),
+    /exceed the 12 × 12 grid/,
+  );
+  assert.match(
+    layout(design([item({ points: square(600) })])).error,
+    /12 × 12 cells/,
+  );
+  assert.throws(
+    () => layout(design([item({ points: Array(4097).fill([0, 0]) })])),
+    /3–4096 points/,
+  );
+  const dense = Array.from({ length: 4000 }, (_, i) => [
+    10 * Math.cos((i * Math.PI) / 2000),
+    10 * Math.sin((i * Math.PI) / 2000),
+  ]);
+  assert.throws(
+    () => layout(design(Array(5).fill(item({ points: dense })))),
+    /Too many outline points/,
+  );
+});
+test("a photo without objects explains what to do", async () => {
+  await assert.rejects(
+    capture({
+      size: [400, 600],
+      pixels: new Uint8Array(240000).fill(240),
+      corners: [
+        [40, 40],
+        [360, 40],
+        [360, 560],
+        [40, 560],
+      ],
+      paper: [160, 260],
+    }),
+    /No objects found/,
+  );
+});
