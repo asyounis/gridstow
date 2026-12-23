@@ -1,4 +1,6 @@
 import * as T from "three";
+import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cellsIn, standard } from "./engine/grid.js";
 import {
   fitsHalf,
@@ -8,6 +10,7 @@ import {
   openingArms,
   plateBase,
 } from "./engine/magnets.js";
+import { fits, section, trayHandles } from "./engine/walls.js";
 
 // The standard grid. Designs for another one carry their own `pitch`.
 export const pitch = standard;
@@ -169,6 +172,78 @@ function magnetCell(hole, floor, solid, pitch, width, depth) {
   return triangles;
 }
 
+// Walls and handles around a plate, for previews. Null for a plain plate.
+export function trayWalls(plate, { style, magnets, walls }) {
+  if (!walls) return null;
+  const { pitch = standard } = plate;
+  const w = plate.width * pitch + plate.left + plate.right,
+    h = plate.depth * pitch + plate.back + plate.front;
+  const positions = [],
+    shades = [];
+  const shade = (count, value) => {
+    for (let i = 0; i < count * 3; i++) shades.push(value);
+  };
+  const ring = ([margin, y]) =>
+    [0, 1, 2, 3].flatMap((corner) =>
+      Array.from({ length: 9 }, (_, i) => {
+        const a = ((corner + i / 8) * Math.PI) / 2,
+          r = 4 + margin;
+        return [
+          [1, -1, -1, 1][corner] * (w / 2 - 4) + r * Math.cos(a),
+          y,
+          [1, 1, -1, -1][corner] * (h / 2 - 4) + r * Math.sin(a),
+        ];
+      }),
+    );
+  const profile = section(walls, -plateBase(style, magnetHole(magnets)));
+  const rings = profile.map(ring);
+  rings.slice(1).forEach((next, k) => {
+    const last = rings[k];
+    last.forEach((p, i) => {
+      const j = (i + 1) % last.length;
+      positions.push(
+        ...p,
+        ...last[j],
+        ...next[j],
+        ...p,
+        ...next[j],
+        ...next[i],
+      );
+    });
+    shade(last.length * 6, [1, 0.8, 1, 0.86, 0.7][k]);
+  });
+  // The panel explains when a side is too short for a handle.
+  if (fits(walls.handles, w, h))
+    for (const { frame } of trayHandles(walls, w, h))
+      for (const points of frame) {
+        const piece = new ConvexGeometry(
+          points.map(([x, y, z]) => new T.Vector3(x, z, y)),
+        );
+        const { array, count } = piece.getAttribute("position");
+        positions.push(...array);
+        shade(count, 0.92);
+        piece.dispose();
+      }
+  return colored(positions, shades);
+}
+function colored(positions, shades) {
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+// A baseplate design as one shape, with its walls.
+export function plateModel(plate, design) {
+  const floor = baseplate(plate, design.style, design.magnets),
+    walls = trayWalls(plate, design);
+  if (!walls) return floor;
+  const model = mergeGeometries([floor, walls]);
+  floor.dispose();
+  walls.dispose();
+  return model;
+}
+
 // Visual cross section only. Join successive rounded squares with quads.
 export function baseplate(plate, style, magnets) {
   const { width, depth, left, right, back, front, pitch = standard } = plate;
@@ -272,9 +347,5 @@ export function baseplate(plate, style, magnets) {
         face(p, outer[i], outer[j], q, 0.82);
       });
     }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
-  geo.computeVertexNormals();
-  return geo;
+  return colored(positions, shades);
 }

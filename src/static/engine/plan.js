@@ -1,6 +1,7 @@
 import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
 import { fitsHalf, magnetHole } from "./magnets.js";
+import { fits, outerSize, wallsOf } from "./walls.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
 import { notchesOf } from "./notch.js";
 
@@ -109,6 +110,8 @@ export function platePlan(data) {
   for (const v of [width, depth])
     if (!Number.isInteger(2 * num(v, 1, 12.5)))
       throw Error("Use whole or half cells.");
+  const walls = wallsOf(data);
+  if (walls) return trayPlan(data, walls);
   // A half cell at the end stays on the last piece, like the padding.
   function split(cells, first, last, bed, limit) {
     const whole = Math.floor(cells),
@@ -172,6 +175,41 @@ export function platePlan(data) {
       "No whole-cell split fits. Increase the bed size, reduce the margin or turn off dovetails.",
     );
   return result;
+}
+// A loaded tray would come apart at a dovetail, so it prints in one piece.
+function trayPlan(data, walls) {
+  const { width: nx, depth: ny, left, right, back, front } = data.plate;
+  const pitch = pitchOf(data.plate),
+    w = nx * pitch + left + right,
+    h = ny * pitch + back + front;
+  if (!fits(walls.handles, w, h))
+    throw Error(
+      "This side is too short for a handle. Choose another side or none.",
+    );
+  const [widthMM, depthMM] = outerSize(w, h, walls);
+  const spec = {
+    pitch,
+    nx,
+    ny,
+    l: left,
+    b: back,
+    w,
+    h,
+    tabs: false,
+    ...common(data),
+    walls,
+  };
+  const plan = bedOptions(data, (x, y, rotated) => {
+    if (widthMM > x || depthMM > y) return;
+    const size = rotated ? [depthMM, widthMM] : [widthMM, depthMM];
+    const piece = { x: 0, y: 0, row: 0, col: 0, size, height: depthMM, spec };
+    return { columns: 1, rows: 1, pieces: [piece] };
+  });
+  if (!plan)
+    throw Error(
+      `A tray prints in one piece, and this one is ${widthMM} × ${depthMM} mm. Use fewer cells or a larger bed.`,
+    );
+  return { ...plan, widthMM, depthMM };
 }
 export function sample(data) {
   const pitch = pitchOf(data.plate ?? {});

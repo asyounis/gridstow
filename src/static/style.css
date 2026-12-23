@@ -237,6 +237,10 @@ input::-webkit-outer-spin-button {
   border-color: var(--red);
   box-shadow: inset 0 0 0 1.5px var(--red);
 }
+#styles button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 #styles svg {
   width: 63px;
   fill: currentColor;
@@ -562,18 +566,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input[type="checkbox"] {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -583,7 +587,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input[type="checkbox"]::after {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -591,10 +595,10 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input:checked {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input:checked::after {
+:is(#boxControls, #boxColors, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #fitTest) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
@@ -604,7 +608,7 @@ canvas {
   display: block;
   margin: 12px 0;
 }
-.magnetOptions :is(select, .pair input) {
+:is(.magnetOptions, .wallOptions) :is(select, .pair input) {
   font-family: inherit;
   font-size: 14px;
   color: var(--ink);
@@ -615,12 +619,18 @@ canvas {
   border-radius: 8px;
   background: white;
 }
-.magnetOptions .pair input:invalid {
+:is(.magnetOptions, .wallOptions) .pair input:invalid {
   border-color: var(--red);
 }
-.magnetOptions p {
+:is(.magnetOptions, .wallOptions) p {
   margin: 12px 0 0;
   line-height: 1.45;
+}
+.wallOptions {
+  margin-top: 12px;
+}
+.wallOptions h2 {
+  margin-top: 16px;
 }
 #boxMagnets,
 #cutMagnets {
