@@ -38,6 +38,7 @@ const paths = {
   pencil: "M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1ZM14 6l4 4",
   help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1",
   reset: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
+  // Undo and redo are from Lucide (ISC License, see licenses/lucide.txt).
   undo: "M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3",
   redo: "M15 14l5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",

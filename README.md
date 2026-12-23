@@ -97,6 +97,19 @@ Grid Stow © 2026 Ali Younis. Unless otherwise noted, the original code, documen
 
 You may share and adapt this material for noncommercial purposes. When sharing, credit Ali Younis, link to [Grid Stow](https://github.com/asyounis/gridstow) and the [license](https://creativecommons.org/licenses/by-nc/4.0/), and indicate any changes.
 
-Third-party libraries, fonts and assets retain their own licenses. The production build includes `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`.
+Third-party work keeps its own license:
+
+| Work | Used for | License |
+| --- | --- | --- |
+| [three.js](https://github.com/mrdoob/three.js) (`three`) | 3D view and the Helvetiker label font | MIT, plus the font’s own |
+| [Manifold](https://github.com/elalish/manifold) (`manifold-3d`) | Solid geometry | Apache 2.0 |
+| [GEOS](https://github.com/libgeos/geos) (`geos-wasm`) | Cutout outlines and layout | LGPL |
+| [OpenCV.js](https://github.com/TechStark/opencv-js) (`@techstark/opencv-js`) | Tracing photos | Apache 2.0 |
+| [libheif](https://github.com/catdad-experiments/libheif-js) (`libheif-js`) | Reading HEIC photos | LGPL 3 |
+| [fflate](https://github.com/101arrowz/fflate) (`fflate`) | ZIP and 3MF files | MIT |
+| [Lucide](https://github.com/lucide-icons/lucide) | Undo and redo icons | ISC |
+| Inter, JetBrains Mono and Saira | Fonts | SIL Open Font License |
+
+The production build includes `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`, which holds every license in full.
 
 <p align="center">Compatible with Gridfinity by Zack Freedman</p>
