@@ -676,6 +676,13 @@ export function projects(snapshot, restore) {
       select(active.project.parts.findIndex((part) => part.id === id));
       timeline.settle();
     },
+    (design, unit) => {
+      const layout = arranging,
+        { parts } = active.project;
+      select(parts.length, { type: "Baseplate", design, unit });
+      arrange(layout);
+      return parts.at(-1).id;
+    },
   );
   function arrange(index) {
     select(-1);

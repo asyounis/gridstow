@@ -1,6 +1,7 @@
 // The drawer view: drag printed parts around a baseplate and stack them.
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { openAutofill } from "./autofillDialog.js";
 import { cellText, drawerText, focusOn } from "./access.js";
 import { job } from "./api.js";
 import { baseplate } from "./baseplate.js";
@@ -108,7 +109,7 @@ function createView(container) {
   return { scene, controls, render, fit, aim, describe };
 }
 
-export function arranger(changed, addPlate, openPart) {
+export function arranger(changed, addPlate, openPart, addDrawer) {
   const root = $("arrange"),
     stage = $("arrangeView"),
     slider = $("layer");
@@ -123,6 +124,7 @@ export function arranger(changed, addPlate, openPart) {
     topView = false,
     selected,
     drag,
+    notice = "",
     token = 0;
   // Plastic per part in mm³, kept until the part is edited. Null means it
   // can't be generated with its print setup.
@@ -230,8 +232,7 @@ export function arranger(changed, addPlate, openPart) {
         ? "Leaves out " +
           missing.map((name) => "“" + name + "”").join(", ") +
           ". Check the print setup. "
-        : "") +
-      assumptions;
+        : "") + assumptions;
   }
 
   function clear() {
@@ -850,10 +851,27 @@ export function arranger(changed, addPlate, openPart) {
     refresh();
     say(
       placed.length
-        ? ""
+        ? notice
         : "Click a part to add it, or drag it onto the baseplate.",
     );
+    notice = "";
     loadModels(token);
+  }
+  $("fillNew").onclick = $("fillDrawer").onclick = () =>
+    openAutofill(arrangement, { parts, specs }, thumbnail, fill);
+  function fill({ plate, drawer, unit, items, left }) {
+    const missing = left.reduce((n, { count }) => n + count, 0);
+    notice =
+      "Placed " +
+      plural(items.length, "part") +
+      ". " +
+      (missing ? missing + " didn’t fit. " : "") +
+      "Move anything you like.";
+    // A new drawer adds its baseplate to the project and opens this again.
+    if (drawer) plate = addDrawer(drawer, unit);
+    commit({ plate, items });
+    if (!drawer) show();
+    focusOn(stage);
   }
 
   for (const id of ["layerUp", "layerDown"])
