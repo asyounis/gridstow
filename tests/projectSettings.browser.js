@@ -24,23 +24,11 @@ try {
   const shot = (name) =>
     page.screenshot({ path: `output/browser/settings-${name}.png` });
   const part = (name) => page.click(`#parts .partButton:has-text("${name}")`);
-  // The settings are applied just after the window closes, which then
-  // returns the focus to its button.
-  const applied = () =>
-    page.waitForFunction(
-      () =>
-        !document.getElementById("projectSettings").open &&
-        document.activeElement.id === "openSettings",
-    );
   const height = (value) =>
     page.waitForFunction(
       (v) => document.getElementById("box-height").value === v,
       value,
     );
-  const save = async () => {
-    await page.click('#projectSettings [value="save"]');
-    await applied();
-  };
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForSelector("#emptyProjects");
   await page.click("#newProject");
@@ -55,13 +43,19 @@ try {
   await page.click("#cardBox");
 
   // The open box and the closed parts take the new settings.
-  await page.click("#openSettings");
-  await page.check("#projectMagnets-on");
+  // Height works in a project that never had magnets.
   await page.check("#sharedHeight");
+  assert(await page.isVisible("#followsHeight"));
+  assert.equal(await page.isChecked("#boxMagnets-on"), false);
+  await page.check("#projectMagnets-on");
+  // The focus stays on the setting while the open part is rebuilt.
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "projectMagnets-on",
+  );
   await page.fill("#sharedHeightValue", "8");
-  await shot("dialog");
-  // Enter saves, like the button.
   await page.press("#sharedHeightValue", "Enter");
+  await shot("sidebar");
   await height("8");
   assert(await page.isChecked("#boxMagnets-on"));
   assert(await page.isVisible("#followsHeight"));
@@ -81,11 +75,10 @@ try {
   await page.uncheck("#boxMagnets-on");
   await page.locator("#boxMagnets").scrollIntoViewIfNeeded();
   await shot("override");
-  await page.click("#openSettings");
-  assert(await page.isVisible("#allHeightLine"));
-  assert(await page.isVisible("#allMagnetsLine"));
+  assert(await page.isVisible("#allHeight"));
+  assert.match(await page.textContent("#allMagnets"), /1 part with its own/);
   await page.fill("#sharedHeightValue", "5");
-  await save();
+  await page.press("#sharedHeightValue", "Tab");
   assert.equal(await page.inputValue("#box-height"), "3");
   assert.equal(await page.isChecked("#boxMagnets-on"), false);
   await page.click("#followHeight");
@@ -94,6 +87,20 @@ try {
   assert(await page.isChecked("#boxMagnets-on"));
   assert(await page.isHidden("#followHeight"));
   assert(await page.isHidden("#boxMagnets-follow"));
+  assert(await page.isHidden("#allHeight"));
+  assert(await page.isHidden("#allMagnets"));
+
+  // Turning the height off gives the box the last one of its own back.
+  await page.uncheck("#sharedHeight");
+  assert.equal(await page.inputValue("#box-height"), "3");
+  await page.check("#sharedHeight");
+  assert.equal(await page.inputValue("#box-height"), "5");
+  // Print setup stays open.
+  await page.click("#next:enabled");
+  await page.uncheck("#projectMagnets-on");
+  assert(await page.isVisible("#setup"));
+  await page.check("#projectMagnets-on");
+  await page.click("#steps button:first-child");
 
   // A library part starts out following the project too.
   await page.click("#closePart");
@@ -104,23 +111,22 @@ try {
   assert(await page.isChecked("#boxMagnets-on"));
   await part("Box 1");
 
-  // Cancelling changes nothing, and settings survive a reload.
-  await page.click("#openSettings");
-  await page.uncheck("#sharedHeight");
-  await page.click("#cancelSettings");
-  assert(await page.isVisible("#followsHeight"));
+  // The section folds, and the settings survive a reload.
+  await page.click("#projectSettings summary");
+  assert(await page.isHidden("#sharedHeight"));
+  await page.click("#projectSettings summary");
+  assert(await page.isVisible("#sharedHeight"));
   await page.waitForSelector('#saveState:text("Saved")');
   await page.reload();
   await page.click(".openProject");
+  assert.equal(await page.inputValue("#sharedHeightValue"), "5");
   await part("Box 1");
   assert.equal(await page.inputValue("#box-height"), "5");
   assert(await page.isVisible("#followsHeight"));
 
   // Replace a part's own height for the whole project.
   await page.fill("#box-height", "3");
-  await page.click("#openSettings");
-  await page.check("#allHeight");
-  await save();
+  await page.click("#allHeight");
   await height("5");
 
   // Lay the parts out, then move the whole project to a larger grid.
@@ -132,16 +138,19 @@ try {
   );
   await page.waitForTimeout(600);
   await shot("layout-42");
-  await page.click("#openSettings");
   assert.equal(await page.inputValue("#gridSize"), "42");
+  assert(await page.isHidden("#applyGrid"));
   assert.equal(await page.textContent("#gridWarning"), "");
   await page.fill("#gridSize", "20");
-  await page.click('#projectSettings [value="save"]');
-  assert(await page.isVisible("#projectSettings"));
+  assert(await page.isDisabled("#applyGrid"));
+  await page.fill("#gridSize", "60");
+  await page.click("#cancelGrid");
+  assert.equal(await page.inputValue("#gridSize"), "42");
   await page.fill("#gridSize", "50");
   await page.waitForSelector('#gridWarning:text("standard Gridfinity")');
   await shot("grid");
-  await save();
+  await page.click("#applyGrid");
+  assert(await page.isHidden("#applyGrid"));
   await page.waitForTimeout(600);
   assert.equal(await page.textContent("#placedCount"), "1");
   await shot("layout-50");

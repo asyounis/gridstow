@@ -138,10 +138,10 @@ Boxes with half-cell sizes hold one magnet in each small foot. The holes line up
 
 ## Project settings
 
-Choose **Project settings** in the project sidebar to set magnets, height and grid size once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
+Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
 
 - **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
-- **Same height for all parts** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+- **One height for all** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
 
 - **Grid size** is the width of one cell, from 30 to 60 mm. The standard is 42 mm, and parts for another size won't fit standard Gridfinity bins and baseplates. It applies to every part, so it can't be changed on a single one. The cells stay square.
 
