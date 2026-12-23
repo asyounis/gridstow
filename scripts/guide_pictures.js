@@ -45,7 +45,7 @@ const server = await preview({
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
-    viewport: { width: 1010, height: 684 },
+    viewport: { width: 1060, height: 722 },
     deviceScaleFactor: 1.6,
   });
   page.setDefaultTimeout(60000);
@@ -96,7 +96,7 @@ try {
       height,
     });
   }
-  const small = { width: 1010, height: 684 };
+  const small = { width: 1060, height: 722 };
   const tall = { width: 1200, height: 880 };
 
   await page.goto(server.resolvedUrls.local[0]);
@@ -127,11 +127,25 @@ try {
   await settled();
   await editor(
     "4-shape",
-    "#addPocket",
+    '#addPocket [data-shape="rectangle"]',
     '#addPocket [data-shape="rectangle"]',
     '#addPocket [data-shape="circle"]',
+    '#addPocket [data-shape="hexagon"]',
+    '#addPocket [data-shape="slot"]',
     "label:has(> #cutWidth)",
   );
+
+  await page.click("#addPocket [data-hole-grid]");
+  await settled();
+  await editor(
+    "5-grid",
+    "#addPocket [data-hole-grid]",
+    "#addPocket [data-hole-grid]",
+    "#holeFields",
+  );
+  // The other pictures are clearer without the grid.
+  await page.click("#deleteCut");
+  await settled();
 
   await page.click("#pack");
   await settled();
@@ -139,7 +153,7 @@ try {
   await page.selectOption("#finger", "auto");
   await settled();
   await editor(
-    "5-pocket",
+    "6-pocket",
     "#cutName",
     "label:has(> #cut-depth)",
     "label:has(> #cut-gap)",
@@ -147,7 +161,7 @@ try {
   );
   await page.click("#pack");
   await settled();
-  await editor("6-arrange", "#cutObjects", "#pack");
+  await editor("7-arrange", "#cutObjects", "#pack");
 
   await page.click("#addCutLabel");
   await page.fill("#cutLabelText", "WORKSHOP");
@@ -155,16 +169,16 @@ try {
   await page.click("#addLabelRow");
   await settled();
   await editor(
-    "7-labels",
+    "8-labels",
     "#cutLabels",
     "#addCutLabel",
     "#cutLabelText",
     "#cutLabelStyle",
   );
   // Click beside the tray to put the rotation handle away.
-  await page.mouse.click(960, 400);
+  await page.mouse.click(1010, 400);
   await editor(
-    "8-tray",
+    "9-tray",
     "h2:has(+ #cutOutput)",
     "#cutOutput",
     "#cutHeight",
@@ -172,7 +186,7 @@ try {
   );
   await page.click("#cutView");
   await page.waitForTimeout(800);
-  await editor("9-preview", "#next", "#next");
+  await editor("10-preview", "#next", "#next");
 } finally {
   await browser.close();
   server.httpServer.close();
