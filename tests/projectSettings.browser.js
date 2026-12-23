@@ -166,8 +166,7 @@ try {
   await page.locator(".libraryCards li:visible button").first().click();
   await page.waitForSelector("#next:enabled");
   assert.match(await page.textContent("#footprint"), /(49|99|149)\.5 mm/);
-  await page.click("#cutView");
-  await page.waitForTimeout(400);
+  assert.equal(await page.textContent("#cutView"), "Edit tray");
   await shot("library-50");
   await page.waitForSelector('#saveState:text("Saved")');
   await page.reload();

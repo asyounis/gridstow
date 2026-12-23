@@ -100,6 +100,11 @@ try {
     await page.fill("#librarySearch", "CR2032");
     await shown.first().click();
     await page.waitForSelector("#next:enabled");
+    // A tray shows in 3D first, and its flat layout is one click away.
+    assert(await page.isHidden("#cutBoard"));
+    assert.equal(await page.textContent("#cutView"), "Edit tray");
+    await page.click("#cutView");
+    assert(await page.isVisible("#cutBoard"));
   }
   const name = await page.textContent("#partName");
   assert.match(name, / 2$/);
