@@ -218,6 +218,23 @@ function shelfLabel(text, picture, w) {
   );
 }
 
+// "M3x8 | M3x12" puts one text above each column. Narrow columns have no room
+// for the picture.
+function shelfLabels(text, picture, w, columns) {
+  if (columns < 2 || !text.includes("|")) return shelfLabel(text, picture, w);
+  const wide = w / columns;
+  const placed = text.split("|").flatMap((part, i) => {
+    const words = part.trim(),
+      drawn = wide >= 36 ? picture : null;
+    if (!words && !drawn) return [];
+    // The dividers need less room than the outer walls.
+    const label = shelfLabel(words, drawn, drawn ? wide : wide + 5);
+    return [move(label, wide * (i + 0.5) - w / 2, 0)];
+  });
+  if (!placed.length) throw Error("Use visible label characters.");
+  return placed.reduce((all, label) => keep(all.add(label)));
+}
+
 // Dividers and scooped fronts, added inside the walls of an open box.
 function compartments(spec, outer) {
   const { w, h, height, stack, wall, floor, label, mode } = spec;
@@ -348,7 +365,7 @@ function box(spec, solid = false, colored = false) {
     const clip = move(keep(M.cube([w, h, z - 4.75])), 0, 0, 4.75);
     shell = union([shell, keep(keep(shelf.intersect(clip)).intersect(outer))]);
     if (label || spec.picture) {
-      const glyphs = shelfLabel(label, spec.picture, w);
+      const glyphs = shelfLabels(label, spec.picture, w, spec.columns);
       const text = move(
         extrude(glyphs, 1),
         w / 2,

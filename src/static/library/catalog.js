@@ -70,6 +70,16 @@ const words = remember((item) =>
     ].join(" "),
   ).split(" "),
 );
+function labelOf({ type, design }) {
+  if (type === "Cutout")
+    return design.labels.length ? "Labeled" : "Not labeled";
+  if (type !== "Box") return null;
+  const { label, picture, labelMode } = design;
+  if (label == null) return "Not labeled";
+  return labelMode !== "blank" && (label.trim() || picture)
+    ? "Labeled"
+    : "Blank label";
+}
 export const sizeName = (cells) => cells.join(" × ");
 const sameChoice = (a, b) =>
   Object.keys(a).every((id) => String(a[id]) === String(b[id]));
@@ -97,9 +107,6 @@ export const versionWith = (item, part, id, value) =>
 
 // To add a filter, add a row. `value` reads a number or a word from a part.
 export const filters = [
-  { id: "width", name: "Width", unit: "cells", value: (p) => p.cells?.[0] },
-  { id: "depth", name: "Depth", unit: "cells", value: (p) => p.cells?.[1] },
-  { id: "height", name: "Height", unit: "U, 7 mm each", value: (p) => p.units },
   {
     id: "stacking",
     name: "Stacking",
@@ -107,6 +114,10 @@ export const filters = [
     value: ({ stackable }) =>
       stackable == null ? null : stackable ? "Stackable" : "Not stackable",
   },
+  { id: "label", name: "Label", unit: "", value: (p) => labelOf(p) },
+  { id: "width", name: "Width", unit: "cells", value: (p) => p.cells?.[0] },
+  { id: "depth", name: "Depth", unit: "cells", value: (p) => p.cells?.[1] },
+  { id: "height", name: "Height", unit: "U, 7 mm each", value: (p) => p.units },
 ];
 // The values of a filter that occur in a list of parts. A part without a value,
 // such as an empty cutout, is left out when the filter is used.
@@ -142,8 +153,10 @@ export function search(list, query, chosen = {}) {
 export function summary({ holds, cells, units, detail }) {
   return [
     ...(holds ? ["Holds " + holds] : []),
-    sizeName(cells) + (cells.join() === "1,1" ? " cell" : " cells"),
-    // Baseplates have no height in units.
+    // Empty cutouts have no size yet, and baseplates no height in units.
+    ...(cells
+      ? [sizeName(cells) + (cells.join() === "1,1" ? " cell" : " cells")]
+      : []),
     ...(units == null ? [] : [units + " U"]),
     detail,
   ].join(" · ");
