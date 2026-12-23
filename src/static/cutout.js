@@ -1,9 +1,4 @@
-import {
-  arrowMove,
-  clampPoint,
-  cornerText,
-  layoutText,
-} from "./access.js";
+import { arrowMove, clampPoint, cornerText, layoutText } from "./access.js";
 import { job } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
@@ -249,7 +244,8 @@ export function cutEditor(units, change) {
     valid = false,
     // An arrangement still to be applied. Edits can supersede its first request.
     pending = false,
-    // The shape just added by hand. Others make room while it is being sized.
+    // The shape just added by hand and the tray it was added to. It looks for
+    // free space again while it is being sized.
     fresh;
   const board = $("layout"),
     current = () => config.items[selected];
@@ -377,7 +373,10 @@ export function cutEditor(units, change) {
         const sides = size(current().points);
         sides[axis] = value;
         resize(current(), ...sides);
-        if (current() === fresh) pending = "fixed";
+        if (current() === fresh?.item) {
+          config.frame = fresh.frame;
+          placeFrom(selected);
+        }
       },
     );
     return input;
@@ -439,6 +438,7 @@ export function cutEditor(units, change) {
     edit,
     drawRing,
     focusLabel() {
+      fresh = null;
       showRing = false;
       drawRing();
       preview = false;
@@ -536,12 +536,21 @@ export function cutEditor(units, change) {
     preview = !preview;
     view();
   };
+  function keepFrame() {
+    if (!layout || layout.cols > 12 || layout.rows > 12) return;
+    config.frame = { cols: layout.cols, rows: layout.rows };
+  }
   function pinLayout() {
     if (!layout) return;
     pending = false;
     fresh = null;
-    if (layout.cols > 12 || layout.rows > 12) return;
-    config.frame = { cols: layout.cols, rows: layout.rows };
+    keepFrame();
+  }
+  // Find space for the items from this index on and leave earlier ones alone,
+  // unless those are still waiting for a place themselves.
+  function placeFrom(keep) {
+    if (pending !== true)
+      pending = { keep: Math.min(keep, pending ? pending.keep : keep) };
   }
   function drawRing() {
     board.querySelector("#rotationRing")?.remove();
@@ -621,7 +630,7 @@ export function cutEditor(units, change) {
     editTimer = null;
     const token = ++revision;
     pending = pack = pack || pending;
-    if (pack || !current()) delete config.frame;
+    if ((pack && !pack.keep) || !current()) delete config.frame;
     valid = false;
     change(null);
     controls();
@@ -669,7 +678,9 @@ export function cutEditor(units, change) {
       layout.labels?.forEach(({ x, y }, i) =>
         Object.assign(config.labels[i], { x, y }),
       );
-      if (config.frame) pinLayout();
+      if (config.frame || pack?.keep) keepFrame();
+      if (fresh && config.items.length > 1)
+        fresh.frame ??= { cols: layout.cols, rows: layout.rows };
       layout.positions.forEach((pos, i) => Object.assign(config.items[i], pos));
       controls();
       draw();
@@ -681,8 +692,11 @@ export function cutEditor(units, change) {
       if (token !== revision) return;
       preview = false;
       $("cutError").textContent = error.message;
-      pending = false;
-      if (pack) return refresh(false);
+      // New items still need a place once the error is fixed.
+      if (pack && !pack.keep) {
+        pending = false;
+        return refresh(false);
+      }
     }
     view();
   }
@@ -726,6 +740,7 @@ export function cutEditor(units, change) {
     refresh();
   };
   $("fitLayout").onclick = () => {
+    fresh = null;
     delete config.frame;
     refresh();
   };
@@ -846,6 +861,8 @@ export function cutEditor(units, change) {
   };
   $("deleteCut").onclick = () => {
     config.items.splice(selected, 1);
+    fresh = null;
+    if (pending?.keep > selected) pending.keep--;
     if (!config.items.length) {
       config.labels = [];
       labels.reset();
@@ -859,11 +876,13 @@ export function cutEditor(units, change) {
       throw Error("Use up to 64 objects.");
     showRing = false;
     fresh = null;
+    if (current()) keepFrame();
     selected = config.items.length;
+    placeFrom(selected);
     config.items.push(...items);
     preview = false;
     layout = null;
-    refresh("fixed");
+    refresh();
   }
   photos((shapes) =>
     add(shapes.map((points) => object(points, "Object " + ++serial))),
@@ -897,8 +916,10 @@ export function cutEditor(units, change) {
       shape === "circle"
         ? ["Circle", circle(20)]
         : ["Rectangle", rectangle(20, 40)];
+    if (current()) keepFrame();
+    const { frame } = config;
     add([{ ...object(points, `${name} ${++serial}`), shape }]);
-    fresh = current();
+    fresh = { item: current(), frame };
     // Go straight to typing the measured size.
     $("cutObjects").open = true;
     width.focus();

@@ -2,7 +2,7 @@ import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
 import { num, range, colors, single } from "./plan.js";
 import { scoped, lettering } from "./solids.js";
-import { arrange, bounds, translate, rotate } from "./packing.js";
+import { arrange, bounds, place, translate, rotate } from "./packing.js";
 const g = await init();
 const handles = [];
 function keep(p) {
@@ -165,6 +165,14 @@ function labels(list, result) {
     return { x, y, angle, text, size, style };
   });
 }
+// Labels already on the tray, measured from its top left like the cutouts.
+function labelBounds({ text, size, angle, x, y }) {
+  const {
+    min: [a, b],
+    max: [c, d],
+  } = lettering(text.trim(), { size: num(size, 2, 40) }).bounds();
+  return bounds(translate(rotate(rect(a, -d, c, -b), angle), x, y));
+}
 function calculate(config, pack, sheet) {
   const items = config.items.map((o) => ({ ...o }));
   if (!items.length || items.length > 64) throw Error("Use 1–64 objects.");
@@ -179,12 +187,71 @@ function calculate(config, pack, sheet) {
     marginMM = Math.max(gap, lip ? 3.8 : 2),
     edge = 0.25 + inset + marginMM;
   const shapes = items.map(object);
-  if (pack) {
+  function footprint(points, frame) {
+    const [a, b, c, d] = bounds(points);
+    const cells = (span, key) =>
+      Math.max(
+        Math.ceil((span + 2 * edge - 1e-7) / 42),
+        frame ? num(frame[key], 1, 12) : 1,
+      );
+    const cols = cells(c - a, "cols"),
+      rows = cells(d - b, "rows");
+    const w = 42 * cols - 0.5 - 2 * inset,
+      h = 42 * rows - 0.5 - 2 * inset;
+    const shift = (length, min, max) =>
+      frame
+        ? Math.max(marginMM - min, Math.min(0, length - marginMM - max))
+        : (length - min - max) / 2;
+    return { cols, rows, w, h, dx: shift(w, a, c), dy: shift(h, b, d) };
+  }
+  let frame = pack ? null : config.frame;
+  if (pack?.keep) {
+    // Leave the first items where they are and only place the ones after them.
+    const { keep } = pack;
+    const kept = shapes
+      .slice(0, keep)
+      .flatMap((parts, i) =>
+        parts.map((p) => translate(p.points, items[i].x, items[i].y)),
+      );
+    const tray = footprint(kept.flat(), config.frame);
+    for (const item of items.slice(0, keep)) {
+      item.x += tray.dx;
+      item.y += tray.dy;
+    }
+    const obstacles = [
+      ...kept.map((points) => bounds(translate(points, tray.dx, tray.dy))),
+      ...(config.labels ?? [])
+        .filter((label) => label.x != null && label.text.trim())
+        .map(labelBounds),
+    ];
+    const added = shapes
+      .slice(keep)
+      .map((parts) => bounds(parts.flatMap((p) => p.points)));
+    const sizes = added.map(([a, b, c, d]) => [c - a, d - b]);
+    const found = place(obstacles, sizes, gap, tray, (cols, rows) => [
+      marginMM,
+      marginMM,
+      42 * cols - 0.5 - 2 * inset - marginMM,
+      42 * rows - 0.5 - 2 * inset - marginMM,
+    ]);
+    added.forEach(([a, b], i) => {
+      // Without room, show the new item over the middle as a conflict.
+      const [x, y] =
+        found?.positions[i] ??
+        [tray.w, tray.h].map((n, axis) =>
+          Math.max(marginMM, (n - sizes[i][axis]) / 2),
+        );
+      items[keep + i].x = x - a;
+      items[keep + i].y = y - b;
+    });
+    const { cols, rows } = found ?? tray;
+    frame = { cols: Math.min(12, cols), rows: Math.min(12, rows) };
+  } else if (pack) {
     const positions = arrange(
       shapes,
       gap,
       edge,
-      pack === "fixed" ? null : alignment,
+      pack === true ? alignment : null,
     );
     positions.forEach(({ x, y, t }, i) => {
       const item = items[i];
@@ -207,24 +274,11 @@ function calculate(config, pack, sheet) {
       };
     }),
   );
-  const all = placed.flat(),
-    [a, b, c, d] = bounds(all.flatMap((p) => p.points));
-  const frame = !pack && config.frame;
-  const cells = (span, key) =>
-    Math.max(
-      Math.ceil((span + 2 * edge - 1e-7) / 42),
-      frame ? num(frame[key], 1, 12) : 1,
-    );
-  const cols = cells(c - a, "cols"),
-    rows = cells(d - b, "rows");
-  const w = 42 * cols - 0.5 - 2 * inset,
-    h = 42 * rows - 0.5 - 2 * inset;
-  const shift = (length, min, max) =>
-    frame
-      ? Math.max(marginMM - min, Math.min(0, length - marginMM - max))
-      : (length - min - max) / 2;
-  const dx = shift(w, a, c),
-    dy = shift(h, b, d);
+  const all = placed.flat();
+  const { cols, rows, w, h, dx, dy } = footprint(
+    all.flatMap((p) => p.points),
+    frame,
+  );
   const bad = new Set();
   placed.forEach((parts, i) => {
     for (let j = 0; j < i; j++)

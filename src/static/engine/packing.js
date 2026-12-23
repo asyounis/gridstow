@@ -97,3 +97,34 @@ export function arrange(shapes, gap, edge, align) {
     );
   return best.placed;
 }
+// Find room for new boxes without moving the obstacles. The tray keeps its size
+// if they fit and otherwise grows by the fewest cells, right and down only.
+export function place(obstacles, sizes, gap, tray, area) {
+  const grown = [];
+  for (let cols = tray.cols; cols <= 12; cols++)
+    for (let rows = tray.rows; rows <= 12; rows++)
+      grown.push([cols * rows, Math.max(cols, rows), cols, rows]);
+  const order = sizes
+    .map(([w, h], i) => ({ w, h, i }))
+    .sort((a, b) => b.w * b.h - a.w * a.h);
+  search: for (const [, , cols, rows] of grown.sort(compare)) {
+    const [a, b, c, d] = area(cols, rows);
+    let free = [[a, b, c + gap, d + gap]];
+    const block = ([x, y, X, Y]) =>
+      (free = remaining(free, x, y, X + gap, Y + gap));
+    obstacles.forEach(block);
+    const positions = [];
+    for (const { w, h, i } of order) {
+      const [spot] = free
+        .filter(
+          ([x, y, X, Y]) => x + w + gap <= X + 1e-7 && y + h + gap <= Y + 1e-7,
+        )
+        .sort((p, q) => compare([p[1], p[0]], [q[1], q[0]]));
+      if (!spot) continue search;
+      const [x, y] = spot;
+      positions[i] = [x, y];
+      block([x, y, x + w, y + h]);
+    }
+    return { cols, rows, positions };
+  }
+}

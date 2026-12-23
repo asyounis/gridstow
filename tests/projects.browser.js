@@ -306,7 +306,7 @@ try {
   await page.fill("#cutLength", "18");
   await click('#cutObjects [data-shape="circle"]');
   assert(await page.isHidden("#cutLength"));
-  // The other pocket makes room, even if typing outruns the first layout.
+  // The new pocket finds room, even if typing outruns the first layout.
   await page.fill("#cutWidth", "24");
   await page.waitForSelector("#next:enabled");
   await page.fill("#cutWidth", "60");
@@ -327,6 +327,40 @@ try {
   assert.equal(await page.inputValue("#cutLength"), "18");
   await page.selectOption("#objects", "1");
   assert.equal(await page.inputValue("#cutWidth"), "24");
+  // Adding and sizing pockets leaves the layout alone until Auto arrange.
+  const pockets = () =>
+    page
+      .locator("#layout g[data-index]")
+      .evaluateAll((all) => all.map((g) => g.getAttribute("transform")));
+  await click('#cutAlign [data-align="right"]');
+  await page.waitForSelector("#next:enabled");
+  const arranged = await pockets();
+  const settled = async (count) => {
+    await page.waitForFunction(
+      (n) => document.querySelectorAll("#layout g[data-index]").length === n,
+      count,
+    );
+    await page.waitForSelector("#next:enabled");
+    assert.deepEqual((await pockets()).slice(0, 2), arranged);
+  };
+  await click('#cutObjects [data-shape="rectangle"]');
+  await settled(3);
+  for (const width of ["90", "15"]) {
+    await page.fill("#cutWidth", width);
+    await page.waitForSelector("#next:disabled");
+    await settled(3);
+  }
+  await click("#copyCut");
+  await settled(4);
+  await click("#pack");
+  await page.waitForSelector("#next:disabled");
+  await page.waitForSelector("#next:enabled");
+  assert.notDeepEqual((await pockets()).slice(0, 2), arranged);
+  for (let count = 4; count > 2; count--) {
+    await page.selectOption("#objects", String(count - 1));
+    await click("#deleteCut");
+    await page.waitForSelector("#next:enabled");
+  }
   // An STL part is turned onto a clicked face, then keeps its contour on reload.
   const stl = (name, buffer) =>
     page.setInputFiles("#stlFile", { name, mimeType: "model/stl", buffer });
