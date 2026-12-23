@@ -1,6 +1,6 @@
 // Suggest a layout for a drawer, free of any DOM or rendering. Parts go side by
 // side first. If asked, the ones left over are stacked on parts with a lip.
-import { cells, footprint, land, stack } from "./arrangement.js";
+import { footprint, half, land, quarters, stack } from "./arrangement.js";
 import { magnetHole, ledge, plateBase } from "./engine/magnets.js";
 
 export const lipHeight = 3.8;
@@ -39,21 +39,52 @@ function board({ width, depth }) {
     },
   };
 }
-function largestGap(grid, spots) {
-  const { fits, toggle } = board(grid);
-  for (const { x, y, w, d } of spots) toggle(x, y, w, d);
+function largestGap(rows, width) {
+  const depths = Array(width).fill(0);
   let most = 0;
-  for (let y = 0; y < grid.depth; y++)
-    for (let x = 0; x < grid.width; x++)
-      for (let w = 1; x + w <= grid.width; w++)
-        for (let d = 1; fits(x, y, w, d); d++) most = Math.max(most, w * d);
+  for (const row of rows) {
+    for (let x = 0; x < width; x++)
+      depths[x] = row & (1 << x) ? 0 : depths[x] + 1;
+    for (let x = 0; x < width; x++)
+      for (let i = x, d = Infinity; i < width && depths[i]; i++) {
+        d = Math.min(d, depths[i]);
+        most = Math.max(most, d * (i - x + 1));
+      }
+  }
   return most;
 }
+// Sides that end inside a socket with nothing beside them, so the part slides.
+function looseSides(rows, { width, depth }, step, spots) {
+  const taken = (x, y) =>
+    x >= 0 && y >= 0 && x < width && y < depth && !!(rows[y] & (1 << x));
+  let loose = 0;
+  for (const { x, y, w, d } of spots) {
+    for (const [line, beside] of [
+      [x, x - 1],
+      [x + w, x + w],
+    ])
+      if (line % step)
+        loose += !Array.from({ length: d }, (_, i) =>
+          taken(beside, y + i),
+        ).some(Boolean);
+    for (const [line, beside] of [
+      [y, y - 1],
+      [y + d, y + d],
+    ])
+      if (line % step)
+        loose += !Array.from({ length: w }, (_, i) =>
+          taken(x + i, beside),
+        ).some(Boolean);
+  }
+  return loose;
+}
 
-// Pack rectangles on the plate. `shapes` holds { w, d, count, straight }. Both
-// ways of turning a size are counted together, and `straight` copies were
-// designed as w × d. Returns spots as { shape, x, y, w, d }.
-function pack(shapes, grid) {
+// Pack rectangles on the plate. `shapes` holds { w, d, count, straight, step }.
+// Both ways of turning a size are counted together, and `straight` copies were
+// designed as w × d. All sizes are whole numbers: cells with a `socket` of 1, or
+// half cells with a `socket` of 2. A shape can stand on multiples of its `step`.
+// Returns spots as { shape, x, y, w, d }.
+function pack(shapes, grid, socket) {
   const total = shapes.reduce((n, s) => n + s.w * s.d * s.count, 0);
   const room = grid.width * grid.depth;
   const goal = Math.min(total, room);
@@ -77,13 +108,16 @@ function pack(shapes, grid) {
       );
     }, 0);
   let best = [],
-    score = [0, 0, 0, 0];
+    score = [0, 0, 0, 0, 0];
   function offer(spots) {
+    const { rows, toggle } = board(grid);
+    for (const { x, y, w, d } of spots) toggle(x, y, w, d);
     const next = [
       covered(spots),
       spots.length,
+      -looseSides(rows, grid, socket, spots),
       natural(spots),
-      largestGap(grid, spots),
+      largestGap(rows, grid.width),
     ];
     if (better(next, score)) [best, score] = [spots, next];
   }
@@ -116,8 +150,8 @@ function pack(shapes, grid) {
             if (n >= shape.straight) ways.reverse();
             for (const [w, d] of ways) {
               if (upright && choice) break;
-              for (let y = 0; y < grid.depth; y++)
-                for (let x = 0; x < grid.width; x++) {
+              for (let y = 0; y < grid.depth; y += shape.step)
+                for (let x = 0; x < grid.width; x += shape.step) {
                   if (!fits(x, y, w, d)) continue;
                   const spot = { shape, x, y, w, d };
                   const k = rule(spot);
@@ -154,7 +188,8 @@ function pack(shapes, grid) {
     const x = at % grid.width,
       y = Math.floor(at / grid.width);
     for (const size of sizes) {
-      if (!size.left) continue;
+      const { step } = size.shape;
+      if (!size.left || x % step || y % step) continue;
       for (const [w, d] of turns(size.shape)) {
         if (!fits(x, y, w, d)) continue;
         size.left--;
@@ -177,16 +212,20 @@ function pack(shapes, grid) {
 
 // Pack copies side by side and give each spot back to a part of that size.
 function flat(copies, specs, grid) {
+  const fine = copies.some((part) => specs.get(part).foot === half);
+  const unit = fine ? half : 1;
   const shapes = new Map();
   for (const part of copies) {
-    const { width, depth } = specs.get(part);
-    const key = [width, depth].sort((a, b) => a - b).join();
+    const { foot = 1, ...spec } = specs.get(part);
+    const [width, depth] = [spec.width / unit, spec.depth / unit];
+    const key = [...[width, depth].sort((a, b) => a - b), foot].join();
     if (!shapes.has(key))
       shapes.set(key, {
         w: width,
         d: depth,
         count: 0,
         straight: 0,
+        step: foot / unit,
         copies: [],
       });
     const shape = shapes.get(key);
@@ -194,55 +233,100 @@ function flat(copies, specs, grid) {
     if (width === shape.w) shape.straight++;
     shape.copies.push(part);
   }
-  const spots = pack([...shapes.values()], grid).sort(
-    (a, b) => a.y - b.y || a.x - b.x,
-  );
+  const spots = pack(
+    [...shapes.values()],
+    { width: grid.width / unit, depth: grid.depth / unit },
+    1 / unit,
+  ).sort((a, b) => a.y - b.y || a.x - b.x);
   return spots.map(({ shape, x, y, w, d }) => {
     // Keep parts the way they were designed where possible, so labels face
     // the front. The same size can also be drawn turned.
     const straight = shape.copies.findIndex((id) => {
       const spec = specs.get(id);
-      return spec.width === w && spec.depth === d;
+      return spec.width === w * unit && spec.depth === d * unit;
     });
     const [part] = shape.copies.splice(Math.max(0, straight), 1);
-    return { part, x, y, turn: straight < 0 ? 1 : 0 };
+    return { part, x: x * unit, y: y * unit, turn: straight < 0 ? 1 : 0 };
   });
 }
 
+// The height a part would stand at, or -1 where it can't. This rules out most
+// spots quickly, and `land` then applies the exact rules to the rest.
+function level(surface, columns, x, y, w, d) {
+  const first = surface[y * columns + x];
+  for (let j = y; j < y + d; j++)
+    for (let i = x; i < x + w; i++) {
+      const under = surface[j * columns + i];
+      if (!under !== !first) return -1;
+      if (
+        under &&
+        (!carries(under.spec) || Math.abs(under.top - first.top) > 1)
+      )
+        return -1;
+    }
+  return first?.top ?? 0;
+}
 // Add copies one by one on the lowest spot that locks them on every side.
+// Half-size boxes on the plate can stand loose, like when they go side by side.
 function grow(items, queue, specs, grid, limit) {
   items = [...items];
-  const { surface } = stack(items, specs, grid);
+  const { surface, placed } = stack(items, specs, grid);
+  const fine = [...items.map((item) => item.part), ...queue].some(
+    (part) => specs.get(part).foot === half,
+  );
+  const unit = fine ? half : 1;
+  const columns = grid.width / unit,
+    rows = grid.depth / unit;
+  const tops = Array(columns * rows);
+  function cover(p) {
+    for (const [x, y] of quarters(p)) {
+      surface.set(x + "," + y, p);
+      tops[Math.floor(y / unit) * columns + Math.floor(x / unit)] = p;
+    }
+  }
+  placed.forEach(cover);
   let waiting = queue,
-    top = 0;
+    top = Math.max(0, ...placed.map((p) => p.top));
+  // The lowest spot, then the first one from the back left.
+  function lowest(part) {
+    const spec = specs.get(part);
+    let best, z, loose;
+    for (const turn of spec.width === spec.depth ? [0] : [0, 1]) {
+      const [w, d] = footprint({ turn }, spec);
+      for (let y = 0; y + d <= grid.depth; y += unit)
+        for (let x = 0; x + w <= grid.width; x += unit) {
+          const at = level(
+            tops,
+            columns,
+            x / unit,
+            y / unit,
+            w / unit,
+            d / unit,
+          );
+          if (at < 0 || at + tall(spec) > limit) continue;
+          if (best && (at > z || (at === z && !loose))) continue;
+          const p = land({ part, x, y, turn }, specs, grid, surface);
+          const slides = 4 - p.held.size;
+          if (p.error || (slides && p.z) || p.z + tall(spec) > limit) continue;
+          if (best && p.z === z && slides >= loose) continue;
+          [best, z, loose] = [p, p.z, slides];
+        }
+    }
+    return best;
+  }
   for (let progress = true; progress && waiting.length;) {
     progress = false;
     const next = [];
     const stuck = new Set();
     for (const part of waiting) {
-      if (stuck.has(part) || items.length >= maxItems) {
-        next.push(part);
-        continue;
-      }
-      const spec = specs.get(part);
-      let choice, key;
-      for (const turn of spec.width === spec.depth ? [0] : [0, 1]) {
-        const [w, d] = footprint({ turn }, spec);
-        for (let y = 0; y + d <= grid.depth; y++)
-          for (let x = 0; x + w <= grid.width; x++) {
-            const p = land({ part, x, y, turn }, specs, grid, surface);
-            if (p.error || p.held.size < 4 || p.z + tall(spec) > limit)
-              continue;
-            const k = [p.z, turn, y, x];
-            if (!choice || better(key, k)) [choice, key] = [p, k];
-          }
-      }
+      const choice =
+        stuck.has(part) || items.length >= maxItems ? null : lowest(part);
       if (!choice) {
         stuck.add(part);
         next.push(part);
         continue;
       }
-      for (const [x, y] of cells(choice)) surface.set(x + "," + y, choice);
+      cover(choice);
       items.push(choice.item);
       top = Math.max(top, choice.top);
       stuck.clear();

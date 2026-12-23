@@ -126,7 +126,8 @@ function showLeft() {
       ? "Only parts with a stacking lip can carry others."
       : "Turn on Stack parts to use the space above parts with a stacking lip.";
 }
-// Seen from above, with the front of the drawer at the bottom.
+// Seen from above, with the front of the drawer at the bottom. The tracks are
+// half a cell wide, for half-size boxes.
 function draw(grid) {
   const map = $("fillMap");
   map.hidden = $("fillFront").hidden = !grid;
@@ -141,7 +142,7 @@ function draw(grid) {
       tile.append(element("span", p.spec.name));
       if (p.layer > 1) tile.append(element("small", "Layer " + p.layer));
       tile.title = p.spec.name + (p.layer > 1 ? " · Layer " + p.layer : "");
-      tile.style.gridArea = `${p.y + 1} / ${p.x + 1} / span ${p.d} / span ${p.w}`;
+      tile.style.gridArea = `${2 * p.y + 1} / ${2 * p.x + 1} / span ${2 * p.d} / span ${2 * p.w}`;
       tile.style.margin = Math.min(2 * p.layer - 1, 9) + "px";
       tile.style.setProperty(
         "--part",

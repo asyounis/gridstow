@@ -5,8 +5,8 @@ import { autofill, headroom } from "../src/static/autofill.js";
 import { readCollection } from "../src/static/projectFormat.js";
 
 const grid = (width, depth) => ({ width, depth });
-const box = (width, depth, units = 3, stackable = false) =>
-  boxSpec({ width, depth, bodyMM: units * 7, stackable });
+const box = (width, depth, units = 3, stackable = false, halfCells = false) =>
+  boxSpec({ width, depth, bodyMM: units * 7, stackable, halfCells });
 // Fill a drawer and check the rules every suggestion has to follow.
 function run(parts, counts, plate, options) {
   const specs = new Map(
@@ -20,7 +20,8 @@ function run(parts, counts, plate, options) {
   const placed = settle(result.items, specs, plate);
   for (const p of placed) {
     assert.equal(p.error, undefined);
-    assert.deepEqual(p.slides, []);
+    // Only half-size boxes can stand loose, and only on the plate.
+    if (p.spec.foot !== 0.5 || p.layer > 1) assert.deepEqual(p.slides, []);
   }
   for (const { part, count } of wanted) {
     const used = result.items.filter((item) => item.part === part).length;
@@ -170,15 +171,50 @@ test("the headroom leaves out the baseplate below the bins", () => {
   assert.equal(headroom(80, plate, true), 76.65);
   assert(headroom(80, { ...plate, magnets: { size: "6x2" } }) < 78);
 });
+test("half-size boxes share cells and hold each other in place", () => {
+  const { left, placed } = run(
+    { half: box(1.5, 1, 3, false, true), whole: box(2, 1) },
+    { half: 4, whole: 1 },
+    grid(4, 2),
+  );
+  assert.deepEqual(left, []);
+  assert(placed.every((p) => !p.slides.length));
+});
+test("half-size boxes fill the plate next to parts with whole feet", () => {
+  const { left } = run(
+    { slim: box(0.5, 2, 3, false, true), whole: box(2, 2) },
+    { slim: 4, whole: 1 },
+    grid(4, 2),
+  );
+  assert.deepEqual(left, []);
+});
+test("half-size boxes stack like the others", () => {
+  const { left, placed } = run(
+    { half: box(1.5, 1, 3, true, true) },
+    { half: 4 },
+    grid(3, 1),
+    { stacking: true },
+  );
+  assert.deepEqual(left, []);
+  assert.equal(Math.max(...placed.map((p) => p.layer)), 2);
+});
 test("mixed drawers always give a valid layout that a file accepts", () => {
   let seed = 7;
   const random = (n) => (seed = (seed * 48271) % 2147483647) % n;
-  for (let round = 0; round < 25; round++) {
+  for (let round = 0; round < 30; round++) {
     const parts = {},
       counts = {};
     for (let i = 0; i < 6; i++) {
       const id = "p" + i;
-      parts[id] = box(1 + random(4), 1 + random(3), 2 + random(3), !!random(2));
+      const halves = round % 3 === 2 && !!random(2);
+      const extra = () => (halves ? random(2) / 2 : 0);
+      parts[id] = box(
+        1 + random(4) + extra(),
+        1 + random(3) + extra(),
+        2 + random(3),
+        !!random(2),
+        halves,
+      );
       counts[id] = random(5);
     }
     const plate = grid(3 + random(10), 3 + random(10));

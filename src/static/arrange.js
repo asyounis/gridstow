@@ -19,6 +19,7 @@ import {
   rotate,
   settle,
   step,
+  stride,
   turnTo,
 } from "./arrangement.js";
 import { amount, layoutTotal, weight } from "./estimate.js";
@@ -389,7 +390,9 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
         (current.y + 1) +
         (above ? " · Carrying " + plural(above, "part") : "");
     }
-    const issues = placed.filter((p) => p.error || p.slides.length);
+    const issues = placed.filter(
+      (p) => p.error || p.slides.length || p.magnetsOff,
+    );
     // Copies of a part often share a problem. List it once.
     const checks = new Map();
     for (const p of issues) {
@@ -397,9 +400,12 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
         p.error ??
         "“" +
           p.spec.name +
-          "” can slide toward the " +
-          p.slides.join(" and ") +
-          ". Fill the space beside it to lock it in.";
+          "”" +
+          (p.slides.length
+            ? " can slide toward the " +
+              p.slides.join(" and ") +
+              ". Fill the space beside it to lock it in."
+            : " has magnets that don’t face the ones in the baseplate here. Try rotating it.");
       checks.set(text, [...(checks.get(text) ?? []), p]);
     }
     $("arrangeChecks").replaceChildren(
@@ -567,13 +573,25 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
   }
 
   // Preview the landing spot while the pointer moves, then commit on release.
-  // The cell that centers a footprint on a point, kept within the plate.
-  function under(p, [w, d]) {
+  // Parts with whole feet snap to half cells only where they would seat there.
+  const snap = (n, unit) => Math.round(n / unit) * unit;
+  function seated(id, units, move) {
+    const [fine, whole] = units.map(move);
+    if (!whole || specs.get(id).foot === 0.5) return fine;
+    const list = settle(fine.items, specs, grid);
+    return list.some((p) => p.error && fine.moved.includes(p.item))
+      ? whole
+      : fine;
+  }
+  const units = (id) =>
+    stride(arrangement.items, id, specs) === 1 ? [1] : [0.5, 1];
+  // The spot that centers a footprint on a point, kept within the plate.
+  function under(p, [w, d], unit) {
     const [left, back] = corner();
     const cell = (n, start, size, limit) =>
       Math.max(
         0,
-        Math.min(limit - size, Math.round((n - start) / grid.pitch - size / 2)),
+        Math.min(limit - size, snap((n - start) / grid.pitch - size / 2, unit)),
       );
     return [cell(p.x, left, w, grid.width), cell(p.z, back, d, grid.depth)];
   }
@@ -653,22 +671,28 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
     const p = pointOn(drag.last, drag.start.y);
     if (!p) return;
     const { turns } = drag;
-    let x = drag.x + Math.round((p.x - drag.start.x) / grid.pitch),
-      y = drag.y + Math.round((p.z - drag.start.z) / grid.pitch);
-    if (turns) {
+    const spot = (unit) => {
+      if (!turns)
+        return [
+          drag.x + snap((p.x - drag.start.x) / grid.pitch, unit),
+          drag.y + snap((p.z - drag.start.z) / grid.pitch, unit),
+        ];
       // The part turned under the pointer, so center it there again.
       const { spec } = find(selected);
       const turn = selected.turn + turns;
-      [x, y] = under(p, footprint({ turn }, spec));
-    }
-    const key = [x, y, turns].join();
-    if (key === (drag.key ?? [drag.x, drag.y, 0].join())) return;
+      return under(p, footprint({ turn }, spec), unit);
+    };
+    const steps = units(selected.part);
+    const still = ([x, y]) => !turns && x === drag.x && y === drag.y;
+    const key = [steps.map(spot), turns].join();
+    if (key === drag.key || (!drag.key && steps.map(spot).every(still))) return;
     drag.key = key;
-    hover(
-      !turns && x === drag.x && y === drag.y
-        ? null
-        : turnTo(arrangement.items, selected, turns, x, y, specs, grid),
+    if (still(spot(steps[0]))) return hover(null);
+    const move = seated(selected.part, steps, (unit) =>
+      turnTo(arrangement.items, selected, turns, ...spot(unit), specs, grid),
     );
+    const [{ x, y }] = move.moved;
+    hover(still([x, y]) ? null : move);
   }
   stage.onpointerup = (e) => {
     if (drag?.start && e.pointerId === drag.id) drop();
@@ -736,12 +760,19 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
           drag.key = null;
           return;
         }
-        const [x, y] = under(p, footprint({ turn: drag.turn }, spec));
-        const item = { part: part.id, x, y, turn: drag.turn };
-        const key = [x, y, drag.turn].join();
+        const { turn } = drag;
+        const steps = units(part.id);
+        const spot = (unit) => under(p, footprint({ turn }, spec), unit);
+        const key = [steps.map(spot), turn].join();
         if (key === drag.key) return;
         drag.key = key;
-        hover({ items: [...arrangement.items, item], moved: [item] });
+        hover(
+          seated(part.id, steps, (unit) => {
+            const [x, y] = spot(unit);
+            const item = { part: part.id, x, y, turn };
+            return { items: [...arrangement.items, item], moved: [item] };
+          }),
+        );
       };
       const stop = () => {
         window.removeEventListener("pointermove", move);
