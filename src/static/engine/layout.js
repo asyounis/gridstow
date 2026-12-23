@@ -52,6 +52,30 @@ function object(item) {
     throw Error("Invalid object outline. Try a clearer photo.");
   const cavity = keep(g.GEOSBuffer(outline, num(item.gap, 0, 10), 6));
   const parts = [{ points: exterior(cavity), z: num(item.depth, 0.2, 160) }];
+  if (item.grid) {
+    const { columns, rows } = item.grid,
+      wall = num(item.grid.wall, 0.8, 50);
+    for (const n of [columns, rows])
+      if (!Number.isInteger(num(n, 1, 20)))
+        throw Error("Use whole numbers of holes.");
+    // The wall is what remains between holes after clearance.
+    const [{ points, z }] = parts,
+      [a, b, c, d] = bounds(points);
+    const center = (i, count, pitch) => (i - (count - 1) / 2) * pitch;
+    return range(columns).flatMap((i) =>
+      range(rows).map((j) => ({
+        points: rotate(
+          translate(
+            points,
+            center(i, columns, c - a + wall),
+            center(j, rows, d - b + wall),
+          ),
+          angle,
+        ),
+        z,
+      })),
+    );
+  }
   if (finger !== "off") {
     const radius = num(item.diameter, 4, 80) / 2;
     let centers;
@@ -181,6 +205,13 @@ function calculate(config, pack, sheet) {
     throw Error(
       "Too many outline points. Use fewer objects or a clearer photo.",
     );
+  if (
+    items.reduce(
+      (n, { grid }) => n + (grid ? grid.columns * grid.rows : 0),
+      0,
+    ) > 800
+  )
+    throw Error("Use up to 800 grid holes in one tray.");
   const insert = config.insert,
     lip = config.lip && !insert;
   const inset = insert ? num(config.wall, 0.8, 3) + num(config.fit, 0, 5) : 0;
@@ -209,11 +240,13 @@ function calculate(config, pack, sheet) {
   if (pack?.keep) {
     // Leave the first items where they are and only place the ones after them.
     const { keep } = pack;
-    const kept = shapes
-      .slice(0, keep)
-      .flatMap((parts, i) =>
-        parts.map((p) => translate(p.points, items[i].x, items[i].y)),
+    const kept = shapes.slice(0, keep).flatMap((parts, i) => {
+      const outlines = parts.map((p) =>
+        translate(p.points, items[i].x, items[i].y),
       );
+      // Nothing goes between the holes of a grid.
+      return items[i].grid ? [rect(...bounds(outlines.flat()))] : outlines;
+    });
     const tray = footprint(kept.flat(), config.frame);
     for (const item of items.slice(0, keep)) {
       item.x += tray.dx;

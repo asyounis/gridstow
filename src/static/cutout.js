@@ -6,7 +6,7 @@ import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
 import { magnetInputs } from "./magnets.js";
 import { stlImporter } from "./stl.js";
-import { circle, rectangle, resize, size } from "./shapes.js";
+import { hasLength, hole, resize, shapes, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
 const defaults = () => ({
@@ -379,14 +379,57 @@ export function cutEditor(units, change) {
         const sides = size(current().points);
         sides[axis] = value;
         resize(current(), ...sides);
-        if (current() === fresh?.item) {
-          config.frame = fresh.frame;
-          placeFrom(selected);
-        }
+        refit();
       },
     );
     return input;
   });
+  function refit() {
+    if (current() !== fresh?.item) return;
+    config.frame = fresh.frame;
+    placeFrom(selected);
+  }
+  // Duplicates share their grid until one of them changes.
+  for (const [key, label, min, max, step] of [
+    ["wall", "Wall between (mm)", 0.8, 50, "any"],
+    ["columns", "Columns", 1, 20, 1],
+    ["rows", "Rows", 1, 20, 1],
+  ]) {
+    const wrapper = document.createElement("label");
+    const input = document.createElement("input");
+    Object.assign(input, {
+      id: "hole-" + key,
+      type: "number",
+      min,
+      max,
+      step,
+      required: true,
+    });
+    wrapper.append(label, input);
+    $("holeFields").append(wrapper);
+    liveNumber(
+      input,
+      () => current()?.grid?.[key],
+      (value) => {
+        current().grid = { ...current().grid, [key]: value };
+        refit();
+      },
+    );
+  }
+  $("holeShape").append(
+    ...["circle", "hexagon", "rectangle", "slot"].map(
+      (key) => new Option(shapes[key].name, key),
+    ),
+  );
+  $("holeShape").onchange = (e) => {
+    const item = current(),
+      [w, l] = size(item.points);
+    const long = hasLength(item.shape) ? l : 2 * w;
+    item.shape = e.target.value;
+    item.points = hole(item.shape, w, long);
+    refit();
+    refresh();
+  };
   // Commit positions when the field changes, not on every keystroke. A half
   // typed number would push the other objects around.
   function positionField(input, read, write) {
@@ -502,18 +545,20 @@ export function cutEditor(units, change) {
     if (item) {
       if (document.activeElement !== $("cutName"))
         $("cutName").value = item.name;
-      const { shape } = item;
-      width.previousSibling.data =
-        shape === "circle" ? "Diameter (mm)" : "Width (mm)";
+      const { shape, grid } = item;
+      width.previousSibling.data = shapes[shape]?.size ?? "Width (mm)";
+      $("holeFields").hidden = !grid;
+      if (grid) $("holeShape").value = shape;
+      $("finger").parentElement.hidden = !!grid;
       width.title = shape
         ? "Size before clearance"
         : "Rescale both axes before rotation and clearance";
       length.title = "Size before clearance";
-      length.parentElement.hidden = shape !== "rectangle";
+      length.parentElement.hidden = !hasLength(shape);
       $("reorientCut").hidden = !sources.has(item);
       $("finger").value = item.finger;
-      $("fingerNumbers").hidden = item.finger === "off";
-      $("fingerPosition").hidden = item.finger !== "manual";
+      $("fingerNumbers").hidden = !!grid || item.finger === "off";
+      $("fingerPosition").hidden = !!grid || item.finger !== "manual";
     }
     $("cutOutput").selectedIndex = +config.insert;
     $("lipLine").hidden = config.insert;
@@ -621,6 +666,17 @@ export function cutEditor(units, change) {
       labels.draw();
     }
   }).observe(board);
+  // Let the walls between holes be dragged too.
+  function gridArea(polys, { columns, rows }) {
+    const corners = [0, rows - 1, columns * rows - 1, (columns - 1) * rows];
+    const centers = corners.map((i) =>
+      [0, 1].map(
+        (axis) =>
+          polys[i].reduce((sum, p) => sum + p[axis], 0) / polys[i].length,
+      ),
+    );
+    return `<polygon points="${centers.join(" ")}" fill="transparent" stroke="transparent" stroke-width="4"/>`;
+  }
   function draw() {
     if (!layout) return;
     const { widthMM: w, depthMM: h, paths, bad, radius } = layout;
@@ -629,13 +685,13 @@ export function cutEditor(units, change) {
       `<rect width="${w}" height="${h}" rx="${radius}" fill="white" stroke="var(--muted)" stroke-width=".5"/>` +
       paths
         .map((polys, i) => {
-          const { x, y } = config.items[i];
+          const { x, y, grid } = config.items[i];
           const color = bad.includes(i)
             ? "var(--red)"
             : i === selected
               ? "var(--ink)"
               : "var(--muted)";
-          return `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${j ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`;
+          return `<g data-index="${i}" transform="translate(${x} ${y})" fill="${color}" fill-opacity=".22" stroke="${color}" stroke-width=".55">${grid ? gridArea(polys, grid) : ""}${polys.map((p, j) => `<polygon points="${p.join(" ")}" ${j && !grid ? 'stroke-dasharray="2 1"' : ""}/>`).join("")}</g>`;
         })
         .join("");
     board.setAttribute("aria-label", layoutText(layout, config));
@@ -924,18 +980,22 @@ export function cutEditor(units, change) {
   );
   $("reorientCut").onclick = () =>
     importer.edit(sources.get(current()), current());
-  function addShape(shape) {
+  function addShape(shape, grid) {
     if (config.items.length >= 64) {
       $("cutError").textContent = "Use up to 64 objects.";
       return;
     }
-    const [name, points] =
-      shape === "circle"
-        ? ["Circle", circle(20)]
-        : ["Rectangle", rectangle(20, 40)];
+    const name = grid ? "Hole grid" : shapes[shape].name;
+    const points = grid ? hole(shape, 10) : shapes[shape].outline(20, 40);
     if (current()) keepFrame();
     const { frame } = config;
-    add([{ ...object(points, `${name} ${++serial}`), shape }]);
+    add([
+      {
+        ...object(points, `${name} ${++serial}`),
+        shape,
+        ...(grid && { grid }),
+      },
+    ]);
     fresh = { item: current(), frame };
     // Go straight to typing the measured size.
     $("cutObjects").open = true;
@@ -944,6 +1004,8 @@ export function cutEditor(units, change) {
   }
   for (const button of document.querySelectorAll("[data-shape]"))
     button.onclick = () => addShape(button.dataset.shape);
+  for (const button of document.querySelectorAll("[data-hole-grid]"))
+    button.onclick = () => addShape("circle", { columns: 5, rows: 3, wall: 2 });
   $("copyCut").onclick = () => {
     if (config.items.length >= 64) return;
     const source = sources.get(current());
