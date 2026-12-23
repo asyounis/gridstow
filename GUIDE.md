@@ -25,6 +25,8 @@ The settings most parts need are always in view. The rest are in closed sections
 
 Open a part or a layout, then choose **Share** in the controls below its name in the sidebar and **Copy link**. Whoever opens the link sees what it holds and can choose **Open a copy**. That saves a separate project in their browser, so their edits don’t change yours, and later edits of yours don’t reach them. A shared layout brings its baseplate and every part it uses.
 
+To move a whole project to another device, such as from a computer to a phone, choose **Share** under the project’s name in the sidebar, or beside it in the project list. The link brings every part and layout and the project settings. It makes a copy and doesn’t keep the two in sync. To work on the same project from several devices, keep it in Google Drive instead. On phones and some computers, **Send…** passes the link or file straight to another app.
+
 The design is inside the link itself, so there is nothing to sign in to and links don’t expire. That also means you can’t take a link back. Traced outlines and contoured STL pockets make links longer. Grid Stow warns you above 2,000 characters, because some chat apps cut long links short. Above 30,000 it offers a `.gridstow` file to send instead, which opens with **Open file** on the Projects page. Contour heights are rounded down to 0.01 mm in a link.
 
 ## Parts library

@@ -38,7 +38,14 @@ import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
 import { saveToLibrary } from "./library/mine.js";
 import { openLibrary } from "./library/popup.js";
-import { isShared, readHash, sharedLayout, sharedPart } from "./share.js";
+import {
+  isShared,
+  isSharedProject,
+  readHash,
+  sharedLayout,
+  sharedPart,
+  sharedProject,
+} from "./share.js";
 import { offerShared, shareDesign } from "./shareDialog.js";
 
 const $ = (id) => document.getElementById(id);
@@ -268,6 +275,11 @@ export function projects(snapshot, restore) {
     actions.append(
       action("Save to file", () =>
         run(async () => backup((await load(entry)).project)),
+      ),
+      action("Share", () =>
+        run(async () =>
+          shareDesign(sharedProject((await load(entry)).project), true),
+        ),
       ),
       action("Duplicate", () =>
         run(async () => {
@@ -930,6 +942,11 @@ export function projects(snapshot, restore) {
     select(next);
     save();
   };
+  $("shareProject").onclick = () => {
+    finishRename();
+    changed();
+    shareDesign(sharedProject(active.project), true);
+  };
   $("downloadProject").onclick = () => {
     changed();
     backup(active.project);
@@ -1001,11 +1018,13 @@ export function projects(snapshot, restore) {
       status.textContent = error.message;
       return;
     }
-    if (!(await offerShared(shared)) || active) return;
+    const isProject = isSharedProject(hash);
+    if (!(await offerShared(shared, isProject)) || active) return;
     await run(async () => {
       const record = local(shared);
       await storage("put", record);
       open(record);
+      if (isProject) return;
       if (shared.arrangements.length) arrange(0);
       else select(0);
     });
