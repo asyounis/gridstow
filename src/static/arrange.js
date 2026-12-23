@@ -2,9 +2,11 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cellText, drawerText, focusOn } from "./access.js";
+import { job } from "./api.js";
 import { baseplate, pitch } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
+import { modelRequest } from "./models.js";
 import { partIcon } from "./partCards.js";
 import { watchThumbnail } from "./thumbnails.js";
 import {
@@ -18,6 +20,7 @@ import {
   step,
   turnTo,
 } from "./arrangement.js";
+import { amount, layoutTotal, weight } from "./estimate.js";
 import { hotkey, needsSelection } from "./hotkeys.js";
 import { block, measure, place, seat } from "./layoutModel.js";
 
@@ -121,6 +124,10 @@ export function arranger(changed, addPlate, openPart) {
     drag,
     history = [],
     token = 0;
+  // Plastic per part in mm³, kept until the part is edited. Null means it
+  // can't be generated with its print setup.
+  const measured = new WeakMap();
+  let measuring;
   // Meshes are shared by every copy of a part and rebuilt once it is edited.
   const models = new Map();
   const group = new T.Group();
@@ -172,6 +179,59 @@ export function arranger(changed, addPlate, openPart) {
       // Keep the plain block. Allow another attempt after a cancelled job.
       if (models.get(id) === model) models.delete(id);
     }
+  }
+
+  // Measure one part at a time, so other work gets its turn in between.
+  async function measureFilament() {
+    const current = token;
+    if (measuring === current) return;
+    measuring = current;
+    while (token === current) {
+      const next = printList(arrangement, parts).find(
+        ({ part }) => !measured.has(part),
+      );
+      if (!next) break;
+      try {
+        const pieces = await job(
+          "estimate",
+          modelRequest(next.part),
+          "layout-estimate",
+        );
+        measured.set(
+          next.part,
+          pieces.reduce((a, b) => a + b, 0),
+        );
+      } catch {
+        measured.set(next.part, null);
+      }
+      if (token === current) showFilament();
+    }
+    if (measuring === current) measuring = null;
+  }
+  function showFilament() {
+    const list = printList(arrangement, parts);
+    const volumes = new Map(
+      list.map(({ part }) => [part.id, measured.get(part)]),
+    );
+    for (const row of $("printList").children) {
+      const mm3 = volumes.get(row.dataset.part);
+      row.querySelector("small").textContent = mm3
+        ? weight(mm3) + (row.dataset.count > 1 ? " each" : "")
+        : "";
+    }
+    const { pending, missing, mm3 } = layoutTotal(list, volumes);
+    $("layoutFilamentAmount").textContent = pending
+      ? "Estimating…"
+      : mm3
+        ? amount(mm3)
+        : "—";
+    $("layoutFilamentNote").textContent =
+      (missing.length
+        ? "Leaves out " +
+          missing.map((name) => "“" + name + "”").join(", ") +
+          ". Check the print setup. "
+        : "") +
+      "Estimate for PLA with 2 walls and 15% infill. Your slicer settings change it.";
   }
 
   function clear() {
@@ -360,10 +420,13 @@ export function arranger(changed, addPlate, openPart) {
         const button = element("button", part.name);
         button.title = "Open this part to print it";
         button.onclick = () => openPart(part.id);
-        row.append(button, element("b", "×" + count));
+        row.dataset.part = part.id;
+        row.dataset.count = count;
+        row.append(button, element("small"), element("b", "×" + count));
         return row;
       }),
     );
+    showFilament();
     $("printTotal").textContent =
       list.reduce((n, { count }) => n + count, 0) + " total";
     const ok = placed.length && !issues.length;
@@ -386,6 +449,7 @@ export function arranger(changed, addPlate, openPart) {
     showLayer(active);
     panel();
     draw();
+    measureFilament();
   }
   function commit(change) {
     const { plate, items } = arrangement;

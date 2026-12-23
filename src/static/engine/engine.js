@@ -1,6 +1,6 @@
 import { platePlan, boxPlan, sample } from "./plan.js";
 import { ledge, plateBase } from "./magnets.js";
-import { generate, fitPair } from "./solids.js";
+import { generate, fitPair, plastic } from "./solids.js";
 import { serialize, archive, bundle } from "./files.js";
 
 // Cache owned arrays only. Transfer fresh copies so an export can reuse the mesh.
@@ -56,6 +56,15 @@ export async function run(op, data) {
       serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
     );
     return op === "pieces" ? files : archive(files, fmt);
+  }
+  if (op === "estimate") {
+    // Most pieces of a split plate are alike. Measure each shape once.
+    const volumes = new Map();
+    return plan.pieces.map(({ spec }) => {
+      const id = JSON.stringify(spec);
+      if (!volumes.has(id)) volumes.set(id, plastic(parts(spec, true)[0]));
+      return volumes.get(id);
+    });
   }
   if (op !== "plan") throw Error("Unknown job.");
   const meshes = {},

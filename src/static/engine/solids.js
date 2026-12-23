@@ -453,3 +453,34 @@ export function generate(spec, fuse = false) {
 export function fitPair([a, b]) {
   return scoped(() => [extract(union([plate(a), move(plate(b), 49, 0, 0)]))]);
 }
+
+// Slicer defaults: two walls, a solid top and bottom, and 15% infill between.
+const shell = { walls: 0.87, top: 1, bottom: 0.6, infill: 0.15 };
+// Cubic millimeters of plastic in a print. Measure the inside of the part that
+// a slicer would fill sparsely, and take away the part it leaves empty.
+export function plastic({ v, f }) {
+  return scoped(() => {
+    const solid = keep(
+      new M(new Mesh({ numProp: 3, vertProperties: v, triVerts: f })),
+    );
+    const low = solid.boundingBox().min[2],
+      height = solid.boundingBox().max[2] - low;
+    const count = Math.max(1, Math.ceil(height / 0.4)),
+      step = height / count;
+    const slices = range(count).map((i) =>
+      keep(keep(solid.slice(low + (i + 0.5) * step)).simplify(0.01)),
+    );
+    const above = Math.ceil(shell.top / step - 0.01),
+      below = Math.ceil(shell.bottom / step - 0.01);
+    let sparse = 0;
+    for (let i = below; i < count - above; i++) {
+      const inside = keep(slices[i].offset(-shell.walls, "Miter"));
+      if (inside.isEmpty()) continue;
+      const covered = range(above + below + 1)
+        .filter((j) => j !== below)
+        .map((j) => slices[i - below + j]);
+      sparse += keep(CrossSection.intersection([inside, ...covered])).area();
+    }
+    return solid.volume() - (1 - shell.infill) * sparse * step;
+  });
+}
