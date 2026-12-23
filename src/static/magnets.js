@@ -7,6 +7,7 @@ import {
   standard,
   widest,
 } from "./engine/magnets.js";
+import { current } from "./projectSettings.js";
 
 const titles = { "6x2": "6 × 2 mm (Gridfinity standard)" };
 const fields = [
@@ -27,7 +28,11 @@ export function magnetNote(magnets, style) {
 }
 
 // Fill a Magnets section. `read` returns the saved choice, or null when off.
-export function magnetInputs(root, { read, write, style, toggle = "line" }) {
+// Parts also pass `own`, which tells if they override the project setting.
+export function magnetInputs(
+  root,
+  { read, write, own, style, toggle = "line" },
+) {
   const id = (name) => root.id + "-" + name;
   root.innerHTML = `
     <h2>Magnets</h2>
@@ -46,14 +51,21 @@ export function magnetInputs(root, { read, write, style, toggle = "line" }) {
         )
         .join("")}</div>
       <p></p>
-    </div>`;
+    </div>
+    <p id="${id("follows")}" class="follows" hidden>Follows the project settings.</p>
+    <button id="${id("follow")}" class="follow" type="button" hidden>Restore project default</button>`;
   const $ = (name) => root.querySelector("#" + id(name));
   const options = root.querySelector(".magnetOptions");
   // Remember the choice while the holes are switched off.
-  let last = { size: standard };
+  const initial = () => (own && current.magnets) || { size: standard };
+  let last = initial();
   function sync() {
     const magnets = read();
     $("on").checked = !!magnets;
+    if (own) {
+      $("follow").hidden = !own();
+      $("follows").hidden = own() || !current.magnets;
+    }
     options.hidden = !magnets;
     if (!magnets) return;
     last = magnets;
@@ -70,6 +82,10 @@ export function magnetInputs(root, { read, write, style, toggle = "line" }) {
     write(magnets);
     sync();
   }
+  $("follow").onclick = () => {
+    change(structuredClone(current.magnets));
+    $("on").focus();
+  };
   $("on").onchange = (e) => change(e.target.checked ? last : null);
   $("size").onchange = (e) => {
     const size = e.target.value;
@@ -90,7 +106,7 @@ export function magnetInputs(root, { read, write, style, toggle = "line" }) {
     };
   }
   return () => {
-    if (!read()) last = { size: standard };
+    if (!read()) last = initial();
     sync();
   };
 }

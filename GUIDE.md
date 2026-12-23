@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Parts library](#parts-library) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Magnets](#magnets) · [Project settings](#project-settings) · [Layouts](#layouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -90,6 +90,15 @@ Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn 
 In boxes and blocks the holes open at the bottom of the feet, so the outside size and inside depth stay the same. In baseplates they open upward under each corner of a bin. The plate gets thicker underneath to leave 0.8 mm below the magnets. With 6 × 2 mm magnets, unsplit Lightweight and Ultralight plates grow by 2.85 mm and Solid by 1.2 mm. Plates with dovetails already have that room. Open frames keep their opening, with a pad in each corner.
 
 Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
+
+## Project settings
+
+Choose **Project settings** in the project sidebar to set magnets and height once for the whole project. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace every part's own values, turn on **Also change** before saving.
+
+- **Magnet holes** apply to baseplates, boxes and solid cutout blocks.
+- **Same height for all parts** applies to boxes and solid cutout blocks. It includes the feet but not the 3.8 mm stacking lip. A cutout with a deeper pocket grows in 7 mm steps until the pocket fits. Removable inserts keep their own height.
+
+Projects made before these settings existed look the same until you change something. Their boxes keep their own heights.
 
 ## Layouts
 

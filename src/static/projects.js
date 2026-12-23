@@ -13,6 +13,8 @@ import { confirmAction } from "./confirm.js";
 import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
 import { layoutSubject } from "./arrangement.js";
+import { applySettings, current, defaults, fresh } from "./projectSettings.js";
+import { editSettings } from "./settingsDialog.js";
 import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
 import { openLibrary } from "./library/popup.js";
@@ -497,7 +499,14 @@ export function projects(snapshot, restore) {
     drawer.close();
     const parts = active.project.parts;
     $("emptyParts").hidden = index >= 0;
-    restore(structuredClone(added ?? parts[index]));
+    // Library parts follow the project settings like any new part.
+    restore(
+      structuredClone(
+        added?.design
+          ? { ...added, design: fresh(added.type, added.design) }
+          : (added ?? parts[index]),
+      ),
+    );
     if (added) {
       let name = added.name && freeName(added.name, parts);
       for (let i = 1; !name; i++)
@@ -579,6 +588,7 @@ export function projects(snapshot, restore) {
     );
   function open(record, push = true) {
     active = record;
+    Object.assign(current, defaults, record.project.settings);
     if (push)
       history.pushState({ project: record.id, drive: !!record.link }, "");
     dialog.close();
@@ -660,6 +670,26 @@ export function projects(snapshot, restore) {
     openLibrary(({ type, name, design }) =>
       select(active.project.parts.length, { type, name, design }),
     );
+  $("openSettings").onclick = async () => {
+    finishRename();
+    changed();
+    const { project } = active;
+    const result = await editSettings(project.parts);
+    if (!result || active?.project !== project) return;
+    const { settings, all } = result;
+    Object.assign(current, settings);
+    project.settings = settings;
+    // Cached sizes and pictures belong to the old part objects.
+    project.parts = applySettings(project.parts, settings, all);
+    const index = selected,
+      layout = arranging;
+    // Reopen what was open, without saving the editor's old values first.
+    selected = -1;
+    if (layout >= 0) arrange(layout);
+    else select(index);
+    save();
+    $("openSettings").focus();
+  };
   $("closePart").onclick = () => select(-1);
   $("projectTitle").onclick = $("renameProject").onclick = () => {
     const { project } = active;

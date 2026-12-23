@@ -2,6 +2,7 @@ import { job } from "./api.js";
 import { filamentPicker } from "./filaments.js";
 import { pictures } from "./engine/labelPictures.js";
 import { magnetInputs } from "./magnets.js";
+import { current, differs, ownsMagnets } from "./projectSettings.js";
 import * as T from "three";
 import { geometry } from "./print.js";
 import { compartment } from "./engine/plan.js";
@@ -68,9 +69,14 @@ export function heightInputs(
     if (extra)
       note.textContent = "Extruded labels add 0.6 mm to the entered height.";
   }
+  // Cutouts follow the project through their automatic height instead.
+  function own() {
+    if ("ownHeight" in box) box.ownHeight = box.bodyMM !== current.height;
+  }
   function setBody(mm, editing = false) {
     const before = box.bodyMM;
     box.bodyMM = +T.MathUtils.clamp(mm, minimum(), 168).toFixed(3);
+    own();
     syncHeight(editing);
     if (before !== box.bodyMM) update();
   }
@@ -100,8 +106,11 @@ export function heightInputs(
   stackable.onchange = () => {
     const total = overall(box);
     box.stackable = stackable.checked;
-    if (unit.value !== "U")
+    // A box that follows the project keeps the project's height below the lip.
+    if (unit.value !== "U" && !(box.ownHeight === false && current.height)) {
       box.bodyMM = +T.MathUtils.clamp(total - lip(), minimum(), 168).toFixed(3);
+      own();
+    }
     syncHeight();
     update();
   };
@@ -158,8 +167,21 @@ export function boxInputs(box, update, units) {
     readout: $("heightReadout"),
     note: $("heightNote"),
     stackable: $("stackable"),
-    onSync: syncBand,
+    onSync() {
+      syncBand();
+      const set = current.height != null;
+      $("followHeight").hidden = !set || box.ownHeight === false;
+      $("followsHeight").hidden = !set || box.ownHeight !== false;
+    },
   });
+  $("followHeight").onclick = () => {
+    box.ownHeight = false;
+    box.freeMM ??= box.bodyMM;
+    box.bodyMM = current.height;
+    syncHeight();
+    update();
+    $("box-height").focus();
+  };
   $("scoop").onchange = () => {
     box.scoop = $("scoop").checked;
     update();
@@ -213,8 +235,10 @@ export function boxInputs(box, update, units) {
       read: () => box.magnets,
       write(magnets) {
         box.magnets = magnets;
+        box.ownMagnets = differs(magnets);
         update();
       },
+      own: () => ownsMagnets(box),
     }),
   );
   function syncBand() {

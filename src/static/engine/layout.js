@@ -198,6 +198,11 @@ function labelBounds({ text, size, angle, x, y }) {
   } = lettering(text.trim(), { size: num(size, 2, 40) }).bounds();
   return bounds(translate(rotate(rect(a, -d, c, -b), angle), x, y));
 }
+// Use the project's height, or grow in whole 7 mm units to fit the pockets.
+function automatic(minimum, baseMM) {
+  const base = baseMM == null ? 14 : num(baseMM, 14, 168);
+  return minimum <= base + 1e-8 ? base : 7 * Math.ceil(minimum / 7);
+}
 function calculate(config, pack, sheet) {
   const items = config.items.map((o) => ({ ...o }));
   if (!items.length || items.length > 64) throw Error("Use 1–64 objects.");
@@ -334,7 +339,7 @@ function calculate(config, pack, sheet) {
     config.bodyMM == null
       ? insert
         ? minimum
-        : Math.max(14, 7 * Math.ceil(minimum / 7))
+        : automatic(minimum, config.baseMM)
       : num(config.bodyMM, insert ? 1 : 14, 168);
   let error = "";
   if (height + 1e-8 < minimum)

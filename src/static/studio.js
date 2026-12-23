@@ -6,6 +6,12 @@ import { cutEditor, cutGeometry } from "./cutout.js";
 import { overall, boxGeometry, boxInputs, compartmentSize } from "./box.js";
 import { defaultBox } from "./defaults.js";
 import { magnetInputs } from "./magnets.js";
+import {
+  current as project,
+  differs,
+  fresh,
+  ownsMagnets,
+} from "./projectSettings.js";
 import { setupPrint } from "./print.js";
 import { pictureGuide } from "./guide.js";
 import * as T from "three";
@@ -79,6 +85,7 @@ let custom = false,
   plate = layout(...dimensions, alignX, alignY),
   style = "lightweight",
   magnets = null,
+  ownMagnets = false,
   topView = false,
   bottomView = false;
 let printView = null;
@@ -380,8 +387,10 @@ const syncMagnets = magnetInputs($("plateMagnets"), {
   read: () => magnets,
   write(value) {
     magnets = value;
+    ownMagnets = differs(value);
     update();
   },
+  own: () => ownMagnets,
   style: () => style,
 });
 const syncPlateColor = filamentPicker($("plateColor"), (hex) => {
@@ -429,7 +438,7 @@ $("reset").onclick = () => {
     return;
   }
   if (isBox) {
-    Object.assign(box, defaultBox);
+    Object.assign(box, fresh("Box", defaultBox));
     syncBox();
     model.material.color.set(0xffffff);
     updateBox();
@@ -442,7 +451,8 @@ $("reset").onclick = () => {
   $("unit").value = "mm";
   alignX = alignY = 1;
   style = "lightweight";
-  magnets = null;
+  magnets = structuredClone(project.magnets);
+  ownMagnets = false;
   $("dims").style.display = "";
   $("measure").setAttribute("aria-pressed", true);
   syncPlateColor(pla["Cobalt Blue"]);
@@ -534,6 +544,7 @@ function snapshot(name) {
           alignY,
           style,
           magnets,
+          ownMagnets,
           color: $("plateColor").value,
         };
   return {
@@ -566,7 +577,10 @@ function restore(part) {
   restorePrint(print ?? defaultPrint);
   if (type === "Cutout") cuts.reset(design, unit);
   else if (type === "Box") {
-    Object.assign(box, defaultBox, design);
+    Object.assign(
+      box,
+      design ? { ...defaultBox, ...design } : fresh("Box", defaultBox),
+    );
     syncBox(unit);
   } else {
     dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * pitch, 4 * pitch]));
@@ -574,7 +588,10 @@ function restore(part) {
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;
     style = design?.style ?? "lightweight";
-    magnets = design?.magnets ?? null;
+    magnets = design
+      ? (design.magnets ?? null)
+      : structuredClone(project.magnets);
+    ownMagnets = !!design && ownsMagnets(design);
     $("unit").value = unit ?? "mm";
     syncPlateColor(design?.color ?? pla["Cobalt Blue"]);
   }
