@@ -1,0 +1,209 @@
+import assert from "node:assert/strict";
+import { readFile, mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+import { build, preview } from "vite";
+
+const config = {
+  build: { outDir: "../../output/browser/arrange" },
+  logLevel: "error",
+};
+await build(config);
+const server = await preview({
+  ...config,
+  preview: { host: "127.0.0.1", port: 0 },
+});
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 860 },
+  });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(server.resolvedUrls.local[0]);
+  const click = (selector) => page.click(selector);
+  const status = (text) =>
+    page.waitForSelector(`#arrangeStatus:has-text("${text}")`);
+  const saved = () => page.waitForSelector('#saveState:text("Saved")');
+  const shot = (name) =>
+    page.screenshot({ path: "output/browser/arrange-" + name + ".png" });
+  await mkdir("output/browser", { recursive: true });
+  async function box(name, width, depth, height, lip) {
+    await click("#chooseBox");
+    await page.fill("#box-width", String(width));
+    await page.fill("#box-depth", String(depth));
+    await page.fill("#box-height", String(height));
+    if (lip) await page.check("#stackable");
+    await click("#editPartName");
+    await page.fill(".nameInput", name);
+    await page.keyboard.press("Enter");
+  }
+  const add = (name) => click(`.arrangePart:has-text("${name}")`);
+  async function saveFile() {
+    await saved();
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      click("#downloadProject"),
+    ]);
+    const path = await file.path();
+    return { path, project: JSON.parse(await readFile(path, "utf8")) };
+  }
+
+  await click("#newProject");
+  await page.fill("#projectName", "Kitchen");
+  await click("#saveProject");
+  await click("#newArrangement");
+  await page.waitForSelector("#plateChoice");
+  assert.match(await page.textContent("#plateChoiceHint"), /no baseplate yet/);
+  await click(".newPlate");
+  assert.equal(await page.textContent("#partName"), "Baseplate 1");
+  await box("Lipped", 2, 2, 3, true);
+  await box("Half", 2, 1, 3, false);
+  await box("Plain", 1, 1, 6, false);
+  await click("#chooseCutout");
+
+  await click('#arrangements button:text("Drawer 1")');
+  await click('#plateCards button:has-text("Baseplate 1")');
+  assert(await page.isVisible("#arrangeView canvas"));
+  await add("Cutout 1");
+  await status("no objects yet");
+  await add("Lipped");
+  await status("Placed on the baseplate");
+  // Layer 2 only accepts parts that rest on the lipped bin.
+  await click("#layerUp");
+  await status("Layer 2 is empty");
+  await add("Plain");
+  await status("would tip into");
+  await add("Half");
+  await status("can still slide");
+  assert.match(
+    await page.textContent("#arrangeChecks"),
+    /slide toward the front/,
+  );
+  await add("Half");
+  await status("Locked onto");
+  assert.equal(await page.textContent("#checksSummary"), "All locked in");
+  assert.equal(await page.textContent("#stackHeight"), "42 mm");
+  assert.equal(await page.getAttribute("#layer", "max"), "3");
+  assert.deepEqual(await page.locator("#printList li").allTextContents(), [
+    "Baseplate 1×1",
+    "Lipped×1",
+    "Half×2",
+  ]);
+  assert.equal(await page.textContent("#printTotal"), "4 total");
+  await shot("stacked");
+  await click("#layerDown");
+  assert.equal(await page.textContent("#layerCount"), "1 part");
+  await add("Plain");
+  await status("Placed on the baseplate");
+  assert.equal(await page.textContent("#placedCount"), "4");
+
+  // Dragging in the top view: one cell is a known number of pixels.
+  await click("#arrangeTop");
+  const items = async () => (await saveFile()).project.arrangements[0].items;
+  let before = await items();
+  const lipped = before[0];
+  const area = await page.locator("#arrangeView").boundingBox();
+  const zoom = Math.min((area.width - 220) / 210, (area.height - 130) / 168);
+  const at = (x, y) => [
+    area.x + area.width / 2 + (x - 2.5) * 42 * zoom,
+    area.y + area.height / 2 + (y - 2) * 42 * zoom,
+  ];
+  async function dragTo(from, to, name) {
+    await page.mouse.move(...at(...from));
+    await page.mouse.down();
+    await page.mouse.move(...at(...to), { steps: 8 });
+    if (name) await shot(name);
+    await page.mouse.up();
+  }
+  assert.deepEqual([lipped.x, lipped.y], [0, 0]);
+  await dragTo([0.5, 0.5], [2.5, 2.5], "dragging");
+  let after = await items();
+  // The two halves on top came along.
+  assert.deepEqual(
+    after.slice(-3).map((i) => [i.x, i.y]),
+    [
+      [2, 2],
+      [2, 2],
+      [2, 3],
+    ],
+  );
+  // Dropping the bare bin on the stack is refused and leaves it in place.
+  const plain = after[0];
+  await dragTo([plain.x + 0.5, plain.y + 0.5], [2.5, 2.5], "refused");
+  await status("“Half” has no stacking lip");
+  assert.deepEqual(await items(), after);
+  // Drag a new part from the list.
+  const card = await page
+    .locator('.arrangePart:has-text("Lipped")')
+    .boundingBox();
+  await page.mouse.move(card.x + 60, card.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(...at(1, 3), { steps: 10 });
+  await page.mouse.up();
+  await status("Placed on the baseplate");
+  const added = (await items()).at(-1);
+  assert.deepEqual([added.x, added.y], [0, 2]);
+  await page.keyboard.press("Control+z");
+  await status("Undone");
+  assert.deepEqual(await items(), after);
+
+  // Keyboard: select, move and rotate.
+  await page.mouse.click(...at(plain.x + 0.5, plain.y + 0.5));
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("r");
+  const moved = (await items()).at(-1);
+  assert.deepEqual([moved.y, moved.turn], [plain.y + 1, (plain.turn + 1) % 4]);
+
+  await click("#editArrangementName");
+  await page.fill(".nameInput", "Utensils");
+  await page.keyboard.press("Enter");
+  await click("#arrange3d");
+  await page.click("#layerUp");
+  await shot("layers");
+
+  // Save, import and reopen from the browser's own storage.
+  const { path, project } = await saveFile();
+  assert.equal(project.arrangements[0].name, "Utensils");
+  await click("#projects");
+  await page.waitForSelector("#home:not([inert])");
+  await page.click(".openProject");
+  await click('#arrangements button:text("Utensils")');
+  await page.waitForSelector('#placedCount:text("4")');
+  await click("#projects");
+  await page.waitForSelector("#home:not([inert])");
+  await page.setInputFiles("#projectFile", path);
+  await click('#arrangements button:text("Utensils")');
+  await page.waitForSelector('#placedCount:text("4")');
+  assert.deepEqual((await saveFile()).project, project);
+
+  // Changing a part later is caught by the fit check.
+  await click('.partButton:has-text("Lipped")');
+  await page.uncheck("#stackable");
+  await click('#arrangements button:text("Utensils")');
+  await page.waitForSelector(
+    '#arrangeChecks .error:has-text("no stacking lip")',
+  );
+  await shot("conflict");
+  await click('.partButton:has-text("Baseplate 1")');
+  page.once("dialog", (d) => {
+    assert.match(d.message(), /Utensils/);
+    d.accept();
+  });
+  await click("#deletePart");
+  await click('#arrangements button:text("Utensils")');
+  await page.waitForSelector("#plateChoice");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await click(".newPlate");
+  await click('#arrangements button:text("Utensils")');
+  await click('#plateCards button:has-text("Baseplate 1")');
+  await page.waitForSelector('#placedCount:text("4")');
+  await click("#arrangeTop");
+  await page.mouse.click(195, 700);
+  await shot("phone");
+  assert.deepEqual(errors, []);
+  console.log("Arranging, stacking checks, layers and saving passed.");
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}

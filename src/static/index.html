@@ -76,6 +76,9 @@
           <button id="chooseBox"><img src="brand/part_box.png" alt="" />Box</button>
           <button id="chooseCutout"><img src="brand/part_cutout.png" alt="" />Cutout</button>
         </div>
+        <h2>Drawer arrangements</h2>
+        <div id="arrangements"></div>
+        <button id="newArrangement">+ New arrangement</button>
         <h2 id="partsTitle">Parts</h2>
         <div id="parts"></div>
         <div class="bar" id="partTools" hidden>
@@ -107,6 +110,75 @@
               ><small>Trace your tools from a photo.</small>
             </button>
           </div>
+        </div>
+      </div>
+      <div id="arrange" hidden>
+        <aside>
+          <div class="title">
+            <h1>
+              <button id="editArrangementName" title="Rename arrangement">
+                <span id="arrangementName"></span><i data-icon="pencil"></i>
+              </button>
+            </h1>
+          </div>
+          <div class="bar">
+            <button id="copyArrangement">Duplicate</button>
+            <button id="deleteArrangement">Delete</button>
+            <button id="closeArrangement">Close</button>
+          </div>
+          <div id="arrangeBody" hidden>
+            <section>
+              <label for="arrangePlate">Baseplate</label>
+              <select id="arrangePlate"></select>
+            </section>
+            <section>
+              <h2>Printed parts <small>Click or drag</small></h2>
+              <div id="arrangeParts"></div>
+              <p id="noParts">Add a box or cutout to this project to place it here.</p>
+            </section>
+            <section>
+              <h2>Fit check <small id="checksSummary" role="status"></small></h2>
+              <div id="arrangeChecks"></div>
+            </section>
+            <section>
+              <h2>What to print <small id="printTotal"></small></h2>
+              <ul id="printList"></ul>
+            </section>
+            <footer>
+              <div><span>Parts placed</span><b id="placedCount"></b></div>
+              <div><span>Tallest stack</span><b id="stackHeight"></b></div>
+            </footer>
+          </div>
+        </aside>
+        <div id="arrangeView" tabindex="0" role="group" aria-label="Drawer. Use the arrow keys to move the selected part, R to rotate it and Page Up or Page Down to change layer.">
+          <div id="plateChoice" hidden>
+            <h1>Choose a baseplate</h1>
+            <p id="plateChoiceHint"></p>
+            <div id="plateCards"></div>
+          </div>
+          <div class="toolbar" id="arrangeCamera">
+            <button id="arrange3d"><i data-icon="cube"></i>3D</button
+            ><button id="arrangeTop"><i data-icon="top"></i>Top</button
+            ><button id="arrangeUndo"><i data-icon="reset"></i>Undo</button>
+          </div>
+          <div class="toolbar" id="layers" role="group" aria-label="Stack layer">
+            <small>Layer</small>
+            <b id="layerName"></b>
+            <button id="layerUp" title="Up a layer" aria-label="Up a layer">+</button>
+            <input id="layer" type="range" min="1" step="1" aria-label="Layer" aria-orientation="vertical" />
+            <button id="layerDown" title="Down a layer" aria-label="Down a layer">−</button>
+            <small id="layerCount"></small>
+          </div>
+          <div class="toolbar" id="arrangeSelected" hidden>
+            <h2 id="selectedName"></h2>
+            <small id="selectedInfo"></small>
+            <div class="bar">
+              <button id="turnItem">Rotate 90°</button>
+              <button id="copyItem">Add another</button>
+              <button id="removeItem">Remove</button>
+            </div>
+          </div>
+          <p id="arrangeStatus" role="status"></p>
         </div>
       </div>
     <main hidden>
@@ -707,6 +779,12 @@
         to fit the tools together. Select a tool to adjust depth, clearance
         and rotation. Finger offsets start at the tool’s center and follow
         it as it rotates. Use a straight-sided box without a shelf for an insert.
+      </p>
+      <p>
+        <b>Drawer arrangement</b> · Choose a baseplate, then click or drag parts
+        onto it. Drop a part on a bin with a stacking lip to stack it. The layer
+        slider looks inside the stack. Red parts don’t fit. The fit check also
+        lists parts that can slide.
       </p>
       <p>
         <b>3D preview</b> · Drag to rotate, right-drag to pan and scroll to

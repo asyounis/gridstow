@@ -115,23 +115,66 @@ export function readProject(data, colors) {
   return project;
 }
 
+function invalid() {
+  throw Error("Invalid or unsupported Grid Stow project.");
+}
+const named = (name) =>
+  typeof name === "string" && !!name.trim() && name.length <= 80;
+
+// Arrangements refer to parts by id. Files saved before ids existed get new ones.
+function readParts(list, colors) {
+  const ids = new Set();
+  return list.map((data) => {
+    const part = readProject(data, colors);
+    const id = data.id ?? crypto.randomUUID();
+    if (typeof id !== "string" || !id || id.length > 64 || ids.has(id))
+      invalid();
+    ids.add(id);
+    return { ...part, id };
+  });
+}
+function readArrangement(data, ids) {
+  const { name, plate, items } = data ?? {};
+  if (
+    !named(name) ||
+    (plate !== null && !ids.has(plate)) ||
+    !Array.isArray(items) ||
+    items.length > 500
+  )
+    invalid();
+  const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  return {
+    name,
+    plate,
+    items: items.map((item) => {
+      const { part, x, y, turn } = item ?? {};
+      if (!ids.has(part) || !whole(x, 11) || !whole(y, 11) || !whole(turn, 3))
+        invalid();
+      return { part, x, y, turn };
+    }),
+  };
+}
+
 // Version 1 files contain a single part, including its printer settings.
 export function readCollection(data, colors) {
   if (data?.version === 1) {
-    const part = readProject(data, colors);
-    return { version: 2, name: part.name, parts: [part] };
+    const parts = readParts([data], colors);
+    return { version: 2, name: parts[0].name, parts, arrangements: [] };
   }
+  const { version, name, parts: list, arrangements = [] } = data ?? {};
   if (
-    data?.version !== 2 ||
-    typeof data.name !== "string" ||
-    !data.name.trim() ||
-    data.name.length > 80 ||
-    !Array.isArray(data.parts)
+    version !== 2 ||
+    !named(name) ||
+    !Array.isArray(list) ||
+    !Array.isArray(arrangements)
   )
-    throw Error("Invalid or unsupported Grid Stow project.");
+    invalid();
+  const parts = readParts(list, colors);
+  const ids = new Set(parts.map((part) => part.id));
   return {
     version: 2,
-    name: data.name,
-    parts: data.parts.map((part) => readProject(part, colors)),
+    name,
+    parts,
+    arrangements: arrangements.map((a) => readArrangement(a, ids)),
   };
 }

@@ -1,0 +1,256 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  boxSpec,
+  cutSpec,
+  plateGrid,
+  settle,
+  carried,
+  moveTo,
+  rotate,
+  findSpot,
+  printList,
+} from "../src/static/arrangement.js";
+import { readCollection } from "../src/static/projectFormat.js";
+
+const grid = { width: 5, depth: 4 };
+function box(name, width, depth, units, stackable = true) {
+  return { ...boxSpec({ width, depth, bodyMM: units * 7, stackable }), name };
+}
+const specs = new Map(
+  Object.entries({
+    small: box("Small", 1, 1, 3),
+    wide: box("Wide", 2, 1, 3),
+    square: box("Square", 2, 2, 3),
+    tall: box("Tall", 1, 1, 6),
+    bare: box("Bare", 2, 2, 3, false),
+    trio: box("Trio", 3, 1, 3),
+    big: box("Big", 3, 3, 3),
+  }),
+);
+const at = (part, x, y, turn = 0) => ({ part, x, y, turn });
+const run = (...items) => settle(items, specs, grid);
+
+test("bins on the plate are locked, off the plate are not allowed", () => {
+  const [a, b] = run(at("square", 0, 0), at("square", 4, 0));
+  assert.deepEqual([a.layer, a.z, a.error, a.slides], [1, 0, undefined, []]);
+  assert.match(b.error, /past the edge/);
+});
+test("same footprint stacks lock and add body heights without the lip", () => {
+  const placed = run(
+    at("square", 1, 1),
+    at("square", 1, 1),
+    at("square", 1, 1),
+  );
+  assert.deepEqual(
+    placed.map((p) => [p.layer, p.z, p.error, p.slides.length]),
+    [
+      [1, 0, undefined, 0],
+      [2, 21, undefined, 0],
+      [3, 42, undefined, 0],
+    ],
+  );
+});
+test("a bin without a lip cannot carry anything", () => {
+  const [, top] = run(at("bare", 0, 0), at("square", 0, 0));
+  assert.match(top.error, /“Bare” has no stacking lip/);
+});
+test("every cell needs support", () => {
+  const [, top] = run(at("small", 0, 0), at("wide", 0, 0));
+  assert.match(top.error, /hangs over/);
+});
+test("supports must end at the same height", () => {
+  const [, , top] = run(at("small", 0, 0), at("tall", 1, 0), at("wide", 0, 0));
+  assert.match(top.error, /different heights \(21 mm and 42 mm\)/);
+  const level = run(at("small", 0, 0), at("small", 1, 0), at("wide", 0, 0));
+  assert.equal(level[2].error, undefined);
+  assert.deepEqual(level[2].slides, []);
+});
+test("two short bins and one tall bin can carry the same bridge", () => {
+  const placed = run(
+    at("small", 0, 0),
+    at("small", 0, 0),
+    at("tall", 1, 0),
+    at("wide", 0, 0),
+  );
+  assert.equal(placed[3].error, undefined);
+  assert.deepEqual([placed[3].layer, placed[3].z], [3, 42]);
+});
+test("a bin seated on only two adjacent sides tips into an open box", () => {
+  assert.match(run(at("square", 0, 0), at("small", 0, 0))[1].error, /tip/);
+  assert.match(run(at("big", 0, 0), at("small", 1, 1))[1].error, /tip/);
+  assert.match(run(at("big", 0, 0), at("square", 0, 0))[1].error, /tip/);
+});
+test("half of a lip leaves one side loose until a neighbor fills it", () => {
+  const one = run(at("square", 0, 0), at("wide", 0, 0));
+  assert.equal(one[1].error, undefined);
+  assert.deepEqual(one[1].slides, ["front"]);
+  const two = run(at("square", 0, 0), at("wide", 0, 0), at("wide", 0, 1));
+  assert.deepEqual([two[1].slides, two[2].slides], [[], []]);
+});
+test("a taller neighbor on the plate also stops sliding", () => {
+  const placed = run(at("trio", 0, 0), at("tall", 3, 0), at("wide", 1, 0));
+  assert.deepEqual(placed[2].slides, ["left"]);
+  // Two loose bins next to each other don't hold each other.
+  const middle = run(at("big", 0, 0), at("trio", 0, 1), at("trio", 0, 0));
+  assert.deepEqual(middle[1].slides, ["front"]);
+});
+test("solid blocks support small bins, raised lettering does not", () => {
+  const layout = { cols: 2, rows: 2, height: 21, error: "" };
+  const design = { lip: true, insert: false, labels: [] };
+  const local = new Map(specs);
+  const block = (d) => ({
+    ...cutSpec({ ...design, ...d }, layout),
+    name: "Block",
+  });
+  local.set("block", block({}));
+  let top = settle([at("block", 0, 0), at("small", 0, 0)], local, grid)[1];
+  assert.equal(top.error, undefined);
+  assert.deepEqual(top.slides, ["right", "front"]);
+  local.set("block", block({ labels: [{ style: "extruded" }] }));
+  top = settle([at("block", 0, 0), at("square", 0, 0)], local, grid)[1];
+  assert.match(top.error, /Extruded labels/);
+  local.set("block", block({ insert: true }));
+  [top] = settle([at("block", 0, 0)], local, grid);
+  assert.match(top.error, /inside a box/);
+  assert.match(cutSpec(design).error, /no objects/);
+});
+test("moving a bin carries its stack and leaves the original untouched", () => {
+  const items = [
+    at("square", 0, 0),
+    at("square", 0, 0),
+    at("small", 4, 0),
+    at("small", 4, 0),
+  ];
+  const before = structuredClone(items);
+  const next = moveTo(items, items[0], 9, 9, specs, grid);
+  assert.deepEqual(next.moved, [at("square", 3, 2), at("square", 3, 2)]);
+  const placed = settle(next.items, specs, grid);
+  assert.ok(placed.every((p) => !p.error));
+  assert.deepEqual(items, before);
+  assert.equal(carried(settle(items, specs, grid), items[2]).length, 2);
+});
+test("dropping a stack onto a lipped bin puts it on the next layer", () => {
+  const items = [at("square", 0, 0), at("square", 2, 0)];
+  const { items: next, moved } = moveTo(items, items[0], 2, 0, specs, grid);
+  const top = settle(next, specs, grid).at(-1);
+  assert.equal(top.item, moved[0]);
+  assert.deepEqual([top.layer, top.error], [2, undefined]);
+});
+test("removing a bin lets the one above settle", () => {
+  const items = [at("square", 0, 0), at("square", 0, 0), at("square", 0, 0)];
+  const placed = run(items[0], items[2]);
+  assert.deepEqual(
+    placed.map((p) => p.layer),
+    [1, 2],
+  );
+});
+test("rotation turns a whole stack and returns after four turns", () => {
+  let items = [at("wide", 1, 1), at("small", 1, 1), at("small", 2, 1)];
+  const specs2 = new Map(specs);
+  specs2.set("wide", { ...specs.get("wide"), hollow: false });
+  const start = structuredClone(items);
+  let turned = rotate(items, items[0], specs2, grid);
+  assert.deepEqual(turned.moved, [
+    at("wide", 1, 1, 1),
+    at("small", 1, 1, 1),
+    at("small", 1, 2, 1),
+  ]);
+  assert.ok(settle(turned.items, specs2, grid).every((p) => !p.error));
+  for (let i = 0; i < 3; i++)
+    turned = rotate(turned.items, turned.moved[0], specs2, grid);
+  assert.deepEqual(turned.items, start);
+});
+test("automatic placement stays on the requested layer", () => {
+  const { item } = findSpot([at("bare", 0, 0)], "square", 1, specs, grid);
+  assert.deepEqual([item.x, item.y], [2, 0]);
+  assert.match(
+    findSpot([at("bare", 0, 0)], "square", 2, specs, grid).reason,
+    /lip/,
+  );
+  const above = findSpot([at("square", 3, 2)], "square", 2, specs, grid);
+  assert.deepEqual([above.item.x, above.item.y], [3, 2]);
+  const narrow = findSpot([], "trio", 1, specs, { width: 1, depth: 4 });
+  assert.equal(narrow.item.turn, 1);
+  assert.equal(
+    findSpot([], "big", 1, specs, { width: 2, depth: 2 }).item,
+    undefined,
+  );
+});
+test("the print list counts every copy and the baseplate once", () => {
+  const parts = ["small", "unused", "p", "wide"].map((id) => ({ id }));
+  const items = [at("wide", 0, 0), at("small", 3, 0), at("wide", 0, 0)];
+  assert.deepEqual(
+    printList({ plate: "p", items }, parts).map((r) => [r.part.id, r.count]),
+    [
+      ["small", 1],
+      ["p", 1],
+      ["wide", 2],
+    ],
+  );
+  assert.deepEqual(printList({ plate: null, items: [] }, parts), []);
+});
+test("padding does not change the number of cells", () => {
+  const design = { custom: true, dimensions: [230, 100], alignX: 0, alignY: 1 };
+  const { width, depth, left, right } = plateGrid({ design });
+  assert.deepEqual([width, depth, left, right], [5, 2, 0, 20]);
+});
+
+const colors = ["#111111"];
+const plate = {
+  version: 1,
+  type: "Baseplate",
+  name: "Plate",
+  unit: "mm",
+  print: {},
+  design: {
+    dimensions: [210, 168],
+    custom: false,
+    alignX: 1,
+    alignY: 1,
+    style: "solid",
+    color: "#111111",
+  },
+};
+test("older projects open with part ids and no arrangements", () => {
+  const project = readCollection(
+    { version: 2, name: "Old", parts: [plate, plate] },
+    colors,
+  );
+  assert.deepEqual(project.arrangements, []);
+  assert.ok(project.parts[0].id);
+  assert.notEqual(project.parts[0].id, project.parts[1].id);
+  assert.deepEqual(readCollection(plate, colors).arrangements, []);
+});
+test("arrangements survive a round trip and bad ones are rejected", () => {
+  const saved = {
+    version: 2,
+    name: "Drawer",
+    parts: [
+      { ...plate, id: "p" },
+      { ...plate, id: "q" },
+    ],
+    arrangements: [
+      { name: "Top", plate: "p", items: [at("q", 1, 2, 3)] },
+      { name: "Empty", plate: null, items: [] },
+    ],
+  };
+  const open = (data) =>
+    readCollection(JSON.parse(JSON.stringify(data)), colors);
+  assert.deepEqual(open(saved).arrangements, saved.arrangements);
+  assert.deepEqual(open(open(saved)), open(saved));
+  for (const change of [
+    (a) => (a.plate = "missing"),
+    (a) => (a.items[0].part = "missing"),
+    (a) => (a.items[0].x = 1.5),
+    (a) => (a.items[0].turn = 4),
+    (a) => (a.name = " "),
+  ]) {
+    const bad = structuredClone(saved);
+    change(bad.arrangements[0]);
+    assert.throws(() => open(bad), /Invalid or unsupported/);
+  }
+  const duplicate = structuredClone(saved);
+  duplicate.parts[1].id = "p";
+  assert.throws(() => open(duplicate), /Invalid or unsupported/);
+});

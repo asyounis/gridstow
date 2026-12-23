@@ -7,6 +7,7 @@ import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
 import { pla } from "./filaments.js";
 import { rename, finishRename } from "./rename.js";
+import { arranger } from "./arrange.js";
 
 const $ = (id) => document.getElementById(id);
 const colors = Object.values(pla);
@@ -90,6 +91,7 @@ function count(n) {
 export function projects(snapshot, restore) {
   let active,
     selected = -1,
+    arranging = -1,
     last,
     busy = false;
   const dialog = $("library");
@@ -292,7 +294,7 @@ export function projects(snapshot, restore) {
     const json = JSON.stringify(part);
     if (json === last) return;
     last = json;
-    parts[selected] = structuredClone(part);
+    parts[selected] = { ...structuredClone(part), id: parts[selected].id };
     updateThumbnail(
       $("parts").children[selected].querySelector("img"),
       parts[selected],
@@ -311,6 +313,16 @@ export function projects(snapshot, restore) {
       "aria-label",
       "Rename part " + $("partName").textContent,
     );
+    const { arrangements } = active.project;
+    const current = arrangements[arranging]?.name ?? "";
+    $("arrangementName").textContent = current;
+    $("editArrangementName").setAttribute(
+      "aria-label",
+      "Rename arrangement " + current,
+    );
+    [...$("arrangements").children].forEach((button, index) => {
+      button.textContent = arrangements[index].name;
+    });
     [...$("parts").children].forEach((row, index) => {
       const { name } = parts[index];
       row.querySelector(".partButton span").firstChild.data = name;
@@ -354,6 +366,13 @@ export function projects(snapshot, restore) {
         return row;
       }),
     );
+    $("arrangements").replaceChildren(
+      ...active.project.arrangements.map(({ name }, index) => {
+        const button = action(name, () => arrange(index));
+        button.setAttribute("aria-pressed", index === arranging);
+        return button;
+      }),
+    );
     showNames();
     if (selected >= 0)
       tools.parentElement.scrollIntoView({
@@ -364,20 +383,82 @@ export function projects(snapshot, restore) {
   function select(index, newType) {
     finishRename();
     changed();
-    selected = -1;
+    selected = arranging = -1;
+    drawer.close();
     const parts = active.project.parts;
     $("emptyParts").hidden = index >= 0;
     restore(newType ? { type: newType } : structuredClone(parts[index]));
     if (newType) {
       let i = 1;
       while (parts.some((p) => p.name === newType + " " + i)) i++;
-      parts.push(structuredClone(snapshot(newType + " " + i)));
+      parts.push({
+        ...structuredClone(snapshot(newType + " " + i)),
+        id: crypto.randomUUID(),
+      });
       save();
     }
     selected = index;
     if (index >= 0) last = JSON.stringify(snapshot(parts[index].name));
     render();
   }
+  const drawer = arranger(
+    save,
+    () => select(active.project.parts.length, "Baseplate"),
+    (id) => select(active.project.parts.findIndex((part) => part.id === id)),
+  );
+  function arrange(index) {
+    select(-1);
+    arranging = index;
+    $("emptyParts").hidden = true;
+    render();
+    const { arrangements, parts } = active.project;
+    drawer.open(arrangements[index], parts);
+  }
+  function addArrangement(arrangement) {
+    const { arrangements } = active.project;
+    arrangements.push(arrangement);
+    arrange(arrangements.length - 1);
+    save();
+  }
+  $("newArrangement").onclick = () => {
+    const { arrangements } = active.project;
+    let i = 1;
+    while (arrangements.some((a) => a.name === "Drawer " + i)) i++;
+    addArrangement({ name: "Drawer " + i, plate: null, items: [] });
+  };
+  $("copyArrangement").onclick = () => {
+    const copy = structuredClone(active.project.arrangements[arranging]);
+    copy.name = copy.name.slice(0, 75) + " copy";
+    addArrangement(copy);
+  };
+  $("deleteArrangement").onclick = () => {
+    const { arrangements } = active.project;
+    if (
+      !confirm(
+        'Delete "' +
+          arrangements[arranging].name +
+          '"? Its parts stay in the project.',
+      )
+    )
+      return;
+    arrangements.splice(arranging, 1);
+    select(-1);
+    save();
+  };
+  $("closeArrangement").onclick = () => select(-1);
+  $("editArrangementName").onclick = () => {
+    const arrangement = active.project.arrangements[arranging];
+    rename(
+      $("editArrangementName"),
+      "Arrangement name",
+      arrangement.name,
+      (name) => {
+        arrangement.name = name;
+        showNames();
+        save();
+      },
+    );
+  };
   function open(record, push = true) {
     active = record;
     if (push)
@@ -398,7 +479,8 @@ export function projects(snapshot, restore) {
     }
     resetThumbnails();
     active = null;
-    selected = -1;
+    selected = arranging = -1;
+    drawer.close();
     restore(null);
     $("workspace").hidden = $("projects").hidden = true;
     $("home").hidden = false;
@@ -445,7 +527,9 @@ export function projects(snapshot, restore) {
       history.replaceState({ project: record.id, drive: false }, "");
       dirty = false;
       saved();
-      render();
+      // The drawer view edits the project it was opened with.
+      if (arranging >= 0) arrange(arranging);
+      else render();
     } catch (error) {
       $("saveError").querySelector("p").textContent = error.message;
     } finally {
@@ -475,6 +559,7 @@ export function projects(snapshot, restore) {
       active.project.parts[index].name = name;
       if (index === selected) last = JSON.stringify(snapshot(name));
       showNames();
+      drawer.renamed();
       save();
     });
   }
@@ -489,17 +574,39 @@ export function projects(snapshot, restore) {
   $("copyPart").onclick = () => {
     changed();
     const parts = active.project.parts;
-    const part = structuredClone(parts[selected]);
+    const part = {
+      ...structuredClone(parts[selected]),
+      id: crypto.randomUUID(),
+    };
     part.name = part.name.slice(0, 75) + " copy";
     parts.push(part);
     select(parts.length - 1);
     save();
   };
   $("deletePart").onclick = () => {
-    const parts = active.project.parts;
-    if (!confirm('Delete "' + parts[selected].name + '" from this project?'))
+    const { parts, arrangements } = active.project;
+    const { id, name } = parts[selected];
+    const used = arrangements.filter(
+      (a) => a.plate === id || a.items.some((item) => item.part === id),
+    );
+    if (
+      !confirm(
+        'Delete "' +
+          name +
+          '" from this project?' +
+          (used.length
+            ? " It will also be removed from " +
+              used.map((a) => '"' + a.name + '"').join(", ") +
+              "."
+            : ""),
+      )
+    )
       return;
     parts.splice(selected, 1);
+    for (const a of used) {
+      if (a.plate === id) a.plate = null;
+      a.items = a.items.filter((item) => item.part !== id);
+    }
     const next = Math.min(selected, parts.length - 1);
     selected = -1;
     select(next);
@@ -521,7 +628,7 @@ export function projects(snapshot, restore) {
     run(async () => {
       const name = $("projectName").value.trim();
       if (!name) throw Error("Enter a project name.");
-      const project = { version: 2, name, parts: [] };
+      const project = { version: 2, name, parts: [], arrangements: [] };
       if ($("destination").value === "drive") open(await cloud(project));
       else {
         const record = local(project);

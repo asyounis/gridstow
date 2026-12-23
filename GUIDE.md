@@ -1,6 +1,6 @@
 # Grid Stow printing guide
 
-[Back to Grid Stow](README.md) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
+[Back to Grid Stow](README.md) · [Baseplates](#baseplates) · [Boxes](#boxes) · [Cutouts](#cutouts) · [Drawer arrangements](#drawer-arrangements) · [Filament palette](#filament-palette) · [Print setup](#print-setup)
 
 ## Projects
 
@@ -64,6 +64,20 @@ Cutout 3MF exports use the same color workflow as boxes. Check filament assignme
 ### Fit test
 
 In **Cutout → Print setup**, enable **Print a flat test sheet**. Choose two or three layers and enter your layer height. The preview and download use the current footprint, object clearances and finger openings as through-holes. The sheet has no feet or lip. Two layers at 0.20 mm give a 0.40 mm sheet. Set both first and regular layer heights to the chosen value in your slicer, keep 100% scale and confirm the layer count before printing. This checks the outline only. Turn the option off to export the full part.
+
+## Drawer arrangements
+
+Arrange printed parts on a baseplate before you commit to a layout. Choose **New arrangement** in the project sidebar, then pick one of the project’s baseplates. A project can hold several arrangements. They save with the project, including Drive and downloaded `.gridstow` files.
+
+- Click a part to add it to the current layer, or drag it onto the plate. Add the same part as often as you plan to print it. Drag parts to move them. Anything stacked on top moves along.
+- Drop a part on a bin with a stacking lip to stack it. The **Layer** slider hides everything above the chosen layer. One step above the top is a new, empty layer.
+- Select a part to rotate, repeat or remove it. Use the arrow keys, **R**, **Delete**, **Page Up**, **Page Down** and **Ctrl/Cmd + Z**.
+
+**What to print** counts how many copies of each part the arrangement needs, plus its baseplate. Select a name to open that part and its print setup.
+
+A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
+
+**Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its arrangements update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
 
 ## Filament palette
 

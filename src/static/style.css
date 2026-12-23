@@ -1462,3 +1462,121 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
   .choices button { padding:0 18px 18px; }
   .choices img { height:135px; }
 }
+
+#arrangements { display:grid; gap:6px; }
+#arrangements:not(:empty) { margin-bottom:6px; }
+#arrangements button { justify-content:flex-start; text-align:left; padding:8px 12px; overflow-wrap:anywhere; border:1px solid transparent; }
+#arrangements button[aria-pressed="true"] { background:white; border-color:var(--red); }
+#newArrangement { width:100%; padding:8px 12px; color:var(--red); border:1px dashed var(--border); background:transparent; }
+#arrange {
+  display:grid;
+  grid-template-columns:clamp(290px,24vw,350px) minmax(0,1fr);
+  height:calc(100dvh - var(--header-height));
+}
+#arrange .title h1 { flex:1; min-width:0; }
+#arrange .title .nameInput { padding:3px 5px; margin-left:-6px; }
+#editArrangementName { font:inherit; text-align:left; padding:4px 6px; margin-left:-6px; }
+#arrangementName { overflow-wrap:anywhere; }
+#editArrangementName i { color:var(--muted); flex:none; }
+#arrange .bar { gap:6px; margin-top:12px; }
+#arrange .bar button { padding:7px 10px; font-size:13px; border:1px solid var(--border); }
+#arrange section { padding:18px 0; }
+#arrange section:first-child { padding-top:16px; }
+#arrange section h2 { margin-bottom:10px; overflow-wrap:anywhere; }
+#arrangeBody { display:flex; flex-direction:column; flex:1; }
+#arrangePlate { width:100%; margin-top:6px; padding:9px; font:inherit; color:inherit; background:white; border:1px solid var(--border); border-radius:8px; }
+#arrangeParts { display:grid; gap:6px; max-height:max(230px,36dvh); overflow:auto; }
+.arrangePart { justify-content:flex-start; text-align:left; gap:10px; padding:7px 10px; border:1px solid var(--border); user-select:none; }
+.arrangePart:hover { border-color:var(--red); }
+.arrangePart img { width:52px; height:46px; object-fit:contain; flex:none; }
+.arrangePart span { min-width:0; overflow-wrap:anywhere; }
+.arrangePart small { display:block; margin-top:2px; font-family:"Inter",sans-serif; }
+.arrangePart b { margin-left:auto; color:var(--red); font-family:var(--mono); font-weight:500; }
+.arrangePart.unusable { cursor:default; background:var(--concrete); }
+.arrangePart.unusable img { opacity:.45; }
+#arrangeChecks { display:grid; gap:6px; }
+#arrangeChecks button { justify-content:flex-start; text-align:left; font:400 13px/1.45 "Inter",sans-serif; padding:8px 10px; background:var(--concrete); }
+#arrangeChecks button.error { color:var(--red); }
+#checksSummary.ok { color:#2c7a3f; }
+#arrangeView {
+  position:relative;
+  overflow:hidden;
+  min-width:0;
+  background:radial-gradient(var(--border) .85px, transparent 1px) center / 20px 20px, var(--concrete);
+}
+#arrangeView:focus-visible { outline-offset:-3px; }
+#arrangeCamera { left:22px; top:22px; }
+#arrangeCamera button { padding:8px 12px; }
+#arrangeCamera button:disabled { opacity:.4; cursor:default; }
+#layers { right:22px; top:50%; transform:translateY(-50%); width:62px; padding:12px 6px; flex-direction:column; gap:4px; }
+#layers b { font:600 24px/1 var(--headline); color:var(--ink); }
+#layers button { font-size:20px; font-weight:400; width:36px; height:36px; }
+#layers button:disabled { opacity:.35; cursor:default; }
+#layer { appearance:auto; writing-mode:vertical-lr; direction:rtl; flex:none; width:24px; height:min(200px,24dvh); cursor:pointer; }
+#arrangeStatus {
+  position:absolute;
+  z-index:2;
+  bottom:22px;
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:min(520px,calc(100% - 44px));
+  margin:0;
+  padding:9px 14px;
+  text-align:center;
+  color:var(--ink);
+  background:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+#arrangeStatus:empty { display:none; }
+#arrangeStatus.error { color:var(--red); border-color:var(--red); }
+#plateChoice {
+  position:absolute;
+  inset:0;
+  z-index:4;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:safe center;
+  padding:30px 22px;
+  text-align:center;
+  background:var(--concrete);
+}
+#plateChoice h1 { font-size:clamp(24px,3vw,34px); }
+#plateCards { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-top:26px; }
+#plateCards button { flex-direction:column; width:190px; min-height:180px; padding:16px; font-size:16px; border:1px solid var(--line); border-radius:14px; }
+#plateCards button:hover { background:white; border-color:var(--red); }
+#plateCards img { width:156px; height:104px; object-fit:contain; }
+#plateCards span { overflow-wrap:anywhere; max-width:100%; }
+#plateCards small { display:block; margin-top:4px; }
+#plateCards .newPlate { color:var(--red); border-style:dashed; border-color:var(--border); background:transparent; }
+@media(max-width:1000px) {
+  #arrangements { display:flex; overflow:auto; }
+  #arrangements button { flex:none; max-width:220px; }
+  #newArrangement { width:auto; }
+}
+@media(max-width:760px) {
+  #arrange { display:flex; flex-direction:column-reverse; height:auto; }
+  #arrangeView { height:58dvh; min-height:380px; position:sticky; top:0; z-index:3; border-bottom:1px solid var(--line); }
+  #arrangeCamera { left:10px; top:10px; }
+  #layers { right:10px; }
+  #arrangeStatus { bottom:10px; font-size:12px; max-width:calc(100% - 20px); }
+}
+#printList { list-style:none; margin:0; padding:0; }
+#printList li { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#printList li + li { border-top:1px solid var(--line); }
+#printList button { min-width:0; padding:8px 0; text-align:left; overflow-wrap:anywhere; }
+#printList button:hover { color:var(--red); background:none; }
+#printList b { font-family:var(--mono); font-weight:500; }
+#arrangeSelected { display:block; right:22px; top:22px; max-width:310px; padding:12px 14px; }
+#arrangeSelected h2 { margin:0 0 3px; color:var(--ink); overflow-wrap:anywhere; }
+#arrange #arrangeSelected .bar { margin-top:9px; }
+@media(max-width:1200px) {
+  #arrangeSelected { top:78px; right:auto; left:22px; }
+}
+@media(max-width:760px) {
+  #arrangeSelected { top:64px; left:10px; max-width:calc(100% - 94px); padding:8px 10px; }
+  #arrangeSelected small { display:none; }
+}
