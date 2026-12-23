@@ -1,6 +1,14 @@
 import init from "manifold-3d";
 import font from "three/examples/fonts/helvetiker_bold.typeface.json" with { type: "json" };
-import { arm, holeOffset, ledge, plateBase } from "./magnets.js";
+import {
+  arm,
+  fitsHalf,
+  holeOffset,
+  holesAlong,
+  ledge,
+  openingArms,
+  plateBase,
+} from "./magnets.js";
 import { pictures, pictureWidth } from "./labelPictures.js";
 import { hinge, plug } from "./lid.js";
 import { notch, scoopRadius } from "./notch.js";
@@ -110,34 +118,69 @@ function plate({
   const blocks = [
     extrude(section([outline]), base + (style === "ultralight" ? 2.2 : 5)),
   ];
-  // The profile is the same on every grid. Only the straight sides change.
-  const socket = loft(
-    [
-      [pitch - 5.7, 1.15, 0.35],
-      [pitch - 4.3, 1.85, 1.05],
-      [pitch - 4.3, 1.85, 2.85],
-      [pitch - 0.2, 3.9, 5],
-      [pitch - 0.2, 3.9, 6],
-    ].map(([s, r, z]) => ring(s, s, r, z + base)),
-  );
-  const wide = pitch - 10;
-  const opening = (w, h) => {
-    const r = Math.min(2, w / 2, h / 2);
-    return hull([...ring(w, h, r, -1), ...ring(w, h, r, base + 1)]);
+  const top = base + ledge;
+  const opening = ([a, b], [c, d]) => {
+    const w = b - a,
+      h = d - c,
+      r = Math.min(2, w / 2, h / 2),
+      center = [(a + b) / 2, -(c + d) / 2];
+    return hull([
+      ...ring(w, h, r, -1, ...center),
+      ...ring(w, h, r, base + 1, ...center),
+    ]);
   };
-  const tools = [socket];
-  if (magnets) {
-    const top = base + ledge;
-    tools.push(magnetHoles(magnets, top - magnets.depth, top + 1, pitch));
+  // Everything cut from one cell, from its back left corner. The profile is the
+  // same for every size. Only the straight sides change.
+  function cell(across, along) {
+    const tools = [
+      loft(
+        [
+          [5.7, 1.15, 0.35],
+          [4.3, 1.85, 1.05],
+          [4.3, 1.85, 2.85],
+          [0.2, 3.9, 5],
+          [0.2, 3.9, 6],
+        ].map(([s, r, z]) =>
+          ring(across - s, along - s, r, z + base, across / 2, -along / 2),
+        ),
+      ),
+    ];
+    const half = Math.min(across, along) < pitch;
+    const holes = magnets && (!half || fitsHalf(magnets, pitch));
+    if (holes) {
+      const radius = magnets.diameter / 2,
+        bottom = top - magnets.depth;
+      const hole = keep(
+        M.cylinder(top + 1 - bottom, radius, radius, 48, false),
+      );
+      for (const x of holesAlong(across, pitch))
+        for (const y of holesAlong(along, pitch))
+          tools.push(move(hole, x, -y, bottom));
+    }
+    if (!solid && holes)
+      tools.push(
+        ...openingArms(magnets, across, along, pitch).map((arm) =>
+          opening(...arm),
+        ),
+      );
+    else if (!solid) tools.push(opening([5, across - 5], [5, along - 5]));
+    return union(tools);
   }
-  if (!solid && magnets) {
-    const width = 2 * arm(magnets, pitch);
-    tools.push(opening(wide, width), opening(width, wide));
-  } else if (!solid) tools.push(opening(wide, wide));
-  const tool = union(tools);
-  const xs = range(nx).map((i) => l + pitch * (i + 0.5)),
-    ys = range(ny).map((i) => h - b - pitch * (i + 0.5));
-  const cuts = xs.flatMap((x) => ys.map((y) => move(tool, x, y, 0)));
+  // Where each cell starts, and its size. The last one can be a half cell.
+  const sizes = (n) =>
+    range(Math.ceil(n)).map((i) => [i * pitch, pitch * Math.min(1, n - i)]);
+  const columns = sizes(nx),
+    rows = sizes(ny);
+  const cells = new Map();
+  const cuts = columns.flatMap(([x, across]) =>
+    rows.map(([y, along]) => {
+      const key = across + "," + along;
+      if (!cells.has(key)) cells.set(key, cell(across, along));
+      return move(cells.get(key), l + x, h - b - y, 0);
+    }),
+  );
+  const xs = columns.map(([x, across]) => l + x + across / 2),
+    ys = rows.map(([y, along]) => h - b - y - along / 2);
   if (tabs) {
     const male = joint(0),
       female = joint(gap);
@@ -480,7 +523,11 @@ function riserWell({ pitch, height, wall, magnets }, sides) {
       [a, y, z],
     ];
     const run = Math.max(Math.abs(x - a), Math.abs(y - b));
-    return hull([...square(height + 1), ...square(bottom), [x, y, bottom - run]]);
+    return hull([
+      ...square(height + 1),
+      ...square(bottom),
+      [x, y, bottom - run],
+    ]);
   });
   return union([opening, subtract(well, corners)]);
 }
@@ -502,9 +549,7 @@ function riser(spec) {
     ),
   ];
   if (magnets)
-    tools.push(
-      magnetHoles(magnets, height - magnets.depth, height + 1, pitch),
-    );
+    tools.push(magnetHoles(magnets, height - magnets.depth, height + 1, pitch));
   const socket = union(tools);
   // Outer walls start 0.25 mm inside the grid. Neighboring cells share one.
   const outside = pitch / 2 - 0.25 - wall,

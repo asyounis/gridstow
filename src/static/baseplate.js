@@ -1,10 +1,11 @@
 import * as T from "three";
 import { cellsIn, standard } from "./engine/grid.js";
 import {
-  arm,
-  holeOffset,
+  fitsHalf,
+  holesAlong,
   ledge,
   magnetHole,
+  openingArms,
   plateBase,
 } from "./engine/magnets.js";
 
@@ -13,8 +14,8 @@ export const pitch = standard;
 
 // Split the remainder in thousandths of a millimeter to avoid floating point noise.
 // Alignment 0 anchors the grid at the start, 1 centers it, 2 anchors at the end.
-function axis(mm, alignment, pitch) {
-  const cells = cellsIn(mm, pitch);
+function axis(mm, alignment, pitch, halfCells) {
+  const cells = cellsIn(mm, pitch, halfCells);
   const extra = Math.max(0, Math.round((mm - cells * pitch) * 1000));
   return {
     cells,
@@ -23,9 +24,18 @@ function axis(mm, alignment, pitch) {
   };
 }
 
-export function layout(widthMM, depthMM, alignX, alignY, pitch = standard) {
-  const x = axis(widthMM, alignX, pitch);
-  const y = axis(depthMM, alignY, pitch);
+// Width and depth can end in half a cell. It is always on the right or front, so
+// grid lines are whole numbers of cells from the left and back.
+export function layout(
+  widthMM,
+  depthMM,
+  alignX,
+  alignY,
+  pitch = standard,
+  halfCells = false,
+) {
+  const x = axis(widthMM, alignX, pitch, halfCells);
+  const y = axis(depthMM, alignY, pitch, halfCells);
   return {
     pitch,
     widthMM,
@@ -42,18 +52,63 @@ export function layout(widthMM, depthMM, alignX, alignY, pitch = standard) {
 // Whole-cell sizes ignore the leftover millimeters kept from Dimensions mode.
 export function plateLayout(design) {
   const { dimensions, custom, alignX, alignY, pitch = standard } = design;
+  const { halfCells } = design;
   const size = custom
     ? dimensions
-    : dimensions.map((mm) => cellsIn(mm, pitch) * pitch);
-  return layout(...size, alignX, alignY, pitch);
+    : dimensions.map((mm) => cellsIn(mm, pitch, halfCells) * pitch);
+  return layout(...size, alignX, alignY, pitch, halfCells);
+}
+
+// The outline around two crossing arms. Arms that end together make a T or an L.
+function cross([across, along = across]) {
+  const [[x0, x3], [y1, y2]] = across,
+    [[x1, x2], [y0, y3]] = along;
+  const corners = [
+    [x1, y0],
+    [x2, y0],
+    [x2, y1],
+    [x3, y1],
+    [x3, y2],
+    [x2, y2],
+    [x2, y3],
+    [x1, y3],
+    [x1, y2],
+    [x0, y2],
+    [x0, y1],
+    [x1, y1],
+  ].filter(([x, y], i, all) => {
+    const [u, v] = all.at(i - 1);
+    return x !== u || y !== v;
+  });
+  return corners.filter(([x, y], i) => {
+    const [a, b] = corners.at(i - 1),
+      [c, d] = corners[(i + 1) % corners.length];
+    return (x - a) * (d - y) !== (y - b) * (c - x);
+  });
+}
+// Round the outer corners of a path that turns only at right angles.
+function rounded(path, radius) {
+  return path.flatMap(([x, y], i) => {
+    const [a, b] = path.at(i - 1),
+      [c, d] = path[(i + 1) % path.length];
+    const before = Math.hypot(x - a, y - b),
+      after = Math.hypot(c - x, d - y);
+    const [ux, uy] = [(x - a) / before, (y - b) / before],
+      [vx, vy] = [(c - x) / after, (d - y) / after];
+    if (ux * vy - uy * vx < 0) return [[x, y]];
+    const r = Math.min(radius, before / 2, after / 2);
+    return Array.from({ length: 9 }, (_, k) => {
+      const t = (k * Math.PI) / 16;
+      const back = r * (1 - Math.sin(t)),
+        on = r * (1 - Math.cos(t));
+      return [x - ux * back + vx * on, y - uy * back + vy * on];
+    });
+  });
 }
 
 // The part of a cell that holds the magnets, as triangles around its center:
 // the ledge with its holes, the opening of a frame and the bottom below it.
-function magnetCell(hole, floor, solid, pitch) {
-  const offset = holeOffset(pitch),
-    seat = pitch / 2 - 2.85,
-    open = pitch / 2 - 5;
+function magnetCell(hole, floor, solid, pitch, width, depth) {
   const triangles = [];
   const ring = (w, h, r) =>
     [0, 1, 2, 3].flatMap((corner) =>
@@ -84,38 +139,26 @@ function magnetCell(hole, floor, solid, pitch) {
       triangles.push([[a, c, b], shade], [[a, d, c], shade]);
     });
   }
-  const outline = ring(seat, seat, 1.15);
-  const circles = [-offset, offset].flatMap((x) =>
-    [-offset, offset].map((z) =>
+  const outline = ring(width / 2 - 2.85, depth / 2 - 2.85, 1.15);
+  const circles = holesAlong(width, pitch).flatMap((x) =>
+    holesAlong(depth, pitch).map((z) =>
       Array.from({ length: 32 }, (_, i) => {
         const a = (i * Math.PI) / 16;
         return new T.Vector2(
-          x + (hole.diameter / 2) * Math.cos(a),
-          z + (hole.diameter / 2) * Math.sin(a),
+          x - width / 2 + (hole.diameter / 2) * Math.cos(a),
+          z - depth / 2 + (hole.diameter / 2) * Math.sin(a),
         );
       }),
     ),
   );
   const openings = [];
-  if (!solid) {
-    // Trace the cross clockwise from the outer corners of each arm.
-    const n = arm(hole, pitch),
-      r = Math.min(2, n);
-    const long = ring(open, n, r),
-      tall = ring(n, open, r);
-    const corner = (x, z) => new T.Vector2(x * n, z * n);
-    openings.push([
-      ...long.slice(27),
-      ...long.slice(0, 9),
-      corner(1, 1),
-      ...tall.slice(0, 18),
-      corner(-1, 1),
-      ...long.slice(9, 27),
-      corner(-1, -1),
-      ...tall.slice(18),
-      corner(1, -1),
-    ]);
-  }
+  const arms = solid ? [] : openingArms(hole, width, depth, pitch);
+  if (arms.length)
+    openings.push(
+      rounded(cross(arms), 2).map(
+        ([x, z]) => new T.Vector2(x - width / 2, z - depth / 2),
+      ),
+    );
   plane(outline, [...openings, ...circles], ledge, true, 0.84);
   plane(outline, openings, floor, false, 0.7);
   for (const path of openings) wall(path, ledge, floor, 0.64);
@@ -129,30 +172,44 @@ function magnetCell(hole, floor, solid, pitch) {
 // Visual cross section only. Join successive rounded squares with quads.
 export function baseplate(plate, style, magnets) {
   const { width, depth, left, right, back, front, pitch = standard } = plate;
-  const half = pitch / 2;
   const solid = style === "solid";
   const shallow = style === "ultralight";
   const rim = shallow ? 2.2 : 5;
   const hole = magnetHole(magnets),
     floor = -plateBase(style, hole),
-    cell = hole && magnetCell(hole, floor, solid, pitch);
+    models = new Map();
+  // Half cells have fewer holes, or none when the magnets are too large.
+  function magnetsIn(w, d) {
+    if (!hole || (Math.min(w, d) < pitch && !fitsHalf(hole, pitch))) return;
+    const key = w + "," + d;
+    if (!models.has(key))
+      models.set(key, magnetCell(hole, floor, solid, pitch, w, d));
+    return models.get(key);
+  }
+  const columns = Math.ceil(width),
+    rows = Math.ceil(depth);
   const positions = [],
     shades = [];
   function face(a, b, c, d, shade) {
     positions.push(...a, ...b, ...c, ...a, ...c, ...d);
     for (let k = 0; k < 6; k++) shades.push(shade, shade, shade);
   }
-  for (let x = 0; x < width; x++)
-    for (let z = 0; z < depth; z++) {
-      const cx = (x - (width - 1) / 2) * pitch + (left - right) / 2,
-        cz = (z - (depth - 1) / 2) * pitch + (back - front) / 2;
-      function ring(size, y, radius) {
+  for (let x = 0; x < columns; x++)
+    for (let z = 0; z < rows; z++) {
+      const w = pitch * Math.min(1, width - x),
+        d = pitch * Math.min(1, depth - z);
+      const cx = (x - width / 2) * pitch + (w + left - right) / 2,
+        cz = (z - depth / 2) * pitch + (d + back - front) / 2;
+      const cell = magnetsIn(w, d);
+      function ring(inset, y, radius) {
+        const sizeX = Math.max(0, w / 2 - inset),
+          sizeZ = Math.max(0, d / 2 - inset);
         const points = [];
         for (let corner = 0; corner < 4; corner++) {
           const sx = [1, -1, -1, 1][corner],
             sz = [1, 1, -1, -1][corner];
-          const edgeX = x === (sx > 0 ? width - 1 : 0),
-            edgeZ = z === (sz > 0 ? depth - 1 : 0);
+          const edgeX = x === (sx > 0 ? columns - 1 : 0),
+            edgeZ = z === (sz > 0 ? rows - 1 : 0);
           // Extend only the perimeter. The socket profiles keep their pitch.
           const padX = radius == null && edgeX ? (sx > 0 ? right : left) : 0;
           const padZ = radius == null && edgeZ ? (sz > 0 ? front : back) : 0;
@@ -160,16 +217,16 @@ export function baseplate(plate, style, magnets) {
           for (let i = 0; i <= 8; i++) {
             const a = ((corner + i / 8) * Math.PI) / 2;
             points.push([
-              cx + sx * (size + padX - r) + r * Math.cos(a),
+              cx + sx * (sizeX + padX - r) + r * Math.cos(a),
               y,
-              cz + sz * (size + padZ - r) + r * Math.sin(a),
+              cz + sz * (sizeZ + padZ - r) + r * Math.sin(a),
             ]);
           }
         }
         return points;
       }
-      const outer = ring(half, rim),
-        bottom = ring(half, floor);
+      const outer = ring(0, rim),
+        bottom = ring(0, floor);
       let last = outer;
       function band(next, shade) {
         last.forEach((p, i) => {
@@ -179,13 +236,13 @@ export function baseplate(plate, style, magnets) {
         last = next;
       }
       if (shallow) {
-        band(ring(half - 2.15, rim, 1.85), 1);
+        band(ring(2.15, rim, 1.85), 1);
       } else {
-        band(ring(half - 0.1, rim, 3.9), 1);
-        band(ring(half - 2.15, 2.85, 1.85), 0.88);
+        band(ring(0.1, rim, 3.9), 1);
+        band(ring(2.15, 2.85, 1.85), 0.88);
       }
-      band(ring(half - 2.15, 1.05, 1.85), 0.65);
-      band(ring(half - 2.85, 0.35, 1.15), 0.86);
+      band(ring(2.15, 1.05, 1.85), 0.65);
+      band(ring(2.85, 0.35, 1.15), 0.86);
       if (cell) {
         for (const [points, shade] of cell) {
           for (const [px, y, pz] of points) {
@@ -193,13 +250,13 @@ export function baseplate(plate, style, magnets) {
             shades.push(shade, shade, shade);
           }
         }
-        last = ring(half - 2.85, floor, 1.15);
+        last = ring(2.85, floor, 1.15);
       } else if (!solid) {
-        band(ring(half - 5, 0.35, 2), 0.84);
-        band(ring(half - 5, 0, 2), 0.64);
+        band(ring(5, 0.35, 2), 0.84);
+        band(ring(5, 0, 2), 0.64);
       } else {
-        band(ring(0, 0.35, 0), 0.77);
-        last = ring(0, floor, 0);
+        band(ring(pitch, 0.35, 0), 0.77);
+        last = ring(pitch, floor, 0);
       }
       band(bottom, 0.7);
       bottom.forEach((p, i) => {
@@ -208,8 +265,8 @@ export function baseplate(plate, style, magnets) {
         if (
           (x > 0 && p[0] === q[0] && p[0] < cx) ||
           (z > 0 && p[2] === q[2] && p[2] < cz) ||
-          (x < width - 1 && p[0] === q[0] && p[0] > cx) ||
-          (z < depth - 1 && p[2] === q[2] && p[2] > cz)
+          (x < columns - 1 && p[0] === q[0] && p[0] > cx) ||
+          (z < rows - 1 && p[2] === q[2] && p[2] > cz)
         )
           return;
         face(p, outer[i], outer[j], q, 0.82);

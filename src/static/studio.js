@@ -92,6 +92,7 @@ const units = {
   ft: { scale: 304.8, step: 0.01, digits: 6 },
 };
 let custom = false,
+  halfCells = false,
   alignX = 1,
   alignY = 1,
   plate = plateLayout({ dimensions, custom, alignX, alignY }),
@@ -321,7 +322,7 @@ function updateRiser() {
 
 function update(editing) {
   const { pitch } = project;
-  plate = plateLayout({ dimensions, custom, alignX, alignY, pitch });
+  plate = plateLayout({ dimensions, custom, halfCells, alignX, alignY, pitch });
   const size = [plate.widthMM, plate.depthMM];
   const { widthMM, depthMM, width, depth, left, right, back, front } = plate;
   model.geometry.dispose();
@@ -344,20 +345,29 @@ function update(editing) {
     button.setAttribute("aria-pressed", button.dataset.style === style);
   syncMagnets();
   select("mode", +custom);
+  $("plateHalves").checked = halfCells;
+  const room =
+    custom && [left + right, back + front].some((mm) => mm >= pitch / 2);
+  $("plateHalvesNote").hidden = !halfCells && !room;
+  $("plateHalvesNote").textContent = halfCells
+    ? "Half cells sit along the right and front. Only boxes with Half-cell sizes fit in them."
+    : "The leftover space has room for half cells, for half-size boxes.";
   select("alignX", alignX);
   select("alignY", alignY);
 
   document.querySelectorAll("#sizes input").forEach((input, i) => {
     input.min = custom ? display(pitch) : 1;
-    input.max = custom ? display(longest(pitch)) : 12;
-    input.step = custom ? "any" : 1;
+    input.max = custom ? display(longest(pitch)) : halfCells ? 12.5 : 12;
+    input.step = custom ? "any" : halfCells ? 0.5 : 1;
     input.labels[0].textContent =
       (i ? "Depth (Y)" : "Width (X)") + (custom ? " · " + unit() : "");
     if (editing !== input)
-      input.value = custom ? display(size[i]) : cellsIn(size[i], pitch);
+      input.value = custom
+        ? display(size[i])
+        : cellsIn(size[i], pitch, halfCells);
     input.previousElementSibling.disabled = size[i] <= pitch;
     input.nextElementSibling.disabled =
-      size[i] >= (custom ? longest(pitch) : 12 * pitch);
+      size[i] >= (custom ? longest(pitch) : +input.max * pitch);
   });
   resize();
 }
@@ -371,6 +381,11 @@ for (const id of ["mode", "alignX", "alignY"]) {
     };
   });
 }
+const unitCells = () => (halfCells ? 0.5 : 1);
+$("plateHalves").onchange = () => {
+  halfCells = $("plateHalves").checked;
+  update();
+};
 ["Width (X)", "Depth (Y)"].forEach((name, i) => {
   const div = document.createElement("div");
   div.innerHTML = `<label for="size${i}">${name}</label><div class="step"><button aria-label="Decrease ${name}">−</button><input id="size${i}" type="number"><button aria-label="Increase ${name}">+</button></div>`;
@@ -378,25 +393,23 @@ for (const id of ["mode", "alignX", "alignY"]) {
   const input = div.querySelector("input");
   function setMM(mm, editing) {
     const { pitch } = project;
-    const max = custom ? longest(pitch) : 12 * pitch;
+    const max = custom ? longest(pitch) : (halfCells ? 12.5 : 12) * pitch;
     dimensions[i] = Math.round(T.MathUtils.clamp(mm, pitch, max) * 1000) / 1000;
     update(editing);
   }
   function commit(editing) {
     const n = input.valueAsNumber;
     if (!Number.isFinite(n)) return update();
-    setMM(
-      custom ? n * units[unit()].scale : Math.round(n) * project.pitch,
-      editing,
-    );
+    const cells = Math.round(n / unitCells()) * unitCells();
+    setMM(custom ? n * units[unit()].scale : cells * project.pitch, editing);
   }
   function step(direction) {
     const { step, scale } = units[unit()];
     const { pitch } = project;
     const current = custom
       ? dimensions[i]
-      : cellsIn(dimensions[i], pitch) * pitch;
-    setMM(current + direction * (custom ? step * scale : pitch));
+      : cellsIn(dimensions[i], pitch, halfCells) * pitch;
+    setMM(current + direction * (custom ? step * scale : pitch * unitCells()));
   }
   input.oninput = () => {
     if (input.value && input.validity.valid) commit(input);
@@ -493,7 +506,7 @@ $("reset").onclick = () => {
   }
   dimensions[0] = 5 * project.pitch;
   dimensions[1] = 4 * project.pitch;
-  custom = false;
+  custom = halfCells = false;
   $("unit").value = "mm";
   alignX = alignY = 1;
   style = "lightweight";
@@ -596,6 +609,7 @@ function snapshot(name) {
         : {
             dimensions,
             custom,
+            ...(halfCells ? { halfCells } : {}),
             alignX,
             alignY,
             style,
@@ -660,6 +674,7 @@ function restore(part, in3d) {
       ...(design?.dimensions ?? [5 * project.pitch, 4 * project.pitch]),
     );
     custom = design?.custom ?? false;
+    halfCells = design?.halfCells ?? false;
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;
     style = design?.style ?? "lightweight";

@@ -100,6 +100,8 @@ export function readProject(data, colors) {
     project.design = {
       dimensions,
       custom: bool(d.custom),
+      // Plates saved before half cells existed have no entry.
+      ...(bool(d.halfCells ?? false) ? { halfCells: true } : {}),
       alignX: choice(d.alignX, [0, 1, 2]),
       alignY: choice(d.alignY, [0, 1, 2]),
       style: choice(d.style, ["solid", "lightweight", "ultralight"]),
@@ -316,7 +318,7 @@ function readArrangement(data, ids) {
     plate,
     items: items.map((item) => {
       const { part, x, y, turn } = item ?? {};
-      if (!ids.has(part) || !half(x, 11.5) || !half(y, 11.5) || !whole(turn, 3))
+      if (!ids.has(part) || !half(x, 12) || !half(y, 12) || !whole(turn, 3))
         invalid();
       return { part, x, y, turn };
     }),

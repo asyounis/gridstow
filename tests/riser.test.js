@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import init from "manifold-3d";
-import { boxSpec, riserSpec, settle } from "../src/static/arrangement.js";
+import { boxSpec, moveTo, riserSpec, settle } from "../src/static/arrangement.js";
 import { layout as plateLayout } from "../src/static/baseplate.js";
 import { defaultBox, defaultRiser } from "../src/static/defaults.js";
 import { parts, run } from "../src/static/engine/engine.js";
@@ -201,6 +201,21 @@ test("half-size feet sit in a riser's sockets like in a baseplate", () => {
   assert.equal(on("strong", at("half", 2, 0)).magnetsOff, false);
   // A whole foot can't stand on the wall between two sockets.
   assert.match(on("riser", at("small", 1.5, 0)).error, /would straddle/);
+});
+
+test("a riser stays off the half cell of a baseplate, but its bin fits", () => {
+  const plate = { width: 4.5, depth: 2 };
+  const local = new Map([
+    ["riser", { ...riserSpec({ ...defaultRiser, width: 2 }), name: "Riser" }],
+    ["bin", { ...boxSpec({ ...defaultBox, width: 1, depth: 1 }), name: "Bin" }],
+  ]);
+  const items = [at("riser", 0, 0), at("bin", 1, 0)];
+  const { items: moved } = moveTo(items, items[0], 4, 0, local, plate);
+  const [below, above] = settle(moved, local, plate);
+  assert.deepEqual([below.x, above.x], [2, 3]);
+  assert(!below.error && !above.error);
+  assert.deepEqual(above.slides, []);
+  assert(settle([at("riser", 2.5, 0)], local, plate)[0].error);
 });
 
 const settings = { magnets: standard, height: 42, pitch: 50 };

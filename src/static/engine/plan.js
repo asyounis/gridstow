@@ -1,6 +1,6 @@
 import { pictures } from "./labelPictures.js";
 import { largest, smallest, standard } from "./grid.js";
-import { cover, magnetHole } from "./magnets.js";
+import { cover, fitsHalf, magnetHole } from "./magnets.js";
 import { changesBox, latchHeight, lidOf } from "./lid.js";
 import { notchesOf } from "./notch.js";
 
@@ -104,11 +104,23 @@ export function platePlan(data) {
   const { width, depth, left, right, back, front } = data.plate;
   const pitch = pitchOf(data.plate);
   for (const v of [left, right, back, front]) num(v, 0, pitch);
-  for (const v of [width, depth, data.maxX, data.maxY])
+  for (const v of [data.maxX, data.maxY])
     if (!Number.isInteger(num(v, 1, 12))) throw Error("Use whole cells.");
+  for (const v of [width, depth])
+    if (!Number.isInteger(2 * num(v, 1, 12.5)))
+      throw Error("Use whole or half cells.");
+  // A half cell at the end stays on the last piece, like the padding.
+  function split(cells, first, last, bed, limit) {
+    const whole = Math.floor(cells),
+      rest = cells - whole;
+    const end = last + rest * pitch;
+    const spans = partition(whole, first, end, bed, data, limit);
+    if (spans) spans[spans.length - 1] += rest;
+    return spans;
+  }
   const result = bedOptions(data, (wBed, hBed, rotate) => {
-    const xs = partition(width, left, right, wBed, data, data.maxX);
-    const ys = partition(depth, back, front, hBed, data, data.maxY);
+    const xs = split(width, left, right, wBed, data.maxX);
+    const ys = split(depth, back, front, hBed, data.maxY);
     if (!xs || !ys) return;
     const columns = xs.length,
       rows = ys.length,
@@ -291,7 +303,7 @@ export function boxPlan(data) {
     );
   const magnets = magnetHole(c.magnets);
   // The hole starts 8 mm from the cell edge and must stay inside the foot.
-  if (magnets && foot < 1 && magnets.diameter > pitch - 23.4)
+  if (magnets && foot < 1 && !fitsHalf(magnets, pitch))
     throw Error("Half-size feet on this grid are too small for these magnets.");
   const lid = lidOf(c);
   if (lid?.type === "snap" && stack && c.wall > 2)

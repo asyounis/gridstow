@@ -51,9 +51,10 @@ export function overrides({ type, design }) {
 // The size of a baseplate on another grid. A plate counted in cells keeps its
 // count. One made for a drawer keeps its size, up to 12 cells.
 export function plateSize({ dimensions, custom, ...design }, pitch) {
-  const old = pitchOf(design);
+  const old = pitchOf(design),
+    { halfCells } = design;
   return dimensions.map((mm) =>
-    custom ? fitPlate(mm, pitch) : +(cellsIn(mm, old) * pitch).toFixed(3),
+    custom ? fitPlate(mm, pitch) : +(cellsIn(mm, old, halfCells) * pitch).toFixed(3),
   );
 }
 // Move a design to another grid. Boxes and trays keep their number of cells,

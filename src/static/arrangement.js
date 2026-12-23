@@ -110,6 +110,8 @@ export function footprint({ turn }, { width, depth }) {
 }
 // Parts are compared in quarters of a cell, the size of the smallest foot.
 const half = 0.5;
+// Sockets have walls along the grid lines, and at the end of a half cell.
+const isWall = (n, end) => Number.isInteger(n) || n === end;
 function* quarters({ x, y, w, d }) {
   for (let j = y; j < y + d; j += half)
     for (let i = x; i < x + w; i += half) yield [i, j];
@@ -129,9 +131,8 @@ function anchored({ item, x, y, w, d }, from) {
     Number.isInteger((front ? y + d : y) - from.y)
   );
 }
-// Whether the side of a quarter lies on a grid line, where sockets have walls.
-const onLine = (x, y, dx, dy) =>
-  Number.isInteger(dx ? x + (dx > 0) * half : y + (dy > 0) * half);
+// Where one side of a quarter lies, across or along the grid.
+const edge = (x, y, dx, dy) => (dx ? x + (dx > 0) * half : y + (dy > 0) * half);
 const covers = (p, x, y) =>
   x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.d;
 
@@ -190,9 +191,9 @@ function land(item, specs, grid, surface) {
     }
     if (!under) {
       onPlate = true;
-      // The walls of a socket run along the grid lines.
       for (const [name, [dx, dy]] of Object.entries(directions))
-        if (onLine(x, y, dx, dy)) p.held.add(name);
+        if (isWall(edge(x, y, dx, dy), dx ? grid.width : grid.depth))
+          p.held.add(name);
       continue;
     }
     below.add(under);
@@ -201,7 +202,7 @@ function land(item, specs, grid, surface) {
     for (const [name, [dx, dy]] of Object.entries(directions)) {
       if (under.spec.grid) {
         // The same walls, measured from the riser's own corner.
-        if (onLine(x - under.x, y - under.y, dx, dy)) p.held.add(name);
+        if (isWall(edge(x - under.x, y - under.y, dx, dy))) p.held.add(name);
         continue;
       }
       if (covers(under, x + dx * half, y + dy * half)) continue;
@@ -353,15 +354,20 @@ export function carried(placed, item) {
     if (p.item === item || p.below.some((b) => group.has(b))) group.add(p);
   return [...group];
 }
-const clamp = (n, size, limit) => Math.max(0, Math.min(limit - size, n));
+// Whole feet can't use a half cell at the edge, unless they already stand on
+// something between grid lines.
+function clamp(n, size, limit, { foot }) {
+  if (foot !== half && Number.isInteger(n)) limit = Math.floor(limit);
+  return Math.max(0, Math.min(limit - size, n));
+}
 
 // Lift a stack and set it down elsewhere. The caller checks the result, since
 // an invalid spot is still worth previewing. moved[0] is the item itself.
 export function moveTo(items, item, x, y, specs, grid) {
   const group = carried(settle(items, specs, grid), item);
   const [base] = group;
-  const dx = clamp(x, base.w, grid.width) - base.x,
-    dy = clamp(y, base.d, grid.depth) - base.y;
+  const dx = clamp(x, base.w, grid.width, base.spec) - base.x,
+    dy = clamp(y, base.d, grid.depth, base.spec) - base.y;
   const lifted = new Set(group.map((p) => p.item));
   const moved = group.map(({ item }) => ({
     ...item,
@@ -387,7 +393,9 @@ export function step(items, item, dx, dy, specs, grid) {
       grid,
     );
     const [{ x, y }] = move.moved;
-    if (x === last.x && y === last.y) return { reason: reason ?? misfit };
+    // Stop once the edge keeps the stack from getting any further.
+    if ((x - last.x) * dx + (y - last.y) * dy <= 0)
+      return { reason: reason ?? misfit };
     last = { x, y };
     const bad = settle(move.items, specs, grid).find(
       (p) => p.error && move.moved.includes(p.item),
@@ -401,8 +409,8 @@ export function step(items, item, dx, dy, specs, grid) {
 export function rotate(items, item, specs, grid) {
   const group = carried(settle(items, specs, grid), item);
   const [base] = group;
-  const x = clamp(base.x, base.d, grid.width),
-    y = clamp(base.y, base.w, grid.depth);
+  const x = clamp(base.x, base.d, grid.width, base.spec),
+    y = clamp(base.y, base.w, grid.depth, base.spec);
   const lifted = new Set(group.map((p) => p.item));
   const moved = group.map((p) => ({
     ...p.item,

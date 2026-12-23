@@ -569,7 +569,10 @@ export function arranger(changed, addPlate, openPart) {
     const cell = (n, start, size, limit) =>
       Math.max(
         0,
-        Math.min(limit - size, snap((n - start) / grid.pitch - size / 2, unit)),
+        Math.min(
+          (unit === 1 ? Math.floor(limit) : limit) - size,
+          snap((n - start) / grid.pitch - size / 2, unit),
+        ),
       );
     return [cell(p.x, left, w, grid.width), cell(p.z, back, d, grid.depth)];
   }
