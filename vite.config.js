@@ -35,6 +35,11 @@ export default defineConfig({
       name: "third-party-licenses",
       apply: "build",
       generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "LICENSE.txt",
+        source: "Grid Stow © 2026 Ali Younis\n\n" + readFileSync("LICENSE", "utf8"),
+      });
         this.emitFile({
           type: "asset",
           fileName: "THIRD_PARTY_NOTICES.txt",

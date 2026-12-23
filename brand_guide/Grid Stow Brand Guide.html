@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grid Stow Brand Guide</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo_square_red.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#2a2a2a;padding:40px 0}
+a{color:#D5290B}a:hover{color:#141414}
+.page{width:1440px;margin:0 auto 40px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.35)}
+@media print{
+  @page{size:1440px 1320px;margin:0}
+  body{background:#F4F2EE;padding:0}
+  .page{margin:0;box-shadow:none;break-after:page}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<script>
+function fit(){var w=window.innerWidth-40;document.body.style.zoom=w<1440?(w/1440):1}
+window.addEventListener('resize',fit);window.addEventListener('DOMContentLoaded',fit);
+window.addEventListener('beforeprint',function(){document.body.style.zoom=1});window.addEventListener('afterprint',fit);
+</script>
+</head>
+<body>
+<section class="page" style="height:1080px">
+<div style="width: 1440px; height: 1080px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; display: flex; flex-direction: column">
+  <div style="background: #D5290B; padding: 56px 72px 48px; display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 28px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #FFFFFF; text-transform: uppercase">Brand guidelines · Version 1.1 · December 2026</div>
+      <img src="assets/logo_full_white.svg" alt="Grid Stow logo" style="width: 440px; height: auto; display: block">
+    </div>
+    <p style="margin: 0; max-width: 420px; font-size: 17px; line-height: 1.55; color: #FFFFFF">This guide is the single source of truth for how Grid Stow looks and sounds. Anyone making something with our name on it (a screen, a download page, a sticker, a slide) starts here.</p>
+  </div>
+  <div style="padding: 48px 72px 56px; display: flex; flex-direction: column; gap: 28px; flex: 1">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 40px; letter-spacing: 0.02em; text-transform: uppercase">What's in this guide</h1>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #5C5A57">Each section, and why it matters</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">01</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Logo</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Your two versions, full and compact, and which one to use where. Plus the colour combinations they're allowed to appear in.</p>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">02</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Logo rules</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Clear space, minimum sizes and the common mistakes to avoid, so the logo looks the same everywhere it shows up.</p>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">03</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Colour</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Exact colour codes for screen (HEX, RGB) and print (CMYK), how much of each to use, and which pairs are readable.</p>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">04</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Typography</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">The fonts we use for headlines, body text and specs, and a size scale so every page has the same rhythm.</p>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">05</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Brand voice</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Who we are, who we're for, and how we sound when we write. This keeps buttons, help text and release notes consistent.</p>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">06</div>
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">In use</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Real examples like part images, the app icon and a bin sticker, showing all of the rules above working together.</p>
+      </div>
+    </div>
+    <div style="margin-top: auto; border-top: 1px solid #D9D6D0; padding-top: 20px; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #5C5A57">
+      <span>Brand owner: [YOUR NAME]</span>
+      <span>Questions or new uses: [CONTACT EMAIL]</span>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" style="height:1160px">
+<div style="width: 1440px; height: 1160px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">01 · LOGO</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">Two versions, one mark</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 16px; line-height: 1.55; color: #5C5A57">The mark shows a two-cell bin about to fit into a baseplate, seen from above. Keep the bin tilted and its label tab visible. Use the full logo with the name wherever it fits, and the compact mark in small or square spaces.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #FFFFFF; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="background: #D5290B; height: 280px; display: flex; align-items: center; justify-content: center">
+        <img src="assets/logo_full_white.svg" alt="Grid Stow full logo" style="width: 400px; height: auto; display: block">
+      </div>
+      <div style="padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Full logo</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #D5290B">PRIMARY</div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Use it whenever there's room. It introduces the name, so it's the default for first impressions.</p>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #141414">App header · README · Website · Slides · Packaging · Release notes</div>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="background: #D5290B; height: 280px; display: flex; align-items: center; justify-content: center">
+        <img src="assets/logo_square_white.svg" alt="Grid Stow compact logo" style="width: 160px; height: auto; display: block">
+      </div>
+      <div style="padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Compact logo</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">SECONDARY</div>
+        </div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5C5A57">Use it where space is small or square, or once the name is already on the page nearby.</p>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #141414">App icon · Favicon · Social avatar · Stickers · On a printed part</div>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Approved colour versions</h2>
+      <div style="font-size: 14px; color: #5C5A57">Both logos come in these four. Never any other combination.</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #D5290B; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; gap: 18px">
+          <img src="assets/logo_full_white.svg" alt="White logo on red" style="width: 160px; height: auto">
+        </div>
+        <div style="font-size: 14px; font-weight: 600">White on Stow Red</div>
+        <div style="font-size: 13px; line-height: 1.45; color: #5C5A57">The signature. Use this first.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border: 1px solid #E2DFD9; border-radius: 6px; height: 150px; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+          <img src="assets/logo_full_red.svg" alt="Red logo on white" style="width: 160px; height: auto">
+        </div>
+        <div style="font-size: 14px; font-weight: 600">Red on White / Concrete</div>
+        <div style="font-size: 13px; line-height: 1.45; color: #5C5A57">For light pages, documents and packaging.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #141414; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center">
+          <img src="assets/logo_full_white.svg" alt="White logo on carbon" style="width: 160px; height: auto">
+        </div>
+        <div style="font-size: 14px; font-weight: 600">White on Carbon</div>
+        <div style="font-size: 13px; line-height: 1.45; color: #5C5A57">Dark UI, apparel, over dark photos.</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border: 1px solid #E2DFD9; border-radius: 6px; height: 150px; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+          <img src="assets/logo_full_black.svg" alt="Carbon logo on white" style="width: 160px; height: auto">
+        </div>
+        <div style="font-size: 14px; font-weight: 600">Carbon on White</div>
+        <div style="font-size: 13px; line-height: 1.45; color: #5C5A57">One-colour jobs: fax, engraving, stamps.</div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top: auto; border-top: 1px solid #D9D6D0; padding-top: 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">Files: assets/logo_full · assets/logo_square, in SVG and PNG. Always place the master files; never retype or redraw the logo.</div>
+</div>
+</section>
+<section class="page" style="height:960px">
+<div style="width: 1440px; height: 960px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">02 · LOGO RULES</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">Give it room. Keep it intact.</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 16px; line-height: 1.55; color: #5C5A57">A logo is only recognisable if it's identical every time. These three rules cover almost every situation.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="grid-column: span 2; background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; gap: 32px; align-items: center">
+      <div style="flex: none; position: relative; border: 1.5px dashed #D5290B; padding: 45px; background: rgba(213,41,11,0.06)">
+        <div style="background: #D5290B; width: 346px; height: 131px; display: flex; align-items: center; justify-content: center">
+          <img src="assets/logo_full_white.svg" alt="Full logo inside its clear space" style="width: 346px; height: auto">
+        </div>
+        <div style="position: absolute; top: 12px; left: 50%; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">X</div>
+        <div style="position: absolute; bottom: 12px; left: 50%; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">X</div>
+        <div style="position: absolute; left: 16px; top: 50%; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">X</div>
+        <div style="position: absolute; right: 16px; top: 50%; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #D5290B">X</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">1 · Clear space</div>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #5C5A57">Keep an empty margin on every side, at least <strong style="color: #141414">X = the height of one letter</strong> in “GRID”. No text, edges or other logos inside it.</p>
+        <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #5C5A57">For the compact logo, X is the width of one square opening in the baseplate.</p>
+      </div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">2 · Minimum size</div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #5C5A57">Below these sizes the name stops being readable. Switch to the compact logo instead.</p>
+      <div style="display: flex; align-items: flex-end; gap: 28px; padding-top: 8px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #D5290B; width: 100px; height: 38px; display: flex; align-items: center; justify-content: center"><img src="assets/logo_full_white.svg" alt="Full logo at minimum size" style="width: 100px; height: auto"></div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5">Full<br>100 px · 25 mm wide</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="background: #D5290B; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><img src="assets/logo_square_white.svg" alt="Compact logo at minimum size" style="width: 16px; height: auto"></div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5">Compact<br>16 px · 6 mm wide</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">3 · Don't change it</h2>
+      <div style="font-size: 14px; color: #5C5A57">The most common mistakes. Each of these weakens recognition.</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_full_red.png" alt="Stretched logo" style="width: 150px; height: 32px; object-fit: fill">
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Stretch or squash</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_full_red.svg" alt="Rotated logo" style="width: 130px; height: auto; transform: rotate(-14deg)">
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Rotate or tilt</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_full_red.svg" alt="Recoloured logo" style="width: 130px; height: auto; filter: hue-rotate(200deg)">
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Use new colours</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_full_red.svg" alt="Logo with drop shadow" style="width: 130px; height: auto; filter: drop-shadow(5px 6px 3px rgba(0,0,0,0.45))">
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Add shadows or effects</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #E9E6E0; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_full_white.svg" alt="White logo on light background" style="width: 130px; height: auto">
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Place on low contrast</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="background: #FFFFFF; border-radius: 6px; height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden">
+          <img src="assets/logo_square_red.svg" alt="Compact logo with retyped name" style="width: 60px; height: auto">
+          <div style="font-family: Georgia, serif; font-style: italic; font-size: 18px; color: #D5290B; margin-top: 6px">Grid Stow</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#D5290B" stroke-width="2" stroke-linecap="round"/></svg>Rebuild or retype it</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" style="height:1040px">
+<div style="width: 1440px; height: 1040px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">03 · COLOUR</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">One red. Strong neutrals.</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 16px; line-height: 1.55; color: #5C5A57">Stow Red is the brand. The neutrals exist to let it stand out. Use HEX and RGB on screens, CMYK for print, and always check printed red against a physical swatch.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+    <div style="grid-column: span 2; background: #D5290B; border-radius: 6px; height: 300px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #FFFFFF">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px"><span>PRIMARY</span><span>LOGO · ACCENTS · CALLS TO ACTION</span></div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 32px">Stow Red</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7">HEX #D5290B<br>RGB 213 41 11<br>CMYK 0 81 95 16<br>Nearest Pantone 485 C (confirm with printer)</div>
+      </div>
+    </div>
+    <div style="background: #141414; border-radius: 6px; height: 300px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #FFFFFF">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px">TEXT · DARK GROUNDS</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 26px">Carbon</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7">HEX #141414<br>RGB 20 20 20<br>CMYK 60 40 40 100</div>
+      </div>
+    </div>
+    <div style="background: #5C5A57; border-radius: 6px; height: 300px; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; color: #FFFFFF">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px">SECONDARY TEXT · LINES</div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 26px">Graphite</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7">HEX #5C5A57<br>RGB 92 90 87<br>CMYK 0 2 5 64</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="background: #F4F2EE; border: 1px solid #D9D6D0; border-radius: 6px; flex: 1; padding: 18px 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Concrete</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6">#F4F2EE · 244 242 238<br>CMYK 0 1 2 4</div>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #D9D6D0; border-radius: 6px; flex: 1; padding: 18px 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px">
+        <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">White</div>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6">#FFFFFF · 255 255 255<br>CMYK 0 0 0 0</div>
+      </div>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">How much of each</h2>
+      <div style="display: flex; height: 48px; border-radius: 4px; overflow: hidden; border: 1px solid #D9D6D0">
+        <div style="width: 45%; background: #F4F2EE"></div>
+        <div style="width: 25%; background: #141414"></div>
+        <div style="width: 20%; background: #D5290B"></div>
+        <div style="width: 10%; background: #5C5A57"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57"><span>Concrete / White 45%</span><span>Carbon 25%</span><span>Red 20%</span><span>Graphite 10%</span></div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #5C5A57">A rough guide for any page or layout. Red works hardest in small doses: the logo, one headline, one button. A full red background is fine for hero moments like covers and announcements.</p>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Readable pairs</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+        <div style="background: #D5290B; color: #FFFFFF; border-radius: 4px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Aa</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">5.1:1 · all text</span></div>
+        <div style="background: #F4F2EE; color: #D5290B; border-radius: 4px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #D9D6D0"><span style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Aa</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">4.5:1 · all text</span></div>
+        <div style="background: #F4F2EE; color: #141414; border-radius: 4px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #D9D6D0"><span style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Aa</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">16.5:1 · all text</span></div>
+        <div style="background: #F4F2EE; color: #5C5A57; border-radius: 4px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #D9D6D0"><span style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Aa</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">6.2:1 · all text</span></div>
+        <div style="background: #141414; color: #D5290B; border-radius: 4px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px"><span style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Aa</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #FFFFFF">3.6:1 · 24px+ only</span></div>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #5C5A57">Contrast ratios follow the WCAG accessibility standard (4.5:1 minimum for normal text). Red on Carbon is for big headlines only, never body copy.</p>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" style="height:1160px">
+<div style="width: 1440px; height: 1160px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">04 · TYPOGRAPHY</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">Three fonts, three jobs</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 16px; line-height: 1.55; color: #5C5A57">All three are free on Google Fonts, so anyone can install them. The Saira wordmark echoes the rounded corners of the grid. Inter keeps long text easy to read. JetBrains Mono gives dimensions an engineering feel.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57"><span>HEADLINES</span><span>600 / 700</span></div>
+      <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 96px; line-height: 1; color: #D5290B">Aa</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 28px">Saira</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 17px; letter-spacing: 0.04em; color: #5C5A57">ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5C5A57">Headlines, titles, buttons. Uppercase with a touch of letter-spacing for big moments.</p>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57"><span>BODY</span><span>400 / 600</span></div>
+      <div style="font-family: Inter, sans-serif; font-weight: 600; font-size: 96px; line-height: 1">Aa</div>
+      <div style="font-family: Inter, sans-serif; font-weight: 600; font-size: 28px">Inter</div>
+      <div style="font-family: Inter, sans-serif; font-size: 17px; color: #5C5A57">Abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5C5A57">Paragraphs, help text, form labels, release notes. Anything people read for more than a line.</p>
+    </div>
+    <div style="background: #141414; color: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C9C6C0"><span>DATA · SPECS</span><span>500</span></div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 96px; line-height: 1">Aa</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 26px">JetBrains Mono</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #C9C6C0">42 MM · 6 U · 0123456789</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #C9C6C0">Dimensions, units, file names and small eyebrow text. Use sparingly so it stays special.</p>
+    </div>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 6px; padding: 28px 32px; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Type scale</h2>
+      <div style="font-size: 14px; color: #5C5A57">Pick sizes from this list instead of inventing new ones.</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 32px; border-top: 1px solid #E2DFD9; padding: 10px 0">
+      <div style="width: 200px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">DISPLAY · Saira 700 · 64</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 64px; line-height: 1.05; text-transform: uppercase">Make it fit</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 32px; border-top: 1px solid #E2DFD9; padding: 10px 0">
+      <div style="width: 200px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">H1 · Saira 600 · 40</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 40px; line-height: 1.1">What would you like to make?</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 32px; border-top: 1px solid #E2DFD9; padding: 10px 0">
+      <div style="width: 200px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">H2 · Saira 600 · 24</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Section heading</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 32px; border-top: 1px solid #E2DFD9; padding: 10px 0">
+      <div style="width: 200px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">BODY · Inter 400 · 16 / 1.55</div>
+      <div style="font-size: 16px; line-height: 1.55">Body text sits at 16px with generous line spacing so longer reads stay comfortable.</div>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 32px; border-top: 1px solid #E2DFD9; padding: 10px 0">
+      <div style="width: 200px; flex: none; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">LABEL · Mono 500 · 12</div>
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.14em; color: #D5290B">EYEBROW · SPEC LABEL</div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" style="height:1240px">
+<div style="width: 1440px; height: 1240px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">05 · BRAND VOICE</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">Who we are, how we sound</h1>
+    </div>
+    <p style="margin: 0; max-width: 540px; font-size: 16px; line-height: 1.55; color: #5C5A57">Grid Stow is an app that makes 3D-printable storage: baseplates, boxes and cutouts shaped to your tools. It runs on your own computer and works with Gridfinity, the community standard for modular bins.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #D5290B; color: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px">TAGLINE</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 34px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em">A place for every part.</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5">It means the bolts in the drawer and the part on the print bed. Use it with the logo, or leave it off. Never rewrite it to fit a feature.</p>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #D5290B">MISSION · WHY WE EXIST</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.3">Turn a messy drawer into parts you can print.</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5C5A57">Measure the drawer or photograph the tools, and get a file that’s ready for the slicer. No CAD needed. Gridfinity is the standard we build for; Grid Stow is the name of our app.</p>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #D5290B">AUDIENCE · WHO IT'S FOR</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.3">People with a 3D printer and too much stuff in one drawer.</div>
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5C5A57">Makers, hobbyists and anyone with a workbench. Some want to tune a dovetail gap to 0.05 mm; all of them want the drawer to close.</p>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <h2 style="margin: 0; font-family: Saira, sans-serif; font-weight: 600; font-size: 24px">Voice traits</h2>
+      <div style="font-size: 14px; color: #5C5A57">Each trait has a line it shouldn't cross.</div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: 0.03em">Precise</div>
+        <div style="font-size: 15px; line-height: 1.5"><strong>We are</strong> exact: real numbers, real units, and what each one is measured from.</div>
+        <div style="font-size: 15px; line-height: 1.5; color: #5C5A57"><strong style="color: #141414">We aren't</strong> a datasheet. If a number is on screen, we say what it changes.</div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: 0.03em">Practical</div>
+        <div style="font-size: 15px; line-height: 1.5"><strong>We are</strong> about the next step: what to click, what to check, what to print first.</div>
+        <div style="font-size: 15px; line-height: 1.5; color: #5C5A57"><strong style="color: #141414">We aren't</strong> chatty. A button says what it does, in as few words as it can.</div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-family: Saira, sans-serif; font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: 0.03em">Honest</div>
+        <div style="font-size: 15px; line-height: 1.5"><strong>We are</strong> open about what’s approximate, experimental or not yet tested.</div>
+        <div style="font-size: 15px; line-height: 1.5; color: #5C5A57"><strong style="color: #141414">We aren't</strong> alarming. We name the limit, then say how to check it.</div>
+      </div>
+    </div>
+  </div>
+  <div style="background: #141414; color: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; gap: 40px; align-items: center">
+    <div style="flex: none; width: 260px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #FF6A4D">SIMPLE, THEN EXACT</div>
+      <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 22px">Start easy, then go deep</div>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 1.55; color: #E4E1DB">The app opens with a choice anyone can make (Baseplate, Box or Cutout) and defaults that work. The detail comes after: wall thickness, clearance, bed margins. Someone making their first bin should never feel lost; someone tuning a joint should never run out of controls. Put the plain word first and the number second: “Snug (0.15 mm)”.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid #141414">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #141414">SOUNDS LIKE US · EXAMPLE</div>
+      <div style="font-size: 17px; line-height: 1.5">“Print the fit test first. Too tight? Increase the gap. Too loose? Decrease it. Then print the full plate with the same settings.”</div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid #D9D6D0">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">TOO HYPED</div>
+      <div style="font-size: 17px; line-height: 1.5; color: #5C5A57">“The ULTIMATE organizer that will change your workshop FOREVER!!!”</div>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 24px 28px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid #D9D6D0">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">TOO DRY</div>
+      <div style="font-size: 17px; line-height: 1.5; color: #5C5A57">“Dovetail XY clearance is a user-configurable parameter, 0.05–0.50 mm.”</div>
+    </div>
+  </div>
+</div>
+</section>
+<section class="page" style="height:1320px">
+<div style="width: 1440px; height: 1320px; box-sizing: border-box; background: #F4F2EE; font-family: Inter, sans-serif; color: #141414; padding: 56px 72px; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 0.14em; color: #D5290B">06 · IN USE</div>
+      <h1 style="margin: 0; font-family: Saira, sans-serif; font-weight: 700; font-size: 48px; text-transform: uppercase; letter-spacing: 0.02em">Putting it together</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 16px; line-height: 1.55; color: #5C5A57">Grid Stow lives on a screen and ends up in a drawer, so these are the pieces people see most. Show the part, say the size, and keep everything else out of the way.</p>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 6px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57"><span>PART IMAGES · 16:9</span><span>EXAMPLES · RENDERED FROM GRID STOW'S OWN MODELS</span></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div style="aspect-ratio: 16 / 9; background: #ECE9E3; border-radius: 8px; position: relative; overflow: hidden">
+        <img src="assets/part_baseplate.png" alt="Carbon baseplate, four by three cells" style="position: absolute; right: -34px; bottom: -14px; width: 318px; height: auto">
+        <div style="position: absolute; left: 18px; top: 14px; font-family: Saira, sans-serif; font-weight: 700; font-size: 38px; line-height: 0.98; color: #141414">fill<br>it up</div>
+        <div style="position: absolute; left: 18px; bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.5; color: #5C5A57">BASEPLATE<br>4 × 3</div>
+      </div>
+      <div style="aspect-ratio: 16 / 9; background: #141414; border-radius: 8px; position: relative; overflow: hidden">
+        <img src="assets/part_box.png" alt="Red box with a raised M3 BOLTS label" style="position: absolute; right: -34px; bottom: -14px; width: 318px; height: auto">
+        <div style="position: absolute; left: 18px; top: 14px; font-family: Saira, sans-serif; font-weight: 700; font-size: 38px; line-height: 0.98; color: #FFFFFF">M3<br>bolts</div>
+        <div style="position: absolute; left: 18px; bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.5; color: #C9C6C0">BOX<br>3 × 2 · 6 U</div>
+      </div>
+      <div style="aspect-ratio: 16 / 9; background: #ECE9E3; border-radius: 8px; position: relative; overflow: hidden">
+        <img src="assets/part_cutout.png" alt="Graphite cutout block with two tool pockets" style="position: absolute; right: -34px; bottom: -14px; width: 318px; height: auto">
+        <div style="position: absolute; left: 18px; top: 14px; font-family: Saira, sans-serif; font-weight: 700; font-size: 38px; line-height: 0.98; color: #141414">cut to fit</div>
+        <div style="position: absolute; left: 18px; bottom: 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; line-height: 1.5; color: #5C5A57">CUTOUT<br>SOLID BLOCK</div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; border-top: 1px solid #E2DFD9; padding-top: 18px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 17px">One part, large</div><div style="font-size: 13px; line-height: 1.5; color: #5C5A57">A real model from the app or a photo of the print, filling the frame. Let it run off the edge.</div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 17px">1–3 words, or a size</div><div style="font-size: 13px; line-height: 1.5; color: #5C5A57">Saira Bold, Carbon on light or white on dark. Lowercase is fine. Never a box or banner behind it.</div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 17px">One thing in red</div><div style="font-size: 13px; line-height: 1.5; color: #5C5A57">The part that matters, or the button to press. If everything is red, nothing is.</div></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 17px">Their filament, their colour</div><div style="font-size: 13px; line-height: 1.5; color: #5C5A57">Brand colours are for our own images. In the app, a part always shows the filament colour the person picked.</div></div>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">APP ICON · FAVICON</div>
+      <div style="display: flex; align-items: flex-end; gap: 18px; flex: 1">
+        <div style="width: 128px; height: 128px; border-radius: 28px; background: #D5290B; display: flex; align-items: center; justify-content: center"><img src="assets/logo_square_white.svg" alt="App icon" style="width: 80px; height: auto"></div>
+        <div style="width: 40px; height: 40px; border-radius: 9px; background: #D5290B; display: flex; align-items: center; justify-content: center"><img src="assets/logo_square_white.svg" alt="App icon at small size" style="width: 26px; height: auto"></div>
+        <img src="assets/logo_square_red.svg" alt="Favicon" style="width: 16px; height: auto">
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5C5A57">Compact logo, white on red. At favicon size, drop the tile and use the red mark alone so the bin stays separate from the grid.</p>
+    </div>
+    <div style="grid-column: span 2; background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57"><span>PROJECT BANNER · 1280 × 640</span><span>KEEP THE LOGO IN THE DASHED AREA</span></div>
+      <div style="background: #141414; border-radius: 6px; width: 544px; height: 272px; align-self: center; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center">
+        <div style="position: absolute; left: 17%; right: 17%; top: 31%; bottom: 31%; border: 1px dashed #5C5A57"></div>
+        <div style="position: relative; display: flex; align-items: center; gap: 20px">
+          <img src="assets/logo_full_white.svg" alt="Grid Stow" style="width: 150px; height: auto">
+          <div style="width: 2px; height: 40px; background: #D5290B"></div>
+          <div style="font-family: Saira, sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: #FFFFFF">A place for<br>every part</div>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5C5A57">For the repository's preview image and the top of a web page. Previews get cropped, so keep the logo and tagline central; a photo of a finished drawer can fill the rest.</p>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 6px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5C5A57">STICKER · ON THE BIN</div>
+      <div style="flex: 1; background: #141414; border-radius: 6px; display: flex; align-items: center; justify-content: center; min-height: 160px">
+        <div style="background: #D5290B; border-radius: 8px; padding: 26px 26px; box-shadow: 0 3px 8px rgba(0,0,0,0.4)"><img src="assets/logo_full_white.svg" alt="Bin sticker" style="width: 140px; height: auto; display: block"></div>
+      </div>
+      <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5C5A57">Straight, on a flat face, with full clear space. On a printed part, use the compact logo in one filament colour.</p>
+    </div>
+  </div>
+</div>
+</section>
+</body>
+</html>

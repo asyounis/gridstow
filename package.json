@@ -1,4 +1,6 @@
 {
+  "name": "gridstow",
+  "license": "CC-BY-NC-4.0",
   "dependencies": {
     "@techstark/opencv-js": "^5.0.0-release.1",
     "fflate": "^0.8.4",

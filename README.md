@@ -13,6 +13,8 @@ npm run dev
 
 Open the local address printed by Vite. Stop it with Ctrl+C. For later sessions, run `npm run dev`.
 
+For the Bash workflow, run `./scripts/make_env.bash` after checkout or dependency changes, then `./scripts/run.bash` to open the development server at [127.0.0.1:8765](http://127.0.0.1:8765). Use `PORT=9000 ./scripts/run.bash` to choose a different port.
+
 Choose **Baseplate**, **Box** or **Cutout** on the start screen. **Change part** retains each design until the page reloads.
 
 ### Filament palette
@@ -84,3 +86,11 @@ Dovetails add 3 mm of depth at each male edge and are included in bed checks. Th
 Select **Generate and download** or **Download fit test**, then choose **3MF** or **STL**. Use 3MF for named parts and colors on boxes and cutouts. Binary STL contains geometry only. Import it in millimeters. Raised and engraved lettering remain visible, while flush text and color bands disappear. Split baseplates download as a ZIP with one file per plate in the selected format. Numbers run left to right, back row first. Baseplates export as model files without machine or slicing settings. The baseplate Design tab uses a fast visual approximation. Print setup and export share the WebAssembly solid geometry. Profiles are experimental and have not been physically tested.
 
 Run `npm test` for geometry, photo, worker and archive checks. See [deployment checks](DEPLOYMENT.md) for browser tests.
+
+## License
+
+Grid Stow © 2026 Ali Younis. Unless otherwise noted, the original code, documentation and artwork are licensed under [Creative Commons Attribution-NonCommercial 4.0 International](LICENSE) (CC BY-NC 4.0).
+
+You may share and adapt this material for noncommercial purposes. When sharing, credit Ali Younis, link to [Grid Stow](https://github.com/asyounis/gridstow) and the [license](https://creativecommons.org/licenses/by-nc/4.0/), and indicate any changes.
+
+Third-party libraries, fonts and assets retain their own licenses. The production build includes `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`.
