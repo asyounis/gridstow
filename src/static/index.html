@@ -24,6 +24,7 @@
         <button aria-pressed="true">1 · Design</button
         ><button>2 · Print setup</button>
       </nav>
+      <button id="projects" aria-haspopup="dialog">Projects</button>
       <button id="help"><i data-icon="help"></i>How to use</button>
     </header>
     <div id="home">
@@ -629,7 +630,7 @@
       <h2>How to use</h2>
       <p>
         Choose a part to start. Use <b>Change part</b> to switch between
-        designs. Reloading the page clears them.
+        designs. Edits save in this browser. Open <b>Projects</b> to name, reopen or download a design.
       </p>
       <p>
         <b>Baseplate</b> · Count 42 mm cells or choose Dimensions and enter
@@ -713,6 +714,28 @@
         <button id="closePalette" aria-label="Close palette">×</button>
       </div>
       <div id="filamentGrid"></div>
+    </dialog>
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <fieldset id="projectActions">
+        <div class="projectRow"><h1 id="libraryTitle">Projects</h1><button id="closeProjects" aria-label="Close projects">×</button></div>
+        <div id="currentProject">
+          <div class="projectRow">
+            <input id="projectName" aria-label="Project name" maxlength="80" />
+            <button id="saveProject">Save locally</button>
+          </div>
+          <div class="projectRow">
+            <button id="downloadProject">Download .gridstow</button>
+            <button id="newProject">Start new</button>
+          </div>
+        </div>
+        <p role="status" id="projectStatus"></p>
+        <div class="projectRow"><h2>This browser</h2>
+          <button id="importProject">Import file</button>
+          <input id="projectFile" type="file" accept=".gridstow" hidden />
+        </div>
+        <p>Edits autosave here. Clearing site data removes local projects.</p>
+        <div id="localFiles"></div>
+      </fieldset>
     </dialog>
   </body>
 </html>

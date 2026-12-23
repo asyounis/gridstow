@@ -1,3 +1,4 @@
+import { projects } from "./projects.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
@@ -341,8 +342,10 @@ const syncPlateColor = filamentPicker($("plateColor"), (hex) => {
   model.material.color.set(hex);
   render();
 });
+let library;
 const cuts = cutEditor(units, (layout, config) => {
   if (!isCut) return;
+  library?.changed();
   const token = ++generation;
   clearTimeout(pending);
   $("next").disabled = $("steps").children[1].disabled = true;
@@ -453,6 +456,7 @@ function showPart(type) {
   home.hidden = true;
   editor.hidden = $("steps").hidden = $("change").hidden = false;
   $("design").scrollTop = 0;
+  library.begin($("partName").textContent);
   cuts.open(isCut);
   if (isCut) return fit(false);
   if (isBox) updateBox();
@@ -470,6 +474,7 @@ window.addEventListener("popstate", ({ state }) => {
   for (const dialog of document.querySelectorAll("dialog[open]"))
     dialog.close();
   if (state?.gridStowPart) return showPart(state.gridStowPart);
+  library.leave();
   $("steps").firstElementChild.click();
   editor.hidden = $("steps").hidden = $("change").hidden = true;
   home.hidden = false;
@@ -488,3 +493,70 @@ onBusy((message) => {
   activity.querySelector("span").textContent = message;
   activity.hidden = !message;
 });
+
+const printerFields = [
+  ...document.querySelectorAll("#printer input[id], #printer select[id]"),
+].filter((field) => field.id !== "fitSheet");
+function snapshot(name) {
+  const print = Object.fromEntries(
+    printerFields.map((field) => [
+      field.id,
+      field.type === "checkbox" ? field.checked : field.value,
+    ]),
+  );
+  const design = isCut
+    ? cuts.config
+    : isBox
+      ? box
+      : {
+          dimensions,
+          custom,
+          alignX,
+          alignY,
+          style,
+          color: $("plateColor").value,
+        };
+  return {
+    version: 1,
+    type: $("partName").textContent,
+    name,
+    design,
+    print,
+    unit: $(isCut ? "cutHeightUnit" : isBox ? "heightUnit" : "unit").value,
+  };
+}
+function restorePrint(print) {
+  for (const field of printerFields) {
+    const value = print[field.id];
+    if (field.type === "checkbox") field.checked = value === true;
+    else if (typeof value === "string") field.value = value;
+  }
+}
+function restore({ type, design, unit }) {
+  $("steps").firstElementChild.click();
+  cuts.open(false);
+  if (type === "Cutout") cuts.reset(design, unit);
+  else if (type === "Box") {
+    Object.assign(box, design ?? defaultBox);
+    syncBox(unit);
+  } else {
+    dimensions.splice(0, 2, ...(design?.dimensions ?? [5 * pitch, 4 * pitch]));
+    custom = design?.custom ?? false;
+    alignX = design?.alignX ?? 1;
+    alignY = design?.alignY ?? 1;
+    style = design?.style ?? "lightweight";
+    $("unit").value = unit ?? "mm";
+    syncPlateColor(design?.color ?? pla["Cobalt Blue"]);
+  }
+  choosePart(type);
+}
+library = projects(snapshot, restore, restorePrint);
+for (const event of ["input", "change", "click", "focusout"])
+  document.addEventListener(event, (e) => {
+    if (
+      !editor.hidden &&
+      !e.target.closest("#library") &&
+      (e.target.closest("aside") || e.target.closest("#filamentPalette"))
+    )
+      library.changed();
+  });

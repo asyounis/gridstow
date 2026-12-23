@@ -91,6 +91,19 @@ try {
       await page.goForward();
       await page.waitForSelector("#size1");
       assert.equal(await page.inputValue("#size1"), "5");
+      async function reopen(type) {
+        await page.waitForSelector('#projects[data-state="saved"]');
+        await page.reload();
+        await page.click("#projects");
+        const row = page
+          .locator("#localFiles .projectRow")
+          .filter({ hasText: "Untitled " + type })
+          .first();
+        await row.getByText("Open", { exact: true }).click();
+        await page.waitForSelector("#library", { state: "hidden" });
+      }
+      await reopen("Baseplate");
+      assert.equal(await page.inputValue("#size1"), "5");
       await page.click("#next");
       await page.click("#export");
       const [file] = await Promise.all([
@@ -115,6 +128,14 @@ try {
             await page.setInputFiles("#photo", "tests/fixtures/paper." + mode);
             await page.selectOption("#paper", "210,297");
             await page.click("#extract");
+          }
+          if (mode === "Box") {
+            await reopen("Box");
+            assert.equal(await page.inputValue("#labelText"), "M3 Bolts");
+            assert(await page.isChecked("#bandEnabled"));
+          } else {
+            await page.waitForSelector("#next:enabled");
+            await reopen("Cutout");
           }
           await page.click("#next");
           await page.click("#export");

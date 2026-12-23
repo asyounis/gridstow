@@ -61,10 +61,10 @@ For a custom tool tray, start with the [photo walkthrough](GUIDE.md#cutouts). Pr
 
 ## How it works
 
-A Web Worker handles geometry, photo processing and file generation on your device. Your photos and designs stay in browser memory. Use **Change part** to switch between designs without losing edits.
+A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. Edits autosave to IndexedDB in this browser. Open **Projects** to name, reopen, duplicate or download an editable design. Use **Change part** to switch between designs without losing edits.
 
 > [!IMPORTANT]
-> Reloading the page clears your designs. Download your parts before closing the tab.
+> Clearing site data removes local projects. Download a `.gridstow` backup to keep a separate copy.
 
 ## Development
 

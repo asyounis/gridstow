@@ -792,16 +792,18 @@ export function cutEditor(units, change) {
       view();
       if (enabled) refresh();
     },
-    reset() {
+    reset(saved, savedUnit = "U") {
       showRing = false;
-      config = defaults();
+      config = saved ?? defaults();
       labels.reset();
       bandHeight = 3;
       layout = null;
-      unit.value = "U";
-      $("cutAuto").checked = $("cutObjects").open = true;
-      selected = serial = 0;
-      refresh();
+      unit.value = savedUnit;
+      $("cutAuto").checked = config.bodyMM == null;
+      $("cutObjects").open = true;
+      selected = 0;
+      serial = config.items.length;
+      if (active) refresh();
     },
     view,
   };

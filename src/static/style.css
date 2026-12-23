@@ -1329,3 +1329,38 @@ input[type="number"], #setup input[type="number"],
   box-shadow: 0 3px 18px #0002;
   white-space: nowrap;
 }
+
+#projects { margin-left: auto; white-space: nowrap; }
+header #help, header:has(#steps[hidden]) #help { margin-left: 0; }
+#projects[data-state="saved"]::after, #projects[data-state="saving"]::after {
+  content: ""; width: 7px; height: 7px; background: #29754a; border-radius: 50%;
+}
+#projects[data-state="saving"]::after { background: var(--border); }
+#projects[data-state="failed"] { color: var(--red); }
+#projects[data-state="failed"]::after { content: " · Unsaved"; }
+#library { width: min(600px, 95vw); max-height: 90dvh; overflow: auto; }
+#projectActions { min-width: 0; border: 0; margin: 0; padding: 0; }
+#library h1, #library h2 { margin: 0 auto 0 0; }
+#library h1 { font-size: 25px; }
+#library h2 { font-size: 18px; }
+#library p, #library small { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 4px 0; }
+#library .failed { color: var(--red); }
+#library .projectRow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+#library strong, #projectName { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+#library small { display: block; font-weight: 400; }
+#library button { background: var(--concrete); padding: 8px 11px; }
+#library button:hover { color: var(--red); }
+#library #saveProject { background: var(--red); color: white; }
+#library #closeProjects { font-size: 22px; line-height: 1; }
+#localFiles .projectRow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+#localFiles { max-height: 28vh; overflow: auto; color: var(--muted); font-size: 13px; }
+#library strong { color: var(--ink); }
+@media (max-width: 840px) {
+  header #help { font-size: 0; gap: 0; }
+  header .logo { width: 82px; margin-right: 0; }
+  header #projects { font-size: 12px; padding-inline: 3px; }
+}
+@media (max-width: 390px) {
+  header:has(#change:not([hidden])) .logo { display: none; }
+}
+#projectName { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; text-align: left; }

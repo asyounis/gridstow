@@ -42,6 +42,6 @@ Check a cold load, a split plate ZIP, a labeled multicolor box, a calibrated pho
 
 ## Runtime behavior
 
-The first use of each feature downloads its local assets. OpenCV is the largest chunk at about 15.5 MB before compression. HEIC and the 2D geometry library load separately. Designs, image pixels and downloads stay in memory. Refreshing discards edits. There is no offline installation or guaranteed offline cache.
+The first use of each feature downloads its local assets. OpenCV is the largest chunk at about 15.5 MB before compression. HEIC and the 2D geometry library load separately. Local projects persist in IndexedDB. Original photos and generated meshes stay in memory. There is no offline installation or guaranteed offline cache.
 
 The app runs one job at a time. Cancel stops the current worker. A 60-second timeout also resets it. The next job loads a fresh worker. Geometry caching is limited to 24 entries and 32 MiB of mesh buffers. Large photos may still exceed a device's available memory. Reduce the image size or use a JPEG if decoding fails.

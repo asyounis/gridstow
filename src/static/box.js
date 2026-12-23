@@ -218,9 +218,9 @@ export function boxInputs(box, update, units) {
   $("bandHeight").onblur = () => {
     $("bandHeight").value = box.bandMM || 3;
   };
-  function reset() {
+  function reset(savedUnit = "U") {
     controls.forEach((sync) => sync());
-    unit.value = "U";
+    unit.value = savedUnit;
     $("bandEnabled").checked = !!box.bandMM;
     $("bandHeight").value = box.bandMM || 3;
     $("stackable").checked = box.stackable;
