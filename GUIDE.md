@@ -44,7 +44,7 @@ Things that vary by brand, such as cutlery, chargers and cosmetics, get labeled 
 | IKEA MAXIMERA 60 × 37 and 80 × 37 cm | 480 or 680 × 309 | [IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/2f2d5df3-50gg-4939-gfef-150779b2c4e2.html) |
 | IKEA HELMER 28 × 69 cm | 231 × 388 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-helmer). [IKEA](https://www.ikea.com/ie/en/p/helmer-drawer-unit-on-castors-white-10251045/) lists 39 cm of depth |
 | IKEA HELMER 28 × 65 cm | 220 × 370 | [IKEA](https://www.ikea.com/gb/en/p/helmer-drawer-unit-on-castors-white-00619902/), rounded to 1 cm |
-| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Size of a maker’s plate](https://makerworld.com/en/models/1261196-gridfinity-baseplate-for-ikea-kallax-insert) |
+| IKEA KALLAX insert with 2 drawers | 273 × 304 | [Published measurements](https://gridfinitylayouttool.com/gridfinity-ikea-kallax), 273–275 × 304–307 |
 | IKEA MALM 80 × 100 cm, 4 drawers | 718 × 428 | [Published measurements](https://gridmint.net/en/templates/ikea-kallax-malm/). [IKEA](https://www.ikea.com/de/en/p/malm-chest-of-4-drawers-black-brown-30403566/) lists 72 × 43 cm |
 | Milwaukee Packout 3-drawer tool box, 48-22-8443 | 413.9 × 317.5 | [Retailer’s specifications](https://www.zoro.com/milwaukee-tool-packout-3-drawer-tool-box-polymer-blackred-22-14-in-w-x-16-14-in-d-x-14-14-in-h-48-22-8443/i/G700719735/) |
 
@@ -64,6 +64,8 @@ Your library is stored in this browser. To use it elsewhere or keep a backup, op
 ## Baseplates
 
 Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values from 42 mm to just under 546 mm per side. That is 1–12 cells of the project’s [grid size](#project-settings) plus leftover space of less than one cell. Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
+
+Turn on **Half cells** to end the grid in half a cell wherever the leftover space has room for one, which is 21 mm on the standard grid. Half cells sit along the right and front, and only boxes with [half-cell sizes](#boxes) fit in them. With Gridfinity units, sizes then go in steps of 0.5 cells. When a plate is split for printing, the half cell stays on the last piece.
 
 **Lightweight** is the default open frame with a 5 mm rim. **Solid** closes the bottom. **Ultralight** keeps the open frame and seating ledge but lowers the rim to 2.2 mm. It gives bins less side support and works best on a flat surface. A single 5 × 4 Ultralight plate has about 40% less model volume than Lightweight. Actual filament use depends on slicer settings.
 
@@ -151,6 +153,12 @@ In boxes and blocks the holes open at the bottom of the feet, so the outside siz
 
 Boxes with half-cell sizes hold one magnet in each small foot. The holes line up with the baseplate when the back left corner of the box, as designed, sits on a grid line. **Fit check** tells you when a box needs turning. Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
 
+## Undo and redo
+
+Use the arrows next to **Projects** at the top, or press **Ctrl/Cmd + Z** to undo and **Ctrl/Cmd + Shift + Z** to redo. **Ctrl + Y** also redoes. This covers every change to the open project: adding, editing, renaming and deleting parts and layouts, and the project settings. Dragging a slider or typing in one field counts as one step. If the change was in another part or layout, that one opens so you can see it.
+
+You can go back up to 100 steps. The steps are forgotten when you close the project or reload the page. Moving or deleting whole projects can't be undone here. While you are typing in a field, the shortcut undoes your typing first.
+
 ## Project settings
 
 Open the **Project settings** section in the project sidebar to set magnets, height and grid size once for the whole project. Magnets and height change right away. A new grid size waits until you choose **Change grid size**. New and existing parts follow them unless you change the setting on a part, for example to turn magnets off for one box. **Restore project default** then appears on that part and makes it follow the project again. To replace the parts' own values too, choose **Also change** below the setting.
@@ -193,6 +201,7 @@ A layout shows how your printed parts will sit and stack in the drawer. Choose *
 | **T** | Switch between 3D and top view |
 | **Esc** | Deselect, or cancel a drag |
 | **Ctrl/Cmd + Z** | Undo |
+| **Ctrl/Cmd + Shift + Z** | Redo |
 
 The letter keys work while the drawer has focus. Click the drawer or add a part with the mouse to focus it. **Hotkeys** in the corner of the view shows the same list.
 
@@ -200,7 +209,7 @@ The letter keys work while the drawer has focus. Click the drawer or add a part 
 
 A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
 
-**Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines or straddle the edge of a part below.
+**Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines, in a half cell of the baseplate, or across the edge of a part below.
 
 **Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its layouts update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
 

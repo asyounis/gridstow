@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   amount,
+  assumptions,
   grams,
   layoutTotal,
   meters,
@@ -44,4 +45,20 @@ test("a layout tells unmeasured parts from ones that can't print", () => {
     ),
     { pending: false, missing: ["Plate"], mm3: 30 },
   );
+});
+
+test("the note names everything the estimate depends on", () => {
+  for (const text of [
+    "estimate",
+    "PLA",
+    "0.2 mm layers",
+    "2 walls",
+    "5 top and 3 bottom layers",
+    "15% infill",
+    "supports",
+    "brims",
+    "purged",
+    "slicer shows the exact amount",
+  ])
+    assert(assumptions.includes(text), text);
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { assumptions } from "../src/static/estimate.js";
 
 const config = {
   build: { outDir: "../../output/browser/arrange" },
@@ -50,6 +51,8 @@ try {
     return { path, project: JSON.parse(await readFile(path, "utf8")) };
   }
 
+  // Creating a project works once the project list has loaded.
+  await page.waitForSelector("#emptyProjects");
   await click("#newProject");
   await page.fill("#projectName", "Kitchen");
   await click("#saveProject");
@@ -113,7 +116,7 @@ try {
     (await page.textContent("#layoutFilamentAmount")).slice(6),
   );
   assert(Math.abs(sum - total) <= 3, `${sum} g is far from ${total} g`);
-  assert.match(await page.textContent("#layoutFilamentNote"), /^Estimate/);
+  assert.equal(await page.textContent("#layoutFilamentNote"), assumptions);
   assert.equal(await page.textContent("#printTotal"), "4 total");
   await shot("stacked");
   await click("#layerDown");
@@ -371,6 +374,31 @@ try {
   const { x, y } = (await last()).at(-1);
   assert.deepEqual([x, y], [1, 2]);
   await shot("half-layout");
+
+  // A baseplate that ends in half a cell, with a half-size box in it.
+  await click('.partButton:has-text("Baseplate 1")');
+  assert(await page.isHidden("#plateHalvesNote"));
+  await page.check("#plateHalves");
+  await click('#sizes [aria-label="Increase Width (X)"]');
+  assert.equal(await page.inputValue("#size0"), "5.5");
+  await page.uncheck("#plateHalves");
+  await click('#mode button:has-text("Dimensions")');
+  await page.fill("#size0", "235");
+  await page.waitForSelector("#plateHalvesNote:has-text('has room')");
+  await page.check("#plateHalves");
+  assert.match(await page.textContent("#fitSize"), /5\.5 × 4/);
+  await page.check("#plateMagnets-on");
+  await shot("half-plate");
+  await page.uncheck("#plateMagnets-on");
+  await box("Slim", 1, 1, 3, false);
+  await page.check("#halfCells");
+  await click('[aria-label="Decrease Width (X)"]');
+  await click('.layoutButton:has-text("Layout 1")');
+  await add("Slim");
+  for (let i = 0; i < 11; i++) await page.keyboard.press("ArrowRight");
+  await status("Already at the edge");
+  assert.equal((await last()).at(-1).x, 5);
+  await shot("half-plate-layout");
   assert.deepEqual(errors, []);
   console.log("Arranging, stacking checks, layers and saving passed.");
 } finally {

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="grid-stow.svg?v=13" />
     <title>Grid Stow</title>
-    <link rel="stylesheet" href="style.css?v=12" />
+    <link rel="stylesheet" href="style.css?v=13" />
     <script type="module">
       import("./studio.js").catch((error) => {
         console.error(error);
@@ -20,6 +20,10 @@
     <header>
       <img class="logo" src="brand/logo_full_red.svg?v=13" width="106" alt="Grid Stow" />
       <button id="projects" hidden>← Projects</button>
+      <div id="historyTools" role="group" aria-label="History" hidden>
+        <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled><i data-icon="undo"></i></button
+        ><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled><i data-icon="redo"></i></button>
+      </div>
       <nav hidden id="steps" class="segments" aria-label="Workflow">
         <button aria-pressed="true">1 · Design</button
         ><button>2 · Print setup</button>
@@ -196,8 +200,7 @@
           </div>
           <div class="toolbar" id="arrangeCamera">
             <button id="arrange3d"><i data-icon="cube"></i>3D</button
-            ><button id="arrangeTop" aria-keyshortcuts="T"><i data-icon="top"></i>Top</button
-            ><button id="arrangeUndo" aria-keyshortcuts="Control+Z Meta+Z"><i data-icon="reset"></i>Undo</button>
+            ><button id="arrangeTop" aria-keyshortcuts="T"><i data-icon="top"></i>Top</button>
           </div>
           <div class="toolbar" id="layers" role="group" aria-label="Stack layer">
             <small>Layer</small>
@@ -229,6 +232,7 @@
               <dt><kbd>T</kbd></dt><dd>Switch 3D and top view</dd>
               <dt><kbd>Esc</kbd></dt><dd>Deselect or cancel a drag</dd>
               <dt><kbd class="undo">Ctrl Z</kbd></dt><dd>Undo</dd>
+              <dt><kbd class="redo">Ctrl Shift Z</kbd></dt><dd>Redo</dd>
             </dl>
             <p>Click the drawer first to use the letter keys.</p>
           </details>
@@ -563,6 +567,10 @@
             </select>
           </div>
           <div class="pair" id="sizes"></div>
+          <label class="line"
+            >Half cells<input id="plateHalves" type="checkbox"
+          /></label>
+          <p id="plateHalvesNote" hidden></p>
           <div id="alignment" hidden>
             <h2>Grid alignment <small id="fitSize"></small></h2>
             <div
@@ -828,7 +836,7 @@
         <footer>
           <div id="status" role="status"></div>
           <div id="filament" hidden><span id="filamentName"></span><b id="filamentAmount"></b></div>
-          <small id="filamentNote" hidden>Estimate for PLA with 2 walls and 15% infill. Your slicer settings change it.</small>
+          <small id="filamentNote" hidden></small>
           <button id="export" disabled>
             <i data-icon="download"></i
             ><span id="downloadLabel">Generate and download</span>
@@ -923,7 +931,7 @@
           <img src="help/3-baseplate.jpg" width="1200" height="900" loading="lazy" alt="Baseplate size, alignment and plate style outlined" />
           <figcaption>
             <h2>Fit a baseplate</h2>
-            <p>Count grid cells, or choose <b>Dimensions</b> and type the size of your drawer, up to 12 cells per side. Any extra space goes around the grid where you want it. <b>Ultralight</b> uses the least filament but has a lower rim.</p>
+            <p>Count grid cells, or choose <b>Dimensions</b> and type the size of your drawer, up to 12 cells per side. Turn on <b>Half cells</b> to use a leftover strip for half-size boxes. Any other extra space goes around the grid where you want it. <b>Ultralight</b> uses the least filament but has a lower rim.</p>
           </figcaption>
         </figure>
         <figure>

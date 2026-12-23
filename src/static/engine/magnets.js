@@ -58,6 +58,24 @@ export function plateBase(style, hole, tabs = false) {
     hole ? +(hole.depth + cover - ledge).toFixed(3) : 0,
   );
 }
+// A half cell has holes only along its grid lines. They must stay in the foot.
+export const fitsHalf = ({ diameter }, pitch) => diameter <= pitch - 23.4;
+// Hole centers along one side of a cell, from the line where the cell starts.
+export const holesAlong = (size, pitch) =>
+  [8, pitch - 8].filter((n) => n < size);
+// The two arms of the opening in a frame, as [start, end] ranges across and
+// along a cell. An arm that is too thin to print is left out.
+export function openingArms(hole, width, depth, pitch) {
+  const inner = arm(hole, pitch);
+  const [across, along] = [width, depth].map((size) => ({
+    full: [5, size - 5],
+    arm: [pitch / 2 - inner, Math.min(size - 5, pitch / 2 + inner)],
+  }));
+  return [
+    [across.full, along.arm],
+    [across.arm, along.full],
+  ].filter((range) => range.every(([a, b]) => b - a >= 1));
+}
 // Half the width of the arms of an open frame's cross-shaped opening. The
 // corners left between the arms hold the magnets.
 export const arm = (hole, pitch) => holeOffset(pitch) - hole.diameter / 2 - 1.2;

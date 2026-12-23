@@ -244,7 +244,7 @@ test("arrangements survive a round trip and bad ones are rejected", () => {
     (a) => (a.plate = "missing"),
     (a) => (a.items[0].part = "missing"),
     (a) => (a.items[0].x = 1.25),
-    (a) => (a.items[0].y = 12),
+    (a) => (a.items[0].y = 12.5),
     (a) => (a.items[0].turn = 4),
     (a) => (a.name = " "),
   ]) {
