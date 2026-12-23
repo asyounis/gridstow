@@ -94,6 +94,8 @@
           <button id="copyPart">Duplicate</button>
           <button id="sharePart" aria-haspopup="dialog">Share</button>
           <button id="deletePart">Delete</button>
+          <button id="savePart">Save to my library</button>
+          <p id="partNote" role="status"></p>
           <button id="closePart">Close part <span aria-hidden="true">×</span></button>
         </div>
         <div id="saveError" role="alert" hidden>
@@ -121,7 +123,7 @@
           </div>
           <button id="addFromLibrary" aria-haspopup="dialog">
             <span>Add from library</span>
-            <small>Ready-made boxes, screw bins, and holders for batteries, bits, SD cards and more.</small>
+            <small>Your saved parts, and ready-made boxes, screw bins, and holders for batteries, bits, SD cards and more.</small>
           </button>
         </div>
       </div>
@@ -1159,6 +1161,15 @@
           </div>
         </div>
         <div id="libraryMain">
+          <div id="myLibrary" hidden>
+            <div class="bar">
+              <button id="importLibrary">Import</button>
+              <input id="libraryFile" type="file" accept=".gridstowlib" hidden />
+              <button id="exportLibrary">Export</button>
+              <button id="syncLibrary">Sync with Google Drive</button>
+            </div>
+            <p id="myLibraryStatus" role="status"></p>
+          </div>
           <p id="libraryCount" role="status"></p>
           <div id="libraryResults" role="region" aria-label="Parts" tabindex="0"></div>
         </div>

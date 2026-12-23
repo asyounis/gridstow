@@ -13,11 +13,18 @@ import { confirmAction } from "./confirm.js";
 import { rename, finishRename, renameEntry } from "./rename.js";
 import { arranger } from "./arrange.js";
 import { layoutSubject } from "./arrangement.js";
-import { applySettings, current, defaults, fresh } from "./projectSettings.js";
+import {
+  applySettings,
+  current,
+  defaults,
+  follow,
+  fresh,
+} from "./projectSettings.js";
 import { editSettings } from "./settingsDialog.js";
 import { openFitTest } from "./fitTest.js";
 import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
+import { saveToLibrary } from "./library/mine.js";
 import { openLibrary } from "./library/popup.js";
 import { isShared, readHash, sharedLayout, sharedPart } from "./share.js";
 import { offerShared, shareDesign } from "./shareDialog.js";
@@ -498,7 +505,7 @@ export function projects(snapshot, restore) {
     );
   }
   // `added` is a new part to append: a type, and a name and design if it comes
-  // from the library.
+  // from the library. The user's own parts also have a `unit` and `print`.
   function select(index, added, in3d) {
     finishRename();
     changed();
@@ -506,11 +513,14 @@ export function projects(snapshot, restore) {
     drawer.close();
     const parts = active.project.parts;
     $("emptyParts").hidden = index >= 0;
-    // Library parts follow the project settings like any new part.
+    $("partNote").textContent = "";
+    // Library parts follow the project settings like any new part. The user's
+    // own parts keep the magnets and height that were set on the part itself.
+    const adapt = added?.print ? follow : fresh;
     restore(
       structuredClone(
         added?.design
-          ? { ...added, design: fresh(added.type, added.design) }
+          ? { ...added, design: adapt(added.type, added.design) }
           : (added ?? parts[index]),
       ),
       in3d,
@@ -681,8 +691,12 @@ export function projects(snapshot, restore) {
     $(id).onclick = () => select(active.project.parts.length, { type });
   $("addFromLibrary").onclick = () =>
     // Library parts are ready to print, so show them in 3D first.
-    openLibrary(({ type, name, design }) =>
-      select(active.project.parts.length, { type, name, design }, true),
+    openLibrary(({ type, name, design, unit, print }) =>
+      select(
+        active.project.parts.length,
+        { type, name, design, unit, print },
+        true,
+      ),
     );
   $("openSettings").onclick = async () => {
     finishRename();
@@ -744,6 +758,22 @@ export function projects(snapshot, restore) {
     parts.push(part);
     select(parts.length - 1);
     save();
+  };
+  $("savePart").onclick = async () => {
+    finishRename();
+    changed();
+    const part = active.project.parts[selected];
+    const note = $("partNote");
+    note.textContent = "";
+    let message;
+    try {
+      message = await saveToLibrary(part);
+    } catch (error) {
+      message = error.message;
+    }
+    // Another part may be open by now.
+    if (active?.project.parts[selected]?.id === part.id)
+      note.textContent = message ?? "";
   };
   $("sharePart").onclick = () => {
     finishRename();

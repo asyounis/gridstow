@@ -140,8 +140,11 @@ export function search(list, query, chosen = {}) {
 export function summary({ holds, cells, units, detail }) {
   return [
     ...(holds ? ["Holds " + holds] : []),
-    sizeName(cells) + (cells.join() === "1,1" ? " cell" : " cells"),
-    units + " U",
+    // Empty cutouts have no size yet, and baseplates no height in units.
+    ...(cells
+      ? [sizeName(cells) + (cells.join() === "1,1" ? " cell" : " cells")]
+      : []),
+    ...(units == null ? [] : [units + " U"]),
     detail,
   ].join(" · ");
 }

@@ -29,6 +29,17 @@ Choose **Add from library** under the three large cards for ready-made boxes, sc
 
 Each one is an ordinary box or cutout, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
 
+### My library
+
+Choose **Save to my library** below the selected part in the sidebar to reuse it in any project. It saves a copy, so later edits in the project don’t change the library. Save the part again under the same name to replace the copy. Your parts are listed first in **Add from library**, under **My library**, where you can also rename and delete them. Projects that already use a part keep it.
+
+A saved part follows the settings of the project you add it to. Magnets or a height that you set on the part itself stay as they are.
+
+Your library is stored in this browser. To use it elsewhere or keep a backup, open **My library** and choose one of these:
+
+- **Export** saves every part to one `.gridstowlib` file. **Import** adds the parts from such a file. It skips parts you already have and never replaces any.
+- **Sync with Google Drive** keeps the library in **My Drive / Gridstow** as well. On another device, connect the same account to get your parts there. Changes made on both devices are combined, and the latest change to a part wins. Reconnect after reloading the page to keep syncing.
+
 ## Baseplates
 
 Choose 1–12 Gridfinity units per axis or select **Dimensions** and enter a footprint in millimeters, centimeters, meters, inches, or feet. Use decimal values within the equivalent of 42–504 mm per side (1–12 cells of the project’s [grid size](#project-settings)). Switching units preserves the size. The preview stores dimensions to 0.001 mm and fits the largest whole grid at a 42 mm pitch. Center splits extra space evenly. Left or Right places all X padding on the opposite edge. Back or Front does the same for Y, with Front at the bottom in Top view.
