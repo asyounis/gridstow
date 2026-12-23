@@ -411,3 +411,110 @@ test("a photo without objects explains what to do", async () => {
     /No objects found/,
   );
 });
+const divided = (overrides) => {
+  const plan = boxPlan({
+    ...box,
+    box: {
+      ...box.box,
+      width: 3,
+      depth: 2,
+      bodyMM: 42,
+      stackable: false,
+      label: null,
+      wall: 1.2,
+      floor: 1.2,
+      ...overrides,
+    },
+  });
+  return plan.pieces[0].spec;
+};
+// Volume of the box inside a region given as [x, y, z, dx, dy, dz].
+function filled(spec, [x, y, z, ...size]) {
+  const body = solid(parts(spec, true)[0]),
+    cube = Manifold.cube(size),
+    region = cube.translate([x, y, z]),
+    overlap = body.intersect(region);
+  try {
+    assert.equal(body.status(), "NoError");
+    assert.equal(body.decompose().length, 1);
+    return overlap.volume();
+  } finally {
+    [body, cube, region, overlap].forEach((m) => m.delete());
+  }
+}
+test("dividers split a box into equal compartments", () => {
+  const spec = divided({ columns: 3, rows: 2 });
+  const across = (125.5 - 4 * 1.2) / 3,
+    along = (83.5 - 3 * 1.2) / 2;
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 2; j++) {
+      const x = 1.2 + i * (across + 1.2),
+        y = 1.2 + j * (along + 1.2);
+      // Skip the rounded corners of the box itself.
+      close(filled(spec, [x + 3, y, 6, across - 6, along, 36]), 0, 0.01);
+      if (i) close(filled(spec, [x - 1.2, y + 3, 6, 1.2, 9, 36]), 388.8, 0.01);
+      if (j) close(filled(spec, [x + 3, y - 1.2, 6, 9, 1.2, 36]), 388.8, 0.01);
+    }
+});
+test("dividers stay clear of stacked boxes and label shelves", () => {
+  for (const [options, gap] of [
+    [{ stackable: true }, 0.8],
+    [{ label: "BOLTS", labelMode: "engrave" }, 0.8],
+    [{ label: "BOLTS", labelMode: "raised" }, 1.4],
+  ]) {
+    const spec = divided({ columns: 2, rows: 2, ...options });
+    // The front half has no shelf, so only the dividers could reach this high.
+    const region = [5, 5, 42 - gap, 115, 50, gap];
+    close(filled(spec, region), 0, 0.01);
+    assert.ok(filled(spec, [5, 5, 41 - gap, 115, 50, 1]) > 100);
+  }
+});
+test("a scoop curves up to the front of every row", () => {
+  const spec = divided({ rows: 2, scoop: true });
+  const along = (83.5 - 3 * 1.2) / 2,
+    r = along / 2;
+  for (const y of [1.2, 1.2 + along + 1.2]) {
+    const area = filled(spec, [40, y, 5.95, 10, along, 36.05]) / 10;
+    close(area, r * r * (1 - Math.PI / 4), 0.5);
+    close(filled(spec, [40, y + r, 5.95, 10, along - r, 36]), 0, 0.01);
+  }
+});
+test("a scoop fills the ledge under the stacking lip", () => {
+  const region = [40, 1.2, 30, 10, 1.4, 10];
+  close(filled(divided({ stackable: true }), region), 0, 0.01);
+  close(filled(divided({ stackable: true, scoop: true }), region), 140, 0.01);
+  // The lip itself must stay clear for the feet of the next box.
+  const lip = [0, 0, 42, 125.5, 83.5, 4];
+  close(
+    filled(divided({ stackable: true, scoop: true }), lip),
+    filled(divided({ stackable: true }), lip),
+    0.01,
+  );
+});
+test("scoops and dividers build at the size limits", () => {
+  for (const wall of [0.8, 3])
+    for (const bodyMM of [14, 168])
+      for (const stackable of [false, true]) {
+        const options = { wall, bodyMM, stackable, scoop: true };
+        const spec = divided({ ...options, columns: 4, rows: 3 });
+        const body = solid(parts(spec, true)[0]);
+        const { min, max } = body.boundingBox();
+        assert.equal(body.status(), "NoError");
+        assert.equal(body.decompose().length, 1);
+        [0, 0, 0].forEach((v, k) => close(min[k], v));
+        [125.5, 83.5, bodyMM + (stackable ? 3.8 : 0)].forEach((v, k) =>
+          close(max[k], v),
+        );
+        body.delete();
+      }
+});
+test("compartments that are too small are refused", () => {
+  assert.throws(() => divided({ columns: 12 }), /at least 10 mm/);
+  assert.throws(() => divided({ columns: 1.5 }), /whole numbers/);
+  assert.throws(() => divided({ rows: 13 }), /between 1 and 12/);
+  assert.throws(() => divided({ rows: 4, label: "A" }), /cover the back row/);
+  assert.equal(divided({ rows: 4 }).rows, 4);
+  assert.equal(divided({ rows: 3, label: "A" }).rows, 3);
+  // Older projects have no compartment fields.
+  assert.deepEqual([divided({}).columns, divided({}).rows], [1, 1]);
+});

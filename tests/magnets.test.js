@@ -118,6 +118,16 @@ for (const [name, data, plan] of [
         }
     }
   });
+test("dividers and a scooped front leave the magnet holes open", () => {
+  const box = { columns: 3, rows: 2, scoop: true, floor: 0.8 };
+  const make = (magnets) => {
+    const data = boxData(magnets);
+    return spec(boxPlan({ ...data, box: { ...data.box, ...box } }));
+  };
+  const part = make(largest);
+  const holes = 4 * part.nx * part.ny * holeVolume(magnetHole(largest));
+  close(measure(make(null)).volume - measure(part).volume, holes, 0.5);
+});
 test("inserts and fit sheets have no magnet holes", () => {
   assert.equal(spec(cutPlan(cutData(standard, true))).magnets, null);
   const sheet = { ...cutData(standard), fitSheetMM: 0.4 };

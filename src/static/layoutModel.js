@@ -80,11 +80,7 @@ export async function layoutGeometry({ plate, items, parts }, channel) {
       models.set(part.id, paint(source, hex));
       source.dispose();
     }
-    const plateSource = baseplate(
-      grid,
-      base.design.style,
-      base.design.magnets,
-    );
+    const plateSource = baseplate(grid, base.design.style, base.design.magnets);
     pieces.push(paint(plateSource, base.design.color));
     plateSource.dispose();
     for (const p of settle(items, specs, grid)) {

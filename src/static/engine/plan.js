@@ -179,6 +179,13 @@ export function colors(c, top) {
   }
   return result;
 }
+// Inner size of each compartment. Dividers are as thick as the walls.
+export function compartment({ width, depth, wall, columns = 1, rows = 1 }) {
+  return [
+    [width, columns],
+    [depth, rows],
+  ].map(([cells, n]) => (cells * 42 - 0.5 - (n + 1) * wall) / n);
+}
 export function boxPlan(data) {
   const c = data.box,
     nx = num(c.width, 1, 12),
@@ -199,6 +206,20 @@ export function boxPlan(data) {
   )
     throw Error("Use up to 40 printable characters.");
   const label = c.label == null ? null : mode === "blank" ? "" : c.label.trim();
+  const columns = num(c.columns ?? 1, 1, 12),
+    rows = num(c.rows ?? 1, 1, 12);
+  if (!Number.isInteger(columns) || !Number.isInteger(rows))
+    throw Error("Columns and rows must be whole numbers.");
+  const [across, along] = compartment(c);
+  if ((columns > 1 && across < 10) || (rows > 1 && along < 10))
+    throw Error(
+      "Compartments must be at least 10 mm wide. Use fewer dividers or a larger box.",
+    );
+  // The shelf reaches 15 mm in from the back of the box.
+  if (label != null && rows > 1 && along + num(c.wall, 0.8, 3) - 15 < 10)
+    throw Error(
+      "The label shelf would cover the back row. Use fewer rows, a deeper box or no shelf.",
+    );
   return single(data, {
     kind: "box",
     nx,
@@ -211,6 +232,9 @@ export function boxPlan(data) {
     stack,
     label,
     mode,
+    columns,
+    rows,
+    scoop: !!c.scoop,
     magnets: magnetHole(c.magnets),
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });

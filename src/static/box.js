@@ -3,6 +3,7 @@ import { filamentPicker, pla } from "./filaments.js";
 import { magnetInputs } from "./magnets.js";
 import * as T from "three";
 import { geometry } from "./print.js";
+import { compartment } from "./engine/plan.js";
 
 export const defaultBox = {
   width: 3,
@@ -17,6 +18,9 @@ export const defaultBox = {
   labelMode: "blank",
   wall: 1.2,
   floor: 1.2,
+  columns: 1,
+  rows: 1,
+  scoop: false,
   magnets: null,
 };
 
@@ -44,6 +48,11 @@ export async function boxGeometry(box, channel = "box") {
 
 export const overall = (box) =>
   +(box.bodyMM + (box.stackable ? 3.8 : 0)).toFixed(3);
+
+export const compartmentSize = (box) =>
+  compartment(box)
+    .map((mm) => +Math.max(0, mm).toFixed(1))
+    .join(" × ") + " mm each";
 
 export function heightInputs(
   box,
@@ -124,6 +133,8 @@ export function boxInputs(box, update, units) {
     ["boxSize", "depth", "Depth (Y)", 1, 12, 1],
     ["boxThickness", "wall", "Wall", 0.8, 3, 0.1],
     ["boxThickness", "floor", "Floor", 0.8, 3, 0.1],
+    ["boxCompartments", "columns", "Columns (X)", 1, 12, 1],
+    ["boxCompartments", "rows", "Rows (Y)", 1, 12, 1],
   ]) {
     const div = document.createElement("div");
     div.innerHTML = `<label for="box-${key}">${label}</label><div class="step"><button aria-label="Decrease ${label}">−</button><input id="box-${key}" type="number" min="${min}" max="${max}" step="${step}"><button aria-label="Increase ${label}">+</button></div>`;
@@ -167,6 +178,10 @@ export function boxInputs(box, update, units) {
     stackable: $("stackable"),
     onSync: syncBand,
   });
+  $("scoop").onchange = () => {
+    box.scoop = $("scoop").checked;
+    update();
+  };
   function syncLabel() {
     const enabled = $("labelToggle").checked;
     $("labelOptions").hidden = !enabled;
@@ -235,6 +250,7 @@ export function boxInputs(box, update, units) {
     $("bandEnabled").checked = !!box.bandMM;
     $("bandHeight").value = box.bandMM || 3;
     $("stackable").checked = box.stackable;
+    $("scoop").checked = box.scoop;
     $("labelToggle").checked = box.label !== null;
     $("labelText").value = box.label ?? "";
     syncLabel();
