@@ -45,6 +45,8 @@ Grid Stow writes standard 3MF files directly. Boxes and cutouts include named pa
 
 ## Cutouts
 
+For a quick version with pictures, see [Turn a photo into a tool tray](README.md#turn-a-photo-into-a-tool-tray).
+
 1. Place separated, contrasting objects on white paper over a darker background. Leave all corners visible and keep objects at least 3 mm from the edges. Use diffuse lighting and photograph from above. A greater camera distance reduces scale errors from object height.
 2. Choose **Cutout → Add photo**. HEIC and HEIF photos up to 40 MB and 64 megapixels are decoded in memory in your browser. Other formats such as JPEG and PNG use the browser decoder. Select US Letter (default), US Legal, A4, A3 or custom dimensions in mm. Check width and height against the orientation in the photo. Drag the four dots to the paper corners before importing.
 3. Each detected outline becomes an independent cavity. Import aligns each silhouette’s long axis with Y. Nearly symmetric silhouettes keep their photographed orientation. Interior holes are filled. Add more photos or duplicate objects for up to 64 objects. OpenCV processes grayscale pixels in a local worker. The project stores the traced outlines and layout. The original photos stay in memory.

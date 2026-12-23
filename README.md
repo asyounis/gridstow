@@ -57,7 +57,19 @@ Run `./scripts/make_env.bash` after checkout or dependency changes. Start the se
 2. Turn on **Label shelf**, choose **Raised** and enter `M3 BOLTS`. Pick a contrasting text color.
 3. Open **Print setup**, select your printer and download the **3MF**. Check the dimensions and filament assignments in your slicer.
 
-For a custom tool tray, start with the [photo walkthrough](GUIDE.md#cutouts). Print a [two-layer fit sheet](GUIDE.md#fit-test) to check the outlines before printing the full tray.
+## Turn a photo into a tool tray
+
+| 1. Take the photo | 2. Match the paper corners |
+| :---: | :---: |
+| ![Overhead view of a screwdriver, wrench, hex key, socket and pocket knife spaced apart on white paper, on a dark wooden table](docs/photo-guide/1-photo.jpg) | ![Calibrate photo window with a dot on each corner of the paper and US Letter selected](docs/photo-guide/2-corners.jpg) |
+| Space the tools apart on white paper over a darker surface. Shoot from directly above in soft light, with all four corners showing. | Choose **Cutout → Add photo** and select your paper size. Drag any dot that missed its corner, then choose **Import objects**. |
+| **3. Arrange the pockets** | **4. Check it in 3D** |
+| ![Traced outlines of the five tools packed into a three-by-five tray](docs/photo-guide/3-layout.jpg) | ![3D preview of a turquoise tray with five tool-shaped pockets](docs/photo-guide/4-preview.jpg) |
+| Each tool becomes its own pocket. Set its depth, then drag it into place or choose **Auto arrange**. | Choose **Preview in 3D** to inspect the tray, then open **Print setup** to download it. |
+
+The example photo is a computer rendering. The other pictures show Grid Stow processing it.
+
+Print a [two-layer fit sheet](GUIDE.md#fit-test) to check the outlines before printing the full tray. The [cutout guide](GUIDE.md#cutouts) covers clearance, finger recesses, inserts and labels.
 
 ## How it works
 
