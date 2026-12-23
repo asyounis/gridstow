@@ -107,3 +107,19 @@ test("a label picture goes to the left of the text", () => {
   const [left, right] = removed({ label: "..........", picture: "washer" });
   assert(left > right + 1, `${left} left, ${right} right`);
 });
+
+test("text separated by | labels each column of a divided box", () => {
+  const box = { width: 4, columns: 4, picture: "nut", labelMode: "engrave" };
+  const cut = (change) =>
+    total(volumes({ ...box, label: "", picture: null })) -
+    total(volumes({ ...box, ...change }));
+  // Four pictures and four texts take far more away than one of each.
+  assert(cut({ label: "M3|M4|M5|M6" }) > 3 * cut({ label: "M3" }));
+  // Columns too narrow for the picture keep their text.
+  assert(cut({ width: 2, label: "M3|M4|M5|M6" }) !== 0);
+  assert.throws(
+    () => volumes({ ...box, label: "M3|M4" }),
+    /one label per column/,
+  );
+  assert.throws(() => volumes({ ...box, picture: null, label: "|||" }));
+});

@@ -159,6 +159,7 @@ const bin = (cells, label, picture, long = 0) =>
       ([width, depth]) => long <= (width > 1 ? 81 : depth > 1 ? 60 : 39),
     ),
     units: 4,
+    heights: [3, 4, 6],
     label,
     picture,
     scoop: [true],
@@ -170,6 +171,7 @@ const cellsFor = (size, overall) =>
     : overall > 35 || size * overall > 170
       ? [1, 2]
       : [1, 1];
+const lower = (name) => name.replace(/^(?!Phillips)./, (c) => c.toLowerCase());
 const screwGroup = ({
   id,
   name,
@@ -189,7 +191,7 @@ const screwGroup = ({
         const label = `M${size}x${length}`;
         const overall = length + head * size;
         return {
-          name: `${label} ${name.replace(/^(?!Phillips)./, (c) => c.toLowerCase())}`,
+          name: `${label} ${lower(name)}`,
           detail: `M${size} × ${length} mm${size < from ? "" : ", " + standard}`,
           keywords: [`M${size}`, `${length}mm`, ...keywords],
           ...bin(cellsFor(+size, overall), label, picture, overall),
@@ -304,12 +306,48 @@ const inserts = [
   [8, 12.7],
 ];
 
+// One box for the usual lengths of a size, each with its own label.
+const mixes = {
+  2: [6, 8, 10, 12],
+  2.5: [6, 8, 10, 12],
+  3: [8, 12, 16, 20],
+  4: [10, 12, 16, 20],
+  5: [10, 16, 20, 25],
+  6: [12, 16, 20, 30],
+};
+const mixed = ["socket-head", "button-head", "phillips-pan"].flatMap((id) => {
+  const { name, picture, lengths, keywords } = screws.find((s) => s.id === id);
+  return Object.entries(mixes)
+    .filter(([size, list]) => list.every((n) => lengths[size]?.includes(n)))
+    .sort(([a], [b]) => a - b)
+    .map(([size, list]) => ({
+      name: `M${size} ${lower(name)}, ${list.length} lengths`,
+      detail: list.join(", ") + " mm",
+      keywords: ["mixed", "assorted", "divided", "sorting", ...keywords],
+      ...box({
+        cells: [4, 1],
+        sizes: [
+          [4, 1],
+          [2, 1],
+          [4, 2],
+        ],
+        units: 4,
+        heights: [3, 4, 6],
+        label: list.map((n) => `M${size}x${n}`).join("|"),
+        picture,
+        scoop: [true],
+        compartments: { "4,1": [4, 1], "2,1": [4, 1], "4,2": [4, 1] },
+      }),
+    }));
+});
+
 export default {
   id: "screws",
   name: "Screws and small parts",
   groups: [
     ...screws.map(screwGroup),
     ...woodScrews,
+    { id: "mixed", name: "Mixed lengths", items: mixed },
     {
       id: "nuts",
       name: "Nuts",
