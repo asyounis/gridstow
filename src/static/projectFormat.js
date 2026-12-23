@@ -17,6 +17,16 @@ function readMagnets(m, check) {
   return size === "other" ? { size, ...values } : { size };
 }
 
+// Printer fields hold what was typed or ticked in the form. Drop anything else.
+const readPrint = (print) =>
+  Object.fromEntries(
+    Object.entries(print).filter(
+      ([, value]) =>
+        typeof value === "boolean" ||
+        (typeof value === "string" && value.length <= 64),
+    ),
+  );
+
 // Rebuild from known fields. Imported JSON must never supply markup to the SVG editor.
 export function readProject(data, colors) {
   function check(ok) {
@@ -67,7 +77,7 @@ export function readProject(data, colors) {
     "ft",
     ...(type === "Baseplate" ? [] : ["U"]),
   ]);
-  const project = { version: 1, name, type, unit, print };
+  const project = { version: 1, name, type, unit, print: readPrint(print) };
   const pitch =
     d.pitch === undefined ? {} : { pitch: number(d.pitch, smallest, largest) };
   if (type === "Baseplate") {
