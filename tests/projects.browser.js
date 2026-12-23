@@ -301,6 +301,22 @@ try {
   await page.waitForSelector("#home:not([inert])");
   await create("By hand", "local");
   await click("#cardCutout");
+  // Every button icon has a drawing, and it does not change the button's name.
+  assert.deepEqual(
+    await page
+      .locator("i[data-icon]")
+      .evaluateAll((icons) =>
+        icons
+          .filter((i) => !/^M/.test(i.querySelector("path")?.getAttribute("d")))
+          .map((i) => i.dataset.icon),
+      ),
+    [],
+  );
+  assert.equal(await page.locator("#addPocket button svg").count(), 7);
+  await page
+    .locator("#addPocket")
+    .getByRole("button", { name: "Add hexagon", exact: true })
+    .waitFor();
   await click('#emptyCut [data-shape="rectangle"]');
   await page.fill("#cutWidth", "55");
   await page.fill("#cutLength", "18");

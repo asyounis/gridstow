@@ -1051,6 +1051,15 @@ dialog p {
   padding: 11px;
   margin: auto;
 }
+:is(#upload, #startCut, [data-stl-upload], [data-shape], [data-hole-grid]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+:is(#cutControls, #emptyCut) .pair :is(#upload, [data-stl-upload], [data-shape]) {
+  padding-inline: 4px;
+}
 .pair [data-hole-grid] {
   grid-column: 1 / -1;
 }
