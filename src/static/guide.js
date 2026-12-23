@@ -1,9 +1,8 @@
-// The picture guide for cutouts. index.html holds the steps, and the list
+// A guide with one picture per step. index.html holds the steps, and the list
 // beside them is made from their titles.
-export function pictureGuide() {
-  const $ = (id) => document.getElementById(id);
-  const dialog = $("cutGuide"),
-    list = $("guideList"),
+export function pictureGuide(dialog, opener) {
+  const $ = (name) => dialog.querySelector("." + name);
+  const list = $("guideList"),
     back = $("guideBack"),
     next = $("guideNext");
   const steps = [...$("guideSteps").children];
@@ -42,6 +41,6 @@ export function pictureGuide() {
   };
   $("closeGuide").onclick = () => dialog.close();
   // Closing part way keeps the place, so the guide can be followed along.
-  $("openGuide").onclick = () => dialog.showModal();
+  opener.onclick = () => dialog.showModal();
   show(0);
 }

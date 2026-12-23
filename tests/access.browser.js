@@ -73,9 +73,9 @@ try {
   await press("#cardCutout");
   // The picture guide opens on Next and hands the focus back.
   await press("#openGuide");
-  await focused("#guideNext");
+  await focused("#cutGuide .guideNext");
   await page.keyboard.press("Enter");
-  await page.waitForSelector('#guideCount:text("Step 2 of")');
+  await page.waitForSelector('#cutGuide .guideCount:text("Step 2 of")');
   await page.keyboard.press("Escape");
   await focused("#openGuide");
   await press('#emptyCut [data-shape="rectangle"]');
@@ -171,9 +171,10 @@ try {
   );
   await press("#help");
   assert.equal(
-    await page.getByRole("dialog", { name: "How to use" }).count(),
+    await page.getByRole("dialog", { name: "How to use Grid Stow" }).count(),
     1,
   );
+  await focused("#helpGuide .guideNext");
   await page.keyboard.press("Escape");
   await focused("#help");
   assert.deepEqual(errors, []);
