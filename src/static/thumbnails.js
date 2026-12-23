@@ -1,12 +1,11 @@
 import * as T from "three";
-import { baseplate, plateLayout } from "./baseplate.js";
+import { plateLayout, plateModel } from "./baseplate.js";
 import { layoutGeometry, partGeometry } from "./layoutModel.js";
 
 function geometry(part) {
   const { type, design } = part;
   if (type === "Layout") return layoutGeometry(part, "thumbnail");
-  if (type === "Baseplate")
-    return baseplate(plateLayout(design), design.style, design.magnets);
+  if (type === "Baseplate") return plateModel(plateLayout(design), design);
   return partGeometry(part, "thumbnail");
 }
 

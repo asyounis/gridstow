@@ -25,7 +25,10 @@ import { setupPrint } from "./print.js";
 import { pictureGuide } from "./guide.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { baseplate, plateLayout } from "./baseplate.js";
+import { plateLayout, plateModel } from "./baseplate.js";
+import { magnetHole, plateBase } from "./engine/magnets.js";
+import { outerSize, trayTop } from "./engine/walls.js";
+import { wallInputs } from "./walls.js";
 import { cellsIn, longest, standard } from "./engine/grid.js";
 
 const $ = (id) => document.getElementById(id);
@@ -98,6 +101,7 @@ let custom = false,
   plate = plateLayout({ dimensions, custom, alignX, alignY }),
   style = "lightweight",
   magnets = null,
+  walls = null,
   ownMagnets = false,
   topView = false,
   bottomView = false;
@@ -105,15 +109,21 @@ let printView = null;
 let isBox = false,
   isRiser = false,
   isCut = false,
-  cutHeight = 0;
+  modelHeight = 0;
 const box = { ...defaultBox };
 const riser = { ...defaultRiser };
 const partHeight = () =>
-  isBox ? overall(box) : isRiser ? lifted(riser) : cutHeight;
+  isBox ? overall(box) : isRiser ? lifted(riser) : modelHeight;
 const editor = document.querySelector("main");
 let generation = 0,
   pending;
 
+// The part seen from above, including the walls of a tray.
+function outline() {
+  if (!walls || isBox || isRiser || isCut) return plate;
+  const [widthMM, depthMM] = outerSize(plate.widthMM, plate.depthMM, walls);
+  return { widthMM, depthMM };
+}
 function unit() {
   if (printView || isBox || isRiser || isCut) return "mm";
   return custom ? $("unit").value : "mm";
@@ -133,7 +143,7 @@ function select(id, index) {
   );
 }
 function describe() {
-  const { widthMM, depthMM } = printView || plate;
+  const { widthMM, depthMM } = printView || outline();
   const text = previewText({
     type: printView
       ? "Print layout"
@@ -184,7 +194,7 @@ function render() {
     $("dims").innerHTML = "";
     return;
   }
-  const bounds = printView || plate;
+  const bounds = printView || outline();
   const x = bounds.widthMM / 2,
     z = bounds.depthMM / 2;
   const points = [
@@ -205,7 +215,7 @@ function resize() {
     h = viewer.clientHeight;
   if (!w || !h) return;
   const narrow = w < 520;
-  const bounds = printView || plate;
+  const bounds = printView || outline();
   const span = Math.hypot(bounds.widthMM, bounds.depthMM);
   const flat = topView || bottomView;
   const horizontal = flat ? bounds.widthMM : span;
@@ -324,10 +334,15 @@ function update(editing) {
   const { pitch } = project;
   plate = plateLayout({ dimensions, custom, halfCells, alignX, alignY, pitch });
   const size = [plate.widthMM, plate.depthMM];
-  const { widthMM, depthMM, width, depth, left, right, back, front } = plate;
+  const { width, depth, left, right, back, front } = plate;
   model.geometry.dispose();
-  model.geometry = baseplate(plate, style, magnets);
-  $("footprint").textContent = display(widthMM) + " × " + lengthLabel(depthMM);
+  model.geometry = plateModel(plate, { style, magnets, walls });
+  modelHeight = walls
+    ? trayTop(walls) + plateBase(style, magnetHole(magnets))
+    : 0;
+  const outer = outline();
+  $("footprint").textContent =
+    display(outer.widthMM) + " × " + lengthLabel(outer.depthMM);
   $("cells").textContent = width * depth;
   $("unitRow").hidden = $("alignment").hidden = !custom;
   $("pitch").textContent = lengthLabel(pitch) + " per unit";
@@ -341,8 +356,12 @@ function update(editing) {
     ultralight:
       "A shallow 2.2 mm rim saves filament but gives bins less side support.",
   }[style];
-  for (const button of $("styles").children)
+  for (const button of $("styles").children) {
     button.setAttribute("aria-pressed", button.dataset.style === style);
+    // An Ultralight floor would sag under the boxes.
+    button.disabled = !!walls && button.dataset.style === "ultralight";
+  }
+  syncWalls();
   syncMagnets();
   select("mode", +custom);
   $("plateHalves").checked = halfCells;
@@ -435,6 +454,17 @@ $("plateHalves").onchange = () => {
       update();
     }),
 );
+const syncWalls = wallInputs($("plateWalls"), {
+  read: () => ({ walls, style }),
+  write(value) {
+    // A tray starts with the stiffest floor.
+    if (value && !walls) style = "solid";
+    walls = value;
+    update();
+    resize();
+  },
+  size: () => [plate.widthMM, plate.depthMM],
+});
 const syncMagnets = magnetInputs($("plateMagnets"), {
   read: () => magnets,
   write(value) {
@@ -460,7 +490,7 @@ const cuts = cutEditor(units, (layout, config) => {
   if (!layout) return;
   const { widthMM, depthMM, height, lip } = layout;
   plate = { widthMM, depthMM };
-  cutHeight =
+  modelHeight =
     height +
     (lip
       ? 3.8
@@ -469,7 +499,7 @@ const cuts = cutEditor(units, (layout, config) => {
         : 0);
   $("footprint").textContent =
     +widthMM.toFixed(2) + " × " + +depthMM.toFixed(2) + " mm";
-  $("cells").textContent = +cutHeight.toFixed(2) + " mm";
+  $("cells").textContent = +modelHeight.toFixed(2) + " mm";
   pending = setTimeout(async () => {
     try {
       const geo = await cutGeometry(config);
@@ -510,6 +540,7 @@ $("reset").onclick = () => {
   $("unit").value = "mm";
   alignX = alignY = 1;
   style = "lightweight";
+  walls = null;
   magnets = structuredClone(project.magnets);
   ownMagnets = false;
   $("dims").style.display = "";
@@ -532,7 +563,7 @@ setupPrint(
         ? { type: "box", box, plate }
         : isRiser
           ? { type: "riser", riser, plate }
-          : { plate, style, magnets },
+          : { plate, style, magnets, walls },
   (widthMM, depthMM, exploded) => {
     cuts.view();
     printView = widthMM ? { widthMM, depthMM, exploded } : null;
@@ -548,7 +579,7 @@ function showPart(type, in3d) {
   isRiser = type === "Riser";
   isCut = type === "Cutout";
   const isPlate = type === "Baseplate";
-  cutHeight = 0;
+  modelHeight = 0;
   $("cutControls").hidden = !isCut;
   $("cellLabel").textContent = isCut
     ? "Overall height"
@@ -557,7 +588,12 @@ function showPart(type, in3d) {
       : isRiser
         ? "Lifts bins by"
         : "Grid cells";
-  for (const id of ["plateControls", "plateStyle", "plateMagnets"])
+  for (const id of [
+    "plateControls",
+    "plateStyle",
+    "plateWalls",
+    "plateMagnets",
+  ])
     $(id).hidden = !isPlate;
   $("boxControls").hidden = $("boxColors").hidden = !isBox;
   $("riserControls").hidden = $("riserColors").hidden = !isRiser;
@@ -614,6 +650,7 @@ function snapshot(name) {
             alignY,
             style,
             magnets,
+            walls,
             ownMagnets,
             ...(project.pitch === standard ? {} : { pitch: project.pitch }),
             color: $("plateColor").value,
@@ -678,6 +715,7 @@ function restore(part, in3d) {
     alignX = design?.alignX ?? 1;
     alignY = design?.alignY ?? 1;
     style = design?.style ?? "lightweight";
+    walls = design?.walls ?? null;
     magnets = design
       ? (design.magnets ?? null)
       : structuredClone(project.magnets);

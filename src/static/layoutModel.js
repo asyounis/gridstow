@@ -3,7 +3,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { job } from "./api.js";
 import { boxSpec, cutSpec, riserSpec, settle } from "./arrangement.js";
-import { baseplate, plateLayout } from "./baseplate.js";
+import { plateLayout, plateModel } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 import { riserGeometry } from "./riser.js";
@@ -86,7 +86,7 @@ export async function layoutGeometry({ plate, items, parts }, channel) {
       models.set(part.id, paint(source, hex));
       source.dispose();
     }
-    const plateSource = baseplate(grid, base.design.style, base.design.magnets);
+    const plateSource = plateModel(grid, base.design);
     pieces.push(paint(plateSource, base.design.color));
     plateSource.dispose();
     for (const p of settle(items, specs, grid)) {

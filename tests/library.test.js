@@ -450,9 +450,9 @@ for (const pitch of [30, 36, 50, 60])
     for (const item of items.flatMap(versionsOf)) {
       const part = item.build({ ...item.choice, pitch });
       const [w, h] = part.cells.map((n) => n * pitch - 0.5);
-      assert(Math.max(...part.cells) <= 12, item.name);
       // Drawer baseplates have their own test.
       if (part.type === "Baseplate") continue;
+      assert(Math.max(...part.cells) <= 12, item.name);
       if (part.type === "Box") {
         // The contents and the label still need their room.
         item.cells.forEach((n, i) =>
@@ -500,9 +500,15 @@ test("drawer baseplates fit inside their drawers on every grid", () => {
       assert(width < drawer.inside[0], drawer.name);
       for (const plate of list) {
         assert(plate.depthMM < drawer.inside[1], drawer.name);
-        assert(plate.width <= 12 && plate.depth <= 12, drawer.name);
+        assert(plate.width <= 12.5 && plate.depth <= 12.5, drawer.name);
       }
-      if (list.length < 2) continue;
+      if (list.length < 2) {
+        // Half cells leave less than half a cell, up to the size limit.
+        const [{ width, depth, widthMM, depthMM }] = list;
+        assert(widthMM - width * pitch < pitch / 2, drawer.name);
+        assert(depthMM - depth * pitch < pitch / 2, drawer.name);
+        continue;
+      }
       // No gap where the halves meet, and as many cells as one plate has.
       const [left, right] = list;
       assert.equal(list.length, 2);
@@ -514,6 +520,16 @@ test("drawer baseplates fit inside their drawers on every grid", () => {
   const [alex] = plates(drawers[0], 42);
   assert.deepEqual([alex.width, alex.depth], [7, 12]);
   assert.deepEqual([alex.widthMM, alex.depthMM], [294, 521]);
+  const half = items.filter((item) => item.design.halfCells);
+  assert.deepEqual(
+    half.map((item) => [item.name, ...item.cells]),
+    [
+      ["IKEA MAXIMERA 40 × 60 cm drawer", 6.5, 11.5],
+      ["IKEA MAXIMERA 60 × 60 cm drawer", 11, 11.5],
+      ["IKEA HELMER 28 × 65 cm drawer", 5, 8.5],
+      ["Milwaukee Packout 3-drawer tool box", 9.5, 7.5],
+    ],
+  );
 });
 test("cards of baseplates leave out the height", () => {
   assert.equal(

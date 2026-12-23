@@ -15,6 +15,7 @@ import { notch, scoopRadius } from "./notch.js";
 import { slotWidth, range } from "./plan.js";
 import { standard } from "./grid.js";
 import { floorMesh } from "./relief.js";
+import { trayHandles, margins, section as wallSection } from "./walls.js";
 const wasm = await init();
 wasm.setup();
 const { Manifold: M, CrossSection, Mesh } = wasm;
@@ -106,6 +107,7 @@ function plate({
   gap,
   style,
   magnets,
+  walls,
 }) {
   const solid = style === "solid",
     base = plateBase(style, magnets, tabs);
@@ -193,7 +195,34 @@ function plate({
       if (north) cuts.push(move(keep(female.rotate([0, 0, -90])), x, h, 0));
     }
   }
-  return subtract(union(blocks), cuts);
+  const body = subtract(union(blocks), cuts);
+  if (!walls) return body;
+  // Start at zero like every other part.
+  const [x, y] = margins(walls);
+  return move(union([body, ...trayWalls(walls, w, h, base)]), x, y, 0);
+}
+// Walls and handles around a plate that has its corner at zero.
+function trayWalls(walls, w, h, base) {
+  const outline = ([margin]) =>
+    section([
+      ring(w + 2 * margin, h + 2 * margin, 4 + margin, 0, w / 2, h / 2).map(
+        ([x, y]) => [x, y],
+      ),
+    ]);
+  const profile = wallSection(walls, -base);
+  const [, [, rim], inside, outside] = profile;
+  // The lower part overlaps the plate a little, so the two become one.
+  const lower = keep(outline(outside).subtract(outline([-0.05])));
+  const upper = keep(outline(outside).subtract(outline(inside)));
+  const added = [
+    extrude(lower, base + rim),
+    move(extrude(upper, inside[1] - rim + 0.1), 0, 0, base + rim - 0.1),
+  ];
+  const place = (points) =>
+    hull(points.map(([x, y, z]) => [x + w / 2, y + h / 2, z + base]));
+  for (const { body, hole } of trayHandles(walls, w, h))
+    added.push(subtract(union(body.map(place)), hole.map(place)));
+  return added;
 }
 
 export function lettering(text, { size, available }) {
