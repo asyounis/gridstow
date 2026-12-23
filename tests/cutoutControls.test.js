@@ -30,6 +30,6 @@ test("the add grid lists the ways to add a pocket", () => {
 test("whole-layout actions have their own section", () => {
   assert.deepEqual(buttons('id="cutArrange"', "</fieldset>"), [
     "Auto arrange",
-    "Fit layout",
+    "Fit tray",
   ]);
 });
