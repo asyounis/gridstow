@@ -46,6 +46,9 @@ const box = () => ({
     stackable: true,
     label: null,
     labelMode: "blank",
+    columns: 3,
+    rows: 2,
+    scoop: true,
   },
 });
 const cutout = () => ({
@@ -184,10 +187,22 @@ test("box fields are validated", () => {
     (p) => (p.design.label = 5),
     (p) => (p.design.label = "x".repeat(1025)),
     (p) => (p.design.labelMode = "neon"),
+    (p) => (p.design.columns = 0),
+    (p) => (p.design.rows = 1.5),
+    (p) => (p.design.scoop = "yes"),
     (p) => (p.design.wall = NaN),
     (p) => (p.design.bandColor = "#123456"),
   ])
     rejects(box, change);
+});
+test("boxes saved before dividers existed open with one compartment", () => {
+  const old = box();
+  for (const key of ["columns", "rows", "scoop"]) delete old.design[key];
+  const { columns, rows, scoop } = readProject(old, colors).design;
+  assert.deepEqual(
+    { columns, rows, scoop },
+    { columns: 1, rows: 1, scoop: false },
+  );
 });
 test("cutout objects and labels are validated", () => {
   for (const change of [

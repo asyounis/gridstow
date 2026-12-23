@@ -3,7 +3,13 @@ import { previewText } from "./access.js";
 import { cancelJob, onBusy } from "./api.js";
 import { filamentPicker, pla } from "./filaments.js";
 import { cutEditor, cutGeometry } from "./cutout.js";
-import { overall, boxGeometry, boxInputs, defaultBox } from "./box.js";
+import {
+  overall,
+  boxGeometry,
+  boxInputs,
+  compartmentSize,
+  defaultBox,
+} from "./box.js";
 import { setupPrint } from "./print.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -248,6 +254,7 @@ function updateBox() {
   $("footprint").textContent = widthMM + " × " + depthMM + " mm";
   $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
 
+  $("compartmentSize").textContent = compartmentSize(box);
   $("boxError").textContent = "";
   $("next").disabled = $("steps").children[1].disabled = true;
   pending = setTimeout(async () => {

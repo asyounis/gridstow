@@ -173,11 +173,64 @@ export function lettering(text, { size, available }) {
   return keep(move(letters, -(a + c) / 2, -(b + d) / 2).scale([scale, scale]));
 }
 
-function box(
-  { nx, ny, w, h, height, stack, wall, floor, label, mode },
-  solid = false,
-  colored = false,
+// Dividers and scooped fronts, added inside the walls of an open box.
+function compartments(
+  { w, h, height, stack, wall, floor, label, mode, columns, rows, scoop },
+  outer,
 ) {
+  const bottom = 4.75 + floor,
+    base = 4.75 + floor / 2;
+  // Stay below a label shelf, so dividers never cross its text, and below the
+  // feet of a box stacked on top.
+  const top =
+    height -
+    (label != null ? (mode === "raised" ? 1.4 : 0.8) : stack ? 0.8 : 0);
+  const wide = (w - (columns + 1) * wall) / columns,
+    deep = (h - (rows + 1) * wall) / rows;
+  const slab = (x, y, dx, dy) =>
+    move(keep(M.cube([dx, dy, top - base])), x, y, base);
+  const added = [
+    ...range(columns - 1).map((i) =>
+      slab((i + 1) * (wide + wall), wall / 2, wall, h - wall),
+    ),
+    ...range(rows - 1).map((j) =>
+      slab(wall / 2, (j + 1) * (deep + wall), w - wall, wall),
+    ),
+  ];
+  if (scoop)
+    for (const j of range(rows)) {
+      const start = j * (deep + wall);
+      // Thicken the front wall to the lip, so parts don't catch underneath it.
+      const lip = !j && stack,
+        front = lip ? Math.max(wall, 2.6) : start + wall;
+      const r = Math.min(20, deep / 2, top - bottom);
+      const curve = range(25).map((i) => {
+        const a = (i / 24) * (Math.PI / 2);
+        return [front + r - r * Math.sin(a), bottom + r - r * Math.cos(a)];
+      });
+      const end = lip ? height - 0.4 : bottom + r;
+      const profile = section([
+        [
+          [start + wall / 2, base],
+          [front + r, base],
+          ...curve,
+          ...(lip ? [[front, end]] : []),
+          [start + wall / 2, end],
+        ],
+      ]);
+      // Turn the profile's x, y and extrusion into y, z and x.
+      const ramp = move(
+        keep(extrude(profile, w - wall).rotate([90, 0, 90])),
+        wall / 2,
+        0,
+        0,
+      );
+      added.push(keep(ramp.intersect(outer)));
+    }
+  return added;
+}
+function box(spec, solid = false, colored = false) {
+  const { nx, ny, w, h, height, stack, wall, floor, label, mode } = spec;
   const top = height + (stack ? 3.8 : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
@@ -201,6 +254,8 @@ function box(
     ? subtract(outer, [loft(profile.map((p) => level(...p)))])
     : outer;
   let insert;
+  if (!solid && (spec.columns > 1 || spec.rows > 1 || spec.scoop))
+    shell = union([shell, ...compartments(spec, outer)]);
   if (label != null) {
     const raised = mode === "raised",
       z = height - (raised ? 1.4 : 0.8);

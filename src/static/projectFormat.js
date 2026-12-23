@@ -68,6 +68,10 @@ export function readProject(data, colors) {
       stackable: bool(d.stackable),
       label: d.label === null ? null : text(d.label),
       labelMode: choice(d.labelMode, ["blank", "engrave", "raised"]),
+      // Boxes saved before dividers existed have one plain compartment.
+      columns: cell(d.columns ?? 1),
+      rows: cell(d.rows ?? 1),
+      scoop: bool(d.scoop ?? false),
     });
     return project;
   }

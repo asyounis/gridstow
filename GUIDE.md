@@ -27,10 +27,12 @@ Drag to orbit above and below the plate. Underside jumps to a straight-on bottom
 
 ## Boxes
 
-Choose 1–12 cells per axis. A box has rounded corners, one open compartment and one foot per cell.
+Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. It starts as one open compartment.
 
 - **Height** accepts U, mm, cm, m, inches or feet. The body ranges from 14 to 168 mm (2–24 U). Changing units preserves the model, so fractional U values are possible.
 - **Stacking lip** adds a 3.8 mm rim for another box of the same footprint. In U mode, 6 U gives a 42 mm body and a 45.8 mm overall height with the lip. Physical units specify the overall height including the lip. Toggling the lip in physical units adjusts the body within its limits. The seating profile follows the [Gridfinity community reference](https://gridfinity-docs.securedev.codes/reference/specification.html).
+- **Compartments** splits the box into up to 12 columns and 12 rows of equal size. Dividers are as thick as the walls. The size next to the heading is the inside of each compartment, which must be at least 10 mm each way. Dividers reach the rim, or stop just below it to leave room for a stacked box or a label shelf.
+- **Scooped front** curves the floor up to the front of every row, so you can slide small parts out with a finger. With a stacking lip, it also thickens the front wall so parts don’t catch under the lip.
 - **Label shelf** adds a horizontal ledge inside the back wall. Choose Blank for a sticker, Engrave for a 0.6 mm recess, or Raised for 0.6 mm relief. The raised shelf sits 0.6 mm lower to preserve stacking clearance. Text supports up to 40 characters subject to available space and uses the Helvetiker Bold outlines bundled with Three.js. The shelf sits below the mating foot.
 
 The total footprint is 0.5 mm smaller than the grid in each axis. Height includes the 4.75 mm feet. Wall and floor thicknesses are independently adjustable from 0.8 to 3 mm. The floor thickness is measured above the feet.
