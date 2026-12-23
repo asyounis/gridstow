@@ -82,6 +82,7 @@
         <div class="bar" id="layoutTools" hidden>
           <button id="renameArrangement">Rename</button>
           <button id="copyArrangement">Duplicate</button>
+          <button id="shareArrangement" aria-haspopup="dialog">Share</button>
           <button id="deleteArrangement">Delete</button>
           <button id="closeArrangement">Close layout <span aria-hidden="true">×</span></button>
         </div>
@@ -91,6 +92,7 @@
         <div class="bar" id="partTools" hidden>
           <button id="renamePart">Rename</button>
           <button id="copyPart">Duplicate</button>
+          <button id="sharePart" aria-haspopup="dialog">Share</button>
           <button id="deletePart">Delete</button>
           <button id="closePart">Close part <span aria-hidden="true">×</span></button>
         </div>
@@ -119,7 +121,7 @@
           </div>
           <button id="addFromLibrary" aria-haspopup="dialog">
             <span>Add from library</span>
-            <small>Ready-made holders for batteries, bits, screws, SD cards and nozzles.</small>
+            <small>Ready-made boxes, screw bins, and holders for batteries, bits, SD cards and more.</small>
           </button>
         </div>
       </div>
@@ -151,6 +153,8 @@
             <section>
               <h2>What to print <small id="printTotal"></small></h2>
               <ul id="printList"></ul>
+              <div id="layoutFilament"><span>Filament</span><b id="layoutFilamentAmount"></b></div>
+              <p id="layoutFilamentNote"></p>
             </section>
             <footer>
               <div><span>Parts placed</span><b id="placedCount"></b></div>
@@ -765,6 +769,8 @@
         </form>
         <footer>
           <div id="status" role="status"></div>
+          <div id="filament" hidden><span id="filamentName"></span><b id="filamentAmount"></b></div>
+          <small id="filamentNote" hidden>Estimate for PLA with 2 walls and 15% infill. Your slicer settings change it.</small>
           <button id="export" disabled>
             <i data-icon="download"></i
             ><span id="downloadLabel">Generate and download</span>
@@ -1216,6 +1222,30 @@
           <button type="button" id="cancelModels">Cancel</button>
           <button id="saveModels" class="primary">Download</button>
         </div>
+      </form>
+    </dialog>
+    <dialog id="shareDesign" aria-labelledby="shareTitle" aria-describedby="shareAbout">
+      <h2 id="shareTitle"></h2>
+      <p id="shareAbout"></p>
+      <input id="shareLink" readonly aria-label="Share link" />
+      <p id="shareLong">This is a long link, and some chat apps cut those short. If it doesn’t open, send the file instead.</p>
+      <p id="shareStatus" role="status"></p>
+      <div class="bar">
+        <button id="closeShare">Done</button>
+        <button id="saveShared">Save to file</button>
+        <button id="copyLink" class="primary">Copy link</button>
+      </div>
+    </dialog>
+    <dialog id="openShared" aria-labelledby="sharedTitle" aria-describedby="sharedAbout">
+      <h2 id="sharedTitle"></h2>
+      <div id="sharedDesign">
+        <img id="sharedPicture" alt="" />
+        <span><b id="sharedName"></b><small id="sharedInfo"></small></span>
+      </div>
+      <p id="sharedAbout">Grid Stow saves your own copy as a project in this browser. Your changes don’t affect the original.</p>
+      <form method="dialog" class="bar">
+        <button value="">Not now</button>
+        <button value="open" id="openCopy" class="primary" autofocus>Open a copy</button>
       </form>
     </dialog>
     <dialog id="fitTest" aria-labelledby="fitTestTitle">
