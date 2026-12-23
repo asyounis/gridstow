@@ -9,7 +9,7 @@ const general = (suffix, detail, keywords, label) =>
     keywords: ["bin", "plain", "general", "storage", cells.join("x")].concat(
       keywords,
     ),
-    ...box({ cells, units: 6, label }),
+    ...box({ cells, units: 6, heights: [3, 6, 9], label }),
   }));
 
 // For each number of compartments: size in cells, then columns and rows.
@@ -31,6 +31,7 @@ const divided = Object.entries(layouts).map(([count, compartments]) => {
       cells: sizes[0],
       sizes,
       units: 6,
+      heights: [3, 6, 9],
       scoop: [false, true],
       compartments,
     }),

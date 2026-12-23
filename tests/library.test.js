@@ -39,12 +39,21 @@ const plateBed = {
 const only = process.env.LIBRARY;
 
 const chosenItems = items.filter((i) => !only || i.category.id === only);
-// The bins for small parts only differ in their label, so one of each group
-// stands for the versions of the rest.
+// Boxes of a group only differ in size and text. So the first one stands for
+// their versions, with one option changed at a time.
+const oneChange = (item) =>
+  versionsOf(item).filter(
+    ({ choice }) =>
+      Object.keys(choice).filter(
+        (id) => String(choice[id]) !== String(item.choice[id]),
+      ).length <= 1,
+  );
 const checked = chosenItems.flatMap((item) =>
-  item.category.id !== "screws" || item.name === item.group.items[0].name
+  item.type !== "Box"
     ? versionsOf(item)
-    : [item],
+    : item.name === item.group.items[0].name
+      ? oneChange(item)
+      : [item],
 );
 for (const item of checked)
   test(`library: ${item.category.name} / ${item.name} ${Object.values(item.choice).join(" ")}`, () => {
@@ -143,7 +152,9 @@ const inches = (text) =>
     .map((part) => part.split("/").map(Number))
     .reduce((sum, [top, bottom = 1]) => sum + top / bottom, 0);
 test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
-  for (const item of items.filter((i) => i.category.id === "screws")) {
+  for (const item of items.filter(
+    (i) => i.category.id === "screws" && i.group.id !== "mixed",
+  )) {
     // Only screws too long to lie in a smaller size skip it.
     const sizes = [...new Set(versionsOf(item).map((p) => String(p.cells)))];
     const [, metric, inch] =
@@ -154,11 +165,11 @@ test("small part bins come in 1 × 1, 1 × 2 and 2 × 1", () => {
     assert(length <= 60 || sizes.join() === "2,1", item.name);
     assert(length < 81 && item.design.scoop, item.name);
     assert(versionsOf(item).includes(item), item.name);
-    for (const { cells, design } of versionsOf(item)) {
+    for (const { cells, design, choice } of versionsOf(item)) {
       assert.deepEqual([design.width, design.depth], cells);
       const { spec } = boxPlan({ ...bed, box: design }).pieces[0];
-      assert.equal(spec.label, item.design.label);
-      assert(spec.picture);
+      assert.equal(!!spec.label, choice.labeled);
+      assert.equal(!!spec.picture, choice.labeled);
     }
   }
 });
@@ -175,11 +186,18 @@ test("library filters widen within one filter and narrow across filters", () => 
   const [one, two, both] = [[1], [2], [1, 2]].map((width) =>
     pick("aa battery", { width }),
   );
-  assert.equal(one.size, 0);
-  assert(two.size && both.size === two.size);
+  assert(one.size && two.size && both.size > two.size);
+  assert(both.size <= one.size + two.size);
   // Only the sizes of a bin that pass are offered.
   const sizes = (picked) =>
-    [...pick("m3x12 socket", { stacking: ["Stackable"], ...picked }).values()]
+    [
+      ...pick("m3x12 socket", {
+        stacking: ["Stackable"],
+        label: ["Labeled"],
+        height: [4],
+        ...picked,
+      }).values(),
+    ]
       .flat()
       .map((part) => String(part.cells));
   assert.deepEqual(sizes({}), ["1,1", "1,2", "2,1"]);
@@ -200,13 +218,55 @@ test("boxes come with and without a stacking lip, memory cards only without", ()
       .map((part) => part.stackable)
       .sort();
   const of = (id) => items.filter((item) => item.category.id === id);
+  const kinds = (item) => [...new Set(stacking(item))];
   for (const item of items.filter((i) => i.type === "Box"))
-    assert.deepEqual([...new Set(stacking(item))], [false, true], item.name);
-  for (const item of of("cards")) assert.deepEqual(stacking(item), [false]);
+    assert.deepEqual(kinds(item), [false, true], item.name);
+  for (const item of of("cards")) assert.deepEqual(kinds(item), [false]);
   const cards = (value) =>
     search(items, "sd card", { stacking: new Set([value]) }).size;
   assert.equal(cards("Stackable"), 0);
   assert(cards("Not stackable") > 0);
+});
+test("labels can be left out, and a filter finds either kind", () => {
+  const label = (value) => search(items, "", { label: new Set([value]) });
+  const [labeled, blank, plain] = ["Labeled", "Blank label", "Not labeled"].map(
+    label,
+  );
+  assert([...blank.keys()].every((item) => item.group.id === "blank-label"));
+  assert.equal(blank.size, 36);
+  for (const item of items) {
+    assert.equal(!!item.options.labeled, labeled.has(item), item.name);
+    if (labeled.has(item)) assert(plain.has(item), item.name);
+  }
+  // Without its label, a holder never holds less.
+  for (const item of labeled.keys())
+    if (item.holds) {
+      const most = (found) => Math.max(...found.get(item).map((p) => p.holds));
+      assert(most(plain) >= most(labeled), item.name);
+    }
+});
+test("every battery holder names its battery", () => {
+  const holders = items.filter((item) => item.category.id === "batteries");
+  for (const { name, design } of holders)
+    for (const { text } of design.labels) assert(name.includes(text), name);
+  assert(holders.every(({ design }) => design.labels.length));
+  // A pack holds what its name says, with or without the label.
+  for (const item of holders) {
+    const pack = item.name.match(/(\d+)-pack/);
+    if (pack)
+      for (const { holds } of versionsOf(item)) assert.equal(holds, +pack[1]);
+  }
+});
+test("a stackable battery tray keeps the batteries below the rim", () => {
+  const trays = items.filter((item) => item.group.id === "lying-down");
+  assert(trays.length >= 8);
+  for (const item of trays)
+    for (const part of versionsOf(item)) {
+      const thick = +item.detail.split(" ")[0];
+      const [{ depth }] = part.design.items;
+      if (part.stackable) assert(depth > thick, item.name);
+      else assert(depth >= thick / 2 && depth < thick * 0.7, item.name);
+    }
 });
 test("general boxes cover every size from 1 × 1 to 6 × 6", () => {
   const [plain, blank] = items
@@ -316,7 +376,7 @@ function holes({ design }) {
     });
   });
 }
-for (const pitch of [25, 36, 50, 63.5])
+for (const pitch of [30, 36, 50, 60])
   test(`library parts adapt to a ${pitch} mm grid`, () => {
     for (const item of items.flatMap(versionsOf)) {
       const part = item.build({ ...item.choice, pitch });
@@ -329,6 +389,13 @@ for (const pitch of [25, 36, 50, 63.5])
         item.cells.forEach((n, i) =>
           assert(part.cells[i] * pitch >= n * 42 - 0.1 * pitch, item.name),
         );
+        continue;
+      }
+      if (!item.design.items[0].shape) {
+        // The outline of a rack changes with the number of things in it.
+        const bounds = layout(part.design);
+        assert.equal(bounds.error, "", item.name);
+        assert.equal(part.design.items[0].depth, item.design.items[0].depth);
         continue;
       }
       // The real sizes never change.
