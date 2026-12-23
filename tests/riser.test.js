@@ -8,6 +8,7 @@ import {
   riserSpec,
   settle,
 } from "../src/static/arrangement.js";
+import { autofill } from "../src/static/autofill.js";
 import { layout as plateLayout } from "../src/static/baseplate.js";
 import { defaultBox, defaultRiser } from "../src/static/defaults.js";
 import { parts, run } from "../src/static/engine/engine.js";
@@ -221,6 +222,19 @@ test("a riser stays off the half cell of a baseplate, but its bin fits", () => {
   assert(!below.error && !above.error);
   assert.deepEqual(above.slides, []);
   assert(settle([at("riser", 2.5, 0)], local, plate)[0].error);
+});
+
+test("Auto-fill stacks bins on a riser", () => {
+  const plate = { width: 3, depth: 3 };
+  const wanted = [
+    { part: "riser", count: 1 },
+    { part: "small", count: 9 },
+  ];
+  const { items, left } = autofill(wanted, specs, plate, { stacking: true });
+  assert.deepEqual(left, []);
+  const placed = settle(items, specs, plate);
+  assert(placed.every((p) => !p.error && !p.slides.length));
+  assert.equal(placed.filter((p) => p.z === 21).length, 9);
 });
 
 const settings = { magnets: standard, height: 42, pitch: 50 };

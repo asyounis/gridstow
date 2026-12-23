@@ -43,6 +43,7 @@ const toggles = {
   stackable: "Stackable",
   labeled: "Label",
   scoop: "Scooped front",
+  cutouts: "Finger cutout",
 };
 function makeCard(item) {
   const li = document.createElement("li");

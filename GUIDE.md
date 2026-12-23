@@ -25,9 +25,11 @@ The design is inside the link itself, so there is nothing to sign in to and link
 
 ## Parts library
 
-Choose **Add from library** under the large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
+Choose **Add from library** under the large cards for ready-made boxes, screw bins, and holders for batteries, bits, sockets, memory cards and nozzles. There are also bins and holders for bearings, magnets, O-rings and springs, electronics, the kitchen, the desk, the junk drawer, the medicine cabinet, the bathroom and sewing. Search by name or size, such as `M3x12` or `1/4 bit`, or open a category on the left. Tick **Stacking**, **Label**, **Width**, **Depth** or **Height** to narrow the list. Several values of one filter widen it, and different filters combine. Bins for screws, nuts and other small parts come in 1 × 1, 1 × 2 and 2 × 1. Pick the size on the card before you add it. Screws include metric machine screws with socket, button, flat, hex and Phillips heads, and wood screws in metric and inch sizes. Sizes that a long screw can’t lie flat in are left out. Boxes also come in low, standard and tall heights. Untick **Stackable** on a card for a version without a stacking lip, or **Label** for one without text. Trays whose contents stick out above the rim can’t be stacked, so they come without a lip only, and so do the memory card trays. General boxes come in every size from 1 × 1 to 6 × 6, with no label or a blank one, and divided boxes have 2, 3, 4 or 6 compartments. Battery holders come upright, for packs of 4 to 24, or as trays where the batteries lie on their sides. The stackable trays are deep enough to keep the batteries below the rim. Mixed screw bins hold four lengths of one size, each with its own label. Bins for long things such as cutlery and pens have a **Finger cutout** in the front wall, which you can untick. The 6-cell lengths need a 256 mm print bed. Click a part to add it to the project. The library stays open, so you can add as many as you need, then choose **Done**. The last part you added shows in 3D. For a cutout, **Edit tray** shows the flat layout.
 
 Each one is an ordinary box, cutout or baseplate, so you can change its size, number of holes, clearance, labels or color afterwards. Pockets follow published maximum sizes plus clearance. Protected lithium cells, sockets and printer hotends vary by brand, so check the fit with one print first. Bambu Lab doesn’t publish the width and depth of its hotends, so those lie flat in roomy bins.
+
+Things that vary by brand, such as cutlery, chargers and cosmetics, get labeled open bins instead of fitted holes. The description on the card says what length fits. 3D prints have fine grooves that are hard to clean fully, so use the kitchen parts for storing things and not for loose food. Magnet holders keep 6 mm between stacks, because closer stacks can pull each other out. Turn each stack so that it faces the same way as its neighbors.
 
 ### Drawer baseplates
 
@@ -224,6 +226,19 @@ A part can’t be dropped where it won’t seat. Every cell needs support from r
 **Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines, in a half cell of the baseplate, or across the edge of a part below.
 
 **Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its layouts update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
+
+### Auto-fill a drawer
+
+Choose **Auto-fill a drawer** when you start a layout, or **Auto-fill drawer** above its parts later. Pick one of the project’s baseplates, or enter the inside width and depth of a new drawer. Then set how many of each part you want. The preview updates as you type and lists what was left out and why.
+
+- **Inside height** is optional. With it, nothing ends up taller than the drawer, counting the baseplate and stacking lips.
+- Parts go side by side first. Turn on **Stack parts that don’t fit side by side** to put the rest on parts with a stacking lip.
+- Half-size boxes go side by side where they can, so they hold each other in place.
+- Parts keep the direction you designed them in when they can, so labels face the front.
+
+**Use this layout** places the parts. A new drawer also adds its baseplate to the project, centered in the drawer. The result is a normal layout, so you can move, add or remove parts. Filling a layout again replaces its parts, and **Undo** brings them back.
+
+When not everything fits, Auto-fill covers as much of the baseplate as it can. It may not find the best answer for a very full, large drawer.
 
 ## Filament palette
 
