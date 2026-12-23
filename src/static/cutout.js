@@ -3,6 +3,7 @@ import { filamentPicker, pla } from "./filaments.js";
 import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
+import { stlImporter } from "./stl.js";
 import { circle, rectangle, resize, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -425,6 +426,7 @@ export function cutEditor(units, change) {
         : "Rescale both axes before rotation and clearance";
       length.title = "Size before clearance";
       length.parentElement.hidden = shape !== "rectangle";
+      $("reorientCut").hidden = !sources.has(item);
       $("finger").value = item.finger;
       $("fingerNumbers").hidden = item.finger === "off";
       $("fingerPosition").hidden = item.finger !== "manual";
@@ -797,6 +799,26 @@ export function cutEditor(units, change) {
   photos((shapes) =>
     add(shapes.map((points) => object(points, "Object " + ++serial))),
   );
+  // Uploaded parts stay in memory for this visit, like photos. Projects keep
+  // the traced outline and contour.
+  const sources = new WeakMap();
+  const importer = stlImporter(
+    (traced, source, item) => {
+      if (item) {
+        if (!config.items.includes(item)) return;
+        Object.assign(item, traced);
+        sources.set(item, source);
+        refresh();
+        return;
+      }
+      add([{ ...object(traced.points, source.name), ...traced }]);
+      sources.set(current(), source);
+      controls();
+    },
+    (message) => ($("cutError").textContent = message),
+  );
+  $("reorientCut").onclick = () =>
+    importer.edit(sources.get(current()), current());
   function addShape(shape) {
     if (config.items.length >= 64) {
       $("cutError").textContent = "Use up to 64 objects.";
@@ -817,7 +839,10 @@ export function cutEditor(units, change) {
     button.onclick = () => addShape(button.dataset.shape);
   $("copyCut").onclick = () => {
     if (config.items.length >= 64) return;
+    const source = sources.get(current());
     add([{ ...current(), name: current().name + " copy" }]);
+    if (source) sources.set(current(), source);
+    controls();
   };
   return {
     get config() {

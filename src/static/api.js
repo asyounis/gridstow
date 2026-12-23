@@ -11,6 +11,7 @@ const labels = {
   "fit-sample": "Building fit test…",
   heic: "Decoding photo…",
   capture: "Detecting outlines…",
+  relief: "Tracing part…",
   layout: "Arranging cutouts…",
 };
 let notify = () => {};

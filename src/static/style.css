@@ -885,7 +885,7 @@ dialog p {
 #calibrate {
   font-size: 14px;
 }
-:is(#cutControls, #calibrate)
+:is(#cutControls, #calibrate, #orientStl)
   :is(input:not([type="checkbox"]), select, button) {
   font-family: inherit;
   font-size: 14px;
@@ -897,21 +897,21 @@ dialog p {
   padding: 9px;
   min-width: 0;
 }
-:is(#cutControls, #calibrate) button:hover {
+:is(#cutControls, #calibrate, #orientStl) button:hover {
   background: var(--concrete);
 }
-:is(#cutControls, #calibrate) label {
+:is(#cutControls, #calibrate, #orientStl) label {
   display: block;
   min-width: 0;
 }
-:is(#cutControls, #calibrate) label input,
+:is(#cutControls, #calibrate, #orientStl) label input,
 #finger {
   margin-top: 5px;
 }
-:is(#cutControls, #calibrate) :is(.pair, p, label, #objects) {
+:is(#cutControls, #calibrate, #orientStl) :is(.pair, p, label, #objects) {
   margin: 10px 0;
 }
-:is(#cutControls, #calibrate) .pair label {
+:is(#cutControls, #calibrate, #orientStl) .pair label {
   margin: 0;
 }
 #cutControls h2:not(:first-child) {
@@ -969,23 +969,59 @@ dialog p {
 }
 #startCut,
 #cutControls #upload,
-#calibrate #extract {
+#calibrate #extract,
+#orientStl #addStl {
   background: var(--red);
   color: white;
   border: none;
   padding: 11px;
   margin: auto;
 }
-#emptyCut [data-shape] {
+#emptyCut :is([data-shape], [data-stl-upload]) {
   background: white;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
+  margin: auto;
 }
 #calibrate {
   width: min(680px, 95vw);
 }
-#calibrate #cancelPhoto {
+#orientStl {
+  width: min(680px, 95vw);
+  font-size: 14px;
+}
+#orientStl p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+#stlView {
+  position: static;
+  filter: none;
+  display: block;
+  width: 100%;
+  height: 44vh;
+  background: var(--concrete);
+  border-radius: 8px;
+  touch-action: none;
+}
+#stlTurns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (max-width: 480px) {
+  #stlTurns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+#stlSize {
+  font-family: var(--mono);
+}
+#calibrate #cancelPhoto,
+#orientStl #cancelStl {
   width: auto;
 }
 #calImage {
@@ -1262,19 +1298,19 @@ dialog p {
 dialog h2 {
   font-size: 24px;
 }
-:is(#cutControls, #calibrate) button {
+:is(#cutControls, #calibrate, #orientStl) button {
   font-family: var(--headline);
 }
 #dims, #padding b, footer b, #fileInfo, h2 small, summary small,
 input[type="number"], #setup input[type="number"],
-:is(#cutControls, #calibrate) input[type="number"], #unit, #heightUnit {
+:is(#cutControls, #calibrate, #orientStl) input[type="number"], #unit, #heightUnit {
   font-family: var(--mono);
   font-weight: 500;
 }
 #fileInfo, h2 small, summary small {
   font-size: 12px;
 }
-#emptyCut button:hover, #cutControls #upload:hover, #calibrate #extract:hover {
+#emptyCut button:hover, #cutControls #upload:hover, #calibrate #extract:hover, #orientStl #addStl:hover {
   background: var(--ink);
 }
 

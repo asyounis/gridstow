@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
+import { BoxGeometry } from "three";
 import { readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 
@@ -326,6 +327,44 @@ try {
   assert.equal(await page.inputValue("#cutLength"), "18");
   await page.selectOption("#objects", "1");
   assert.equal(await page.inputValue("#cutWidth"), "24");
+  // An STL part is turned onto a clicked face, then keeps its contour on reload.
+  const stl = (name, buffer) =>
+    page.setInputFiles("#stlFile", { name, mimeType: "model/stl", buffer });
+  await stl("broken.stl", Buffer.from("not a model"));
+  await page.waitForSelector('#cutError:text("Choose an STL file")');
+  const triangles = new BoxGeometry(40, 20, 10).toNonIndexed().attributes
+    .position.array;
+  const model = Buffer.alloc(84 + (50 * triangles.length) / 9);
+  model.writeUInt32LE(triangles.length / 9, 80);
+  triangles.forEach((v, i) =>
+    model.writeFloatLE(v, 96 + 50 * Math.floor(i / 9) + 4 * (i % 9)),
+  );
+  await stl("Bracket.stl", model);
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
+  assert.equal(await page.inputValue("#stlDepth"), "5");
+  await click('#stlTurns [data-axis="x"][data-degrees="90"]');
+  await page.waitForSelector('#stlSize:text("40 × 10 × 20 mm")');
+  // The middle of the view shows the top or a long side of the part.
+  await page.locator("#stlView").click();
+  await page.waitForSelector('#stlSize:text("40 × 20 × 10 mm")');
+  await page.fill("#stlDepth", "7");
+  await click("#addStl");
+  await page.waitForSelector("#orientStl", { state: "hidden" });
+  await page.waitForSelector("#next:enabled");
+  assert.equal(await page.inputValue("#cutName"), "Bracket");
+  assert.equal(await page.inputValue("#cut-depth"), "7");
+  assert(await page.isVisible("#reorientCut"));
+  await saved();
+  await page.reload();
+  await page
+    .locator(".projectRow", { hasText: "By hand" })
+    .locator(".openProject")
+    .click();
+  await click(".partButton");
+  await page.waitForSelector("#next:enabled");
+  await page.selectOption("#objects", "2");
+  assert.equal(await page.inputValue("#cut-depth"), "7");
+  assert(await page.isHidden("#reorientCut"));
   // Download several parts at once, choosing them in the popup.
   for (const card of ["#cardBox", "#cardPlate", "#cardCutout"]) {
     await click("#closePart");

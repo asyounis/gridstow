@@ -40,6 +40,7 @@ function combine(parts) {
 export async function run(op, data) {
   if (op === "layout")
     return (await import("./layout.js")).layout(data.cutout, data.pack);
+  if (op === "relief") return (await import("./part.js")).tracePart(data);
   const fmt = data.format ?? "3mf";
   if (op === "bundle") return bundle(data.files, fmt);
   if (op === "fit-sample") return serialize(fitPair(sample(data)), fmt, false);

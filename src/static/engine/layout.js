@@ -89,7 +89,12 @@ function object(item) {
       });
     }
   }
-  return parts.map(({ points, z }) => ({ points: rotate(points, angle), z }));
+  if (item.relief)
+    parts[0].contour = { relief: item.relief, gap: item.gap, angle };
+  return parts.map((part) => ({
+    ...part,
+    points: rotate(part.points, angle),
+  }));
 }
 function findSpace(box, w, h, m, obstacles) {
   const [a, b, c, d] = bounds(box);
@@ -191,10 +196,15 @@ function calculate(config, pack, sheet) {
     });
   }
   const placed = shapes.map((parts, i) =>
-    parts.map(({ points, z }) => {
+    parts.map(({ points, z, contour }) => {
       const { x, y } = items[i],
         path = translate(points, num(x, -10000, 10000), num(y, -10000, 10000));
-      return { points: path, z, p: polygon(path) };
+      return {
+        points: path,
+        z,
+        contour: contour && { ...contour, x, y },
+        p: polygon(path),
+      };
     }),
   );
   const all = placed.flat(),
@@ -258,9 +268,12 @@ function calculate(config, pack, sheet) {
     bad: [...bad].sort((a, b) => a - b),
     positions: items.map((o) => ({ x: o.x + dx, y: o.y + dy, angle: o.angle })),
     paths: shapes.map((parts) => parts.map((p) => p.points)),
-    cuts: all.map(({ points, z }) => [
+    cuts: all.map(({ points, z, contour }) => [
       points.map(([x, y]) => [x + dx, h - y - dy]),
       z,
+      ...(contour
+        ? [{ ...contour, x: contour.x + dx, y: h - contour.y - dy }]
+        : []),
     ]),
     labels: [],
   };

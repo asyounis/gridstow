@@ -29,6 +29,17 @@ export function resize(item, width, length) {
   const x = width / w,
     y = item.shape === "rectangle" ? length / l : x;
   item.points = item.points.map(([u, v]) => [u * x, v * y]);
+  // Keep contoured floors in proportion. Duplicates may share the old map.
+  if (item.relief) {
+    const r = item.relief;
+    item.relief = {
+      ...r,
+      cell: r.cell * x,
+      x: r.x * x,
+      y: r.y * x,
+      height: r.height * x,
+    };
+  }
   item.fx *= x;
   item.fy *= y;
 }

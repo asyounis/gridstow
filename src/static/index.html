@@ -195,8 +195,10 @@
               hidden
               accept="image/*,.heic,.heif,image/heic,image/heif"
             />
+            <input type="file" id="stlFile" hidden accept=".stl,model/stl" />
+            <button id="upload">+ Add photo</button>
             <div class="pair">
-              <button id="upload">+ Add photo</button
+              <button data-stl-upload>+ Add STL</button
               ><button id="pack">Auto arrange</button>
             </div>
             <div class="pair">
@@ -210,6 +212,7 @@
                 <button id="copyCut">Duplicate</button
                 ><button id="deleteCut">Delete</button>
               </div>
+              <button id="reorientCut" hidden>Change orientation</button>
               <label>Name<input id="cutName" maxlength="60" /></label>
               <div class="pair" id="cutNumbers"></div>
               <fieldset id="cutAlign">
@@ -711,13 +714,15 @@
               Leave all four corners visible.
             </p>
             <button id="startCut">Choose photo</button>
+            <p>Have a 3D model? Upload it for a pocket shaped to the part.</p>
+            <button data-stl-upload>Choose STL file</button>
             <p>Hard to photograph? Measure it and add a pocket by hand.</p>
             <div class="pair">
               <button data-shape="rectangle">Rectangle</button
               ><button data-shape="circle">Circle</button>
             </div>
             <p class="photoPrivacy">
-              Photos stay on your device. Grid Stow detects outlines in your browser.
+              Photos and STL files stay on your device. Grid Stow detects outlines in your browser.
             </p>
           </div>
           <svg id="layout" hidden></svg>
@@ -781,7 +786,8 @@
         <b>Cutout</b> · Photograph your tools spaced apart on blank paper.
         Set the paper size and check all four corners. Choose Auto arrange
         to fit the tools together. For parts that are hard to photograph, add
-        a rectangle or circle and enter its size. Select a tool to adjust depth, clearance
+        a rectangle or circle and enter its size. Upload an STL file for a pocket
+        whose floor follows the part. Select a tool to adjust depth, clearance
         and rotation. Finger offsets start at the tool’s center and follow
         it as it rotates. Use a straight-sided box without a shelf for an insert.
       </p>
@@ -843,6 +849,47 @@
       </svg>
       <p id="photoStatus" role="status"></p>
       <button id="extract">Import objects</button>
+    </dialog>
+    <dialog id="orientStl" aria-labelledby="stlTitle">
+      <div class="title">
+        <h1 id="stlTitle">Orient the part</h1>
+        <button id="cancelStl">Cancel</button>
+      </div>
+      <p>
+        Click a face to turn it down, or drag a colored ring to rotate. The red
+        area sits inside the tray.
+      </p>
+      <canvas id="stlView"></canvas>
+      <div id="stlTurns" role="group" aria-label="Rotate the part">
+        <button data-axis="x" data-degrees="90">Tip 90°</button
+        ><button data-axis="y" data-degrees="90">Roll 90°</button
+        ><button data-axis="z" data-degrees="90">Spin 90°</button
+        ><button data-axis="x" data-degrees="180">Turn over</button>
+      </div>
+      <div class="pair">
+        <label
+          >Cutaway depth (mm)<input
+            id="stlDepth"
+            type="number"
+            min="0.2"
+            max="160"
+            step="any"
+            required /></label
+        ><label
+          >File units<select id="stlUnits">
+            <option value="1">Millimeters</option>
+            <option value="10">Centimeters</option>
+            <option value="1000">Meters</option>
+            <option value="25.4">Inches</option>
+          </select></label
+        >
+      </div>
+      <p>
+        Part size: <span id="stlSize"></span>. Rings snap every 5°. Hold
+        Alt/Option for free rotation.
+      </p>
+      <p id="stlStatus" role="status"></p>
+      <button id="addStl">Add cutaway</button>
     </dialog>
     <dialog id="filamentPalette" aria-labelledby="paletteTitle">
       <div class="title">

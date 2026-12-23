@@ -29,7 +29,7 @@
 | [Baseplates](GUIDE.md#baseplates) | [Boxes](GUIDE.md#boxes) | [Cutouts](GUIDE.md#cutouts) |
 | :---: | :---: | :---: |
 | ![Four-by-three open baseplate](src/static/brand/part_baseplate.png) | ![Red box with a raised M3 BOLTS label](src/static/brand/part_box.png) | ![Insert with two tool pockets](src/static/brand/part_cutout.png) |
-| Size a grid to your drawer and split it into pieces that fit your print bed. | Set the wall thickness, add a stacking lip and label the contents. | Photograph your tools and turn their outlines into fitted pockets. |
+| Size a grid to your drawer and split it into pieces that fit your print bed. | Set the wall thickness, add a stacking lip and label the contents. | Turn photos of your tools or STL models into fitted pockets. |
 
 ## Quick start
 

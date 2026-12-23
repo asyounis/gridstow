@@ -1,3 +1,5 @@
+import { maxNodes } from "./engine/relief.js";
+
 // Rebuild from known fields. Imported JSON must never supply markup to the SVG editor.
 export function readProject(data, colors) {
   function check(ok) {
@@ -84,11 +86,31 @@ export function readProject(data, colors) {
   if (d.bodyMM != null) design.bodyMM = number(d.bodyMM, 1, 168);
   if (d.frame)
     design.frame = { cols: cell(d.frame.cols), rows: cell(d.frame.rows) };
+  function relief(r) {
+    check(Number.isInteger(r.cols) && Number.isInteger(r.rows));
+    const nodes = number(r.cols, 2, 1000) * number(r.rows, 2, 1000);
+    check(
+      nodes <= maxNodes &&
+        typeof r.data === "string" &&
+        r.data.length === 4 * Math.ceil((2 * nodes) / 3) &&
+        /^[A-Za-z0-9+/]+={0,2}$/.test(r.data),
+    );
+    return {
+      cols: r.cols,
+      rows: r.rows,
+      cell: number(r.cell, 0.001, 100),
+      x: number(r.x),
+      y: number(r.y),
+      height: number(r.height, 0, 10000),
+      data: r.data,
+    };
+  }
   design.items = d.items.map((o) => {
     check(Array.isArray(o.points) && o.points.length >= 3);
     return {
       points: o.points.map(point),
       name: text(o.name),
+      ...(o.relief ? { relief: relief(o.relief) } : {}),
       ...(o.shape == null
         ? {}
         : { shape: choice(o.shape, ["rectangle", "circle"]) }),
