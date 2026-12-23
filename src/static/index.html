@@ -74,9 +74,15 @@
           <button id="renameProject">Rename</button>
           <button id="downloadProject">Save to file</button>
         </div>
-        <h2>Drawer arrangements</h2>
+        <h2>Layouts</h2>
         <div id="arrangements"></div>
-        <button id="newArrangement">+ New arrangement</button>
+        <button id="newArrangement">+ New layout</button>
+        <div class="bar" id="layoutTools" hidden>
+          <button id="renameArrangement">Rename</button>
+          <button id="copyArrangement">Duplicate</button>
+          <button id="deleteArrangement">Delete</button>
+          <button id="closeArrangement">Close layout <span aria-hidden="true">×</span></button>
+        </div>
         <h2 id="partsTitle">Parts</h2>
         <button id="downloadModels" hidden><i data-icon="download"></i>Download models</button>
         <div id="parts"></div>
@@ -115,15 +121,10 @@
         <aside>
           <div class="title">
             <h1>
-              <button id="editArrangementName" title="Rename arrangement">
+              <button id="editArrangementName" title="Rename layout">
                 <span id="arrangementName"></span><i data-icon="pencil"></i>
               </button>
             </h1>
-          </div>
-          <div class="bar">
-            <button id="copyArrangement">Duplicate</button>
-            <button id="deleteArrangement">Delete</button>
-            <button id="closeArrangement">Close</button>
           </div>
           <div id="arrangeBody" hidden>
             <section>
@@ -134,7 +135,7 @@
               <h2>Printed parts <small>Click or drag</small></h2>
               <div id="arrangeParts"></div>
               <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
-              <p id="noParts">Close this arrangement and add a box or cutout to place it here.</p>
+              <p id="noParts">Close this layout and add a box or cutout to place it here.</p>
             </section>
             <section>
               <h2>Fit check <small id="checksSummary" role="status"></small></h2>
@@ -150,7 +151,7 @@
             </footer>
           </div>
         </aside>
-        <div id="arrangeView" tabindex="0" role="group" aria-label="Drawer. Use the arrow keys to move the selected part, R to rotate it and Page Up or Page Down to change layer.">
+        <div id="arrangeView" tabindex="0" role="group" aria-label="Layout. Use the arrow keys to move the selected part, R to rotate it and Page Up or Page Down to change layer.">
           <div id="plateChoice" hidden>
             <h1>Choose a baseplate</h1>
             <p id="plateChoiceHint"></p>
@@ -168,6 +169,7 @@
             <input id="layer" type="range" min="1" step="1" aria-label="Layer" aria-orientation="vertical" />
             <button id="layerDown" title="Down a layer" aria-label="Down a layer">−</button>
             <small id="layerCount"></small>
+            <button id="hideAbove">Hide layers above</button>
           </div>
           <div class="toolbar" id="arrangeSelected" hidden>
             <h2 id="selectedName"></h2>
@@ -217,9 +219,9 @@
                   Auto arrange</button
                 ><button
                   id="fitLayout"
-                  title="Resize and center the whole layout without rotating objects"
+                  title="Resize the tray around its pockets without moving them apart or rotating them"
                 >
-                  Fit layout
+                  Fit tray
                 </button>
               </div>
             </fieldset>
@@ -809,7 +811,7 @@
         it as it rotates. Use a straight-sided box without a shelf for an insert.
       </p>
       <p>
-        <b>Drawer arrangement</b> · Choose a baseplate, then click or drag parts
+        <b>Layout</b> · Choose a baseplate, then click or drag parts
         onto it. Drop a part on a bin with a stacking lip to stack it. The layer
         slider looks inside the stack. Red parts don’t fit. The fit check also
         lists parts that can slide.

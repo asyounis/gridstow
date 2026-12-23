@@ -10,6 +10,7 @@ import {
   rotate,
   findSpot,
   printList,
+  layoutSubject,
 } from "../src/static/arrangement.js";
 import { readCollection } from "../src/static/projectFormat.js";
 
@@ -253,4 +254,25 @@ test("arrangements survive a round trip and bad ones are rejected", () => {
   const duplicate = structuredClone(saved);
   duplicate.parts[1].id = "p";
   assert.throws(() => open(duplicate), /Invalid or unsupported/);
+});
+test("a layout's picture is redrawn only when it would look different", () => {
+  const parts = ["plate", "bin", "other"].map((id) => ({ id }));
+  const layout = {
+    name: "Top",
+    plate: "plate",
+    items: [{ part: "bin", x: 0, y: 0, turn: 0 }],
+  };
+  const first = layoutSubject(layout, parts);
+  layout.name = "Renamed";
+  parts[2] = { id: "other" };
+  assert.equal(layoutSubject(layout, parts), first);
+  parts[1] = { id: "bin" };
+  const edited = layoutSubject(layout, parts);
+  assert.notEqual(edited, first);
+  layout.items = [...layout.items];
+  const moved = layoutSubject(layout, parts);
+  assert.notEqual(moved, edited);
+  layout.plate = null;
+  assert.notEqual(layoutSubject(layout, parts), moved);
+  assert.notEqual(layoutSubject(structuredClone(layout), parts), moved);
 });

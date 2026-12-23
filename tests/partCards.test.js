@@ -23,6 +23,7 @@ test("every part type has one large card with a picture", () => {
 test("the sidebar closes parts but does not add them", () => {
   const rail = between('id="rail"', 'id="emptyParts"');
   assert.match(rail, /id="closePart"/);
+  assert.match(rail, /id="closeArrangement"/);
   assert.doesNotMatch(rail, /Add a part|brand\/part_/);
 });
 
@@ -33,4 +34,11 @@ test("a part without a thumbnail uses the picture on its card", () => {
   assert.equal(partIcon("Baseplate"), "cardPlate.png");
   assert.equal(partIcon("Box"), "cardBox.png");
   assert.equal(partIcon("Cutout"), "cardCutout.png");
+});
+
+test("people see layouts, never the older name", () => {
+  const visible = html.replace(/<!--[^]*?-->|\b(id|for|class)="[^"]*"/g, "");
+  assert.doesNotMatch(visible, /arrangement/i);
+  const tools = between('id="layoutTools"', 'id="partsTitle"');
+  assert.match(tools, /Rename<[^]*Duplicate<[^]*Delete<[^]*Close layout/);
 });

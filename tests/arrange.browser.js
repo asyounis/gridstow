@@ -64,7 +64,7 @@ try {
   await click("#closePart");
   await click("#cardCutout");
 
-  await click('#arrangements button:text("Drawer 1")');
+  await click('.layoutButton:has-text("Layout 1")');
   await click('#plateCards button:has-text("Baseplate 1")');
   assert(await page.isVisible("#arrangeView canvas"));
   await add("Cutout 1");
@@ -96,6 +96,19 @@ try {
   await shot("stacked");
   await click("#layerDown");
   assert.equal(await page.textContent("#layerCount"), "1 part");
+  // Higher layers turn to grey glass, and hide on request.
+  const canvas = () =>
+    page
+      .locator("#arrangeView")
+      .screenshot({ mask: [page.locator("#layers")] });
+  const glass = await canvas();
+  await shot("glass");
+  await click("#hideAbove");
+  assert.equal(await page.textContent("#hideAbove"), "Show layers above");
+  assert(!glass.equals(await canvas()));
+  await shot("hidden");
+  await click("#hideAbove");
+  assert.equal(await page.textContent("#hideAbove"), "Hide layers above");
   await add("Plain");
   await status("Placed on the baseplate");
   assert.equal(await page.textContent("#placedCount"), "4");
@@ -160,6 +173,48 @@ try {
   await click("#editArrangementName");
   await page.fill(".nameInput", "Utensils");
   await page.keyboard.press("Enter");
+  // The controls sit under the open layout in the sidebar.
+  assert(await page.isVisible(".layoutRow #layoutTools"));
+  await click("#renameArrangement");
+  await page.fill(".layoutRow .nameInput", "Cutlery");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.textContent("#arrangementName"), "Cutlery");
+  await click("#copyArrangement");
+  await page.waitForSelector('#arrangementName:text("Cutlery copy")');
+  await page.waitForSelector('#placedCount:text("4")');
+  assert.equal(await page.locator(".layoutRow").count(), 2);
+  assert(await page.isVisible(".layoutRow:last-child #layoutTools"));
+  // Each layout has a picture that follows its contents.
+  const picture = (row) =>
+    page.getAttribute(`.layoutRow:${row}-child img`, "src");
+  const drawn = (n) =>
+    page.waitForFunction(
+      (n) =>
+        document.querySelectorAll('.layoutRow img[src^="data:image/png"]')
+          .length === n,
+      n,
+    );
+  await drawn(2);
+  const original = await picture("first");
+  assert.equal(await picture("last"), original);
+  await click("#layerDown");
+  await add("Lipped");
+  await page.waitForFunction(
+    (old) => document.querySelector(".layoutRow:last-child img").src !== old,
+    original,
+  );
+  assert.equal(await picture("first"), original);
+  assert.match(await page.textContent(".layoutRow:last-child"), /5 parts/);
+  await shot("tools");
+  await click("#deleteArrangement");
+  await click("#confirmAction");
+  await page.waitForSelector("#emptyParts");
+  assert.equal(await page.locator(".layoutRow").count(), 1);
+  assert(await page.isHidden("#layoutTools"));
+  await click(".layoutButton");
+  await click("#renameArrangement");
+  await page.fill(".layoutRow .nameInput", "Utensils");
+  await page.keyboard.press("Enter");
   await click("#arrange3d");
   await page.click("#layerUp");
   await shot("layers");
@@ -170,19 +225,19 @@ try {
   await click("#projects");
   await page.waitForSelector("#home:not([inert])");
   await page.click(".openProject");
-  await click('#arrangements button:text("Utensils")');
+  await click('.layoutButton:has-text("Utensils")');
   await page.waitForSelector('#placedCount:text("4")');
   await click("#projects");
   await page.waitForSelector("#home:not([inert])");
   await page.setInputFiles("#projectFile", path);
-  await click('#arrangements button:text("Utensils")');
+  await click('.layoutButton:has-text("Utensils")');
   await page.waitForSelector('#placedCount:text("4")');
   assert.deepEqual((await saveFile()).project, project);
 
   // Changing a part later is caught by the fit check.
   await click('.partButton:has-text("Lipped")');
   await page.uncheck("#stackable");
-  await click('#arrangements button:text("Utensils")');
+  await click('.layoutButton:has-text("Utensils")');
   await page.waitForSelector(
     '#arrangeChecks .error:has-text("no stacking lip")',
   );
@@ -192,11 +247,11 @@ try {
   assert.match(await page.textContent("#confirmMessage"), /Utensils/);
   await shot("delete");
   await click("#confirmAction");
-  await click('#arrangements button:text("Utensils")');
+  await click('.layoutButton:has-text("Utensils")');
   await page.waitForSelector("#plateChoice");
   await page.setViewportSize({ width: 390, height: 800 });
   await click(".newPlate");
-  await click('#arrangements button:text("Utensils")');
+  await click('.layoutButton:has-text("Utensils")');
   await click('#plateCards button:has-text("Baseplate 1")');
   await page.waitForSelector('#placedCount:text("4")');
   await click("#arrangeTop");
