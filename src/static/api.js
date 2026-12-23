@@ -32,8 +32,13 @@ function reset(message) {
   worker = null;
   if (active) complete({ error: message });
 }
-export function cancelJob() {
-  if (active) reset("Processing cancelled.");
+// Pass a channel to leave jobs started elsewhere running.
+export function cancelJob(channel) {
+  if (active && (!channel || active.channel === channel))
+    reset("Processing cancelled.");
+  if (!channel) return;
+  const i = queue.findIndex((q) => q.channel === channel);
+  if (i >= 0) queue.splice(i, 1)[0].reject(Error("Processing cancelled."));
 }
 function start() {
   if (active || !queue.length) return;
@@ -57,7 +62,8 @@ function start() {
       };
     }
     const { id, op, data } = active;
-    if (active.channel !== "thumbnail")
+    // Thumbnails load quietly and the model picker reports its own progress.
+    if (labels[op] && active.channel !== "thumbnail")
       indicator = setTimeout(() => notify(labels[op]), 600);
     deadline = setTimeout(
       () => reset("Processing timed out. Try a smaller design or photo."),

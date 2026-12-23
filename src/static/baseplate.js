@@ -29,6 +29,14 @@ export function layout(widthMM, depthMM, alignX, alignY) {
   };
 }
 
+// Whole-cell sizes ignore the leftover millimeters kept from Dimensions mode.
+export function plateLayout({ dimensions, custom, alignX, alignY }) {
+  const size = custom
+    ? dimensions
+    : dimensions.map((mm) => Math.floor(mm / pitch) * pitch);
+  return layout(...size, alignX, alignY);
+}
+
 // Visual cross section only. Join successive rounded squares with quads.
 export function baseplate(plate, style) {
   const solid = style === "solid";

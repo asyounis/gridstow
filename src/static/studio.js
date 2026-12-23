@@ -458,7 +458,7 @@ activity.className = "workerActivity";
 activity.hidden = true;
 activity.innerHTML =
   '<span role="status"></span><button type="button">Cancel</button>';
-activity.querySelector("button").onclick = cancelJob;
+activity.querySelector("button").onclick = () => cancelJob();
 onBusy((message) => {
   if (message)
     (document.querySelector("dialog[open]") || document.body).append(activity);

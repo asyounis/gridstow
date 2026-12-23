@@ -1,15 +1,12 @@
 import * as T from "three";
-import { baseplate, layout, pitch } from "./baseplate.js";
+import { baseplate, plateLayout } from "./baseplate.js";
 import { boxGeometry } from "./box.js";
 import { cutGeometry } from "./cutout.js";
 
 function geometry({ type, design }) {
   if (type === "Box") return boxGeometry(design, "thumbnail");
   if (type === "Cutout") return cutGeometry(design, "thumbnail");
-  const size = design.custom
-    ? design.dimensions
-    : design.dimensions.map((mm) => Math.floor(mm / pitch) * pitch);
-  return baseplate(layout(...size, design.alignX, design.alignY), design.style);
+  return baseplate(plateLayout(design), design.style);
 }
 
 // One small offscreen renderer for the entire list, independent of the editor camera.

@@ -7,10 +7,12 @@ self.onmessage = async ({ data: { id, op, data } }) => {
     const transfer =
       value instanceof Uint8Array
         ? [value.buffer]
-        : Object.values(value.meshes ?? {}).flatMap(([v, f]) => [
-            v.buffer,
-            f.buffer,
-          ]);
+        : op === "pieces"
+          ? value.map((bytes) => bytes.buffer)
+          : Object.values(value.meshes ?? {}).flatMap(([v, f]) => [
+              v.buffer,
+              f.buffer,
+            ]);
     self.postMessage({ id, value }, transfer);
   } catch (error) {
     self.postMessage({

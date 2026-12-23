@@ -5,6 +5,8 @@ import {
 } from "./thumbnails.js";
 import * as drive from "./drive.js";
 import { readCollection } from "./projectFormat.js";
+import { downloadBlob } from "./print.js";
+import { pickModels } from "./modelPicker.js";
 import { pla } from "./filaments.js";
 import { rename, finishRename } from "./rename.js";
 
@@ -61,13 +63,10 @@ function parse(data) {
   return readCollection(data, colors);
 }
 function backup(project) {
-  const a = document.createElement("a");
-  a.download = project.name + ".gridstow";
-  a.href = URL.createObjectURL(
+  downloadBlob(
     new Blob([JSON.stringify(project)], { type: "application/json" }),
+    project.name + ".gridstow",
   );
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function local(project) {
   return { id: crypto.randomUUID(), modified: Date.now(), project };
@@ -323,6 +322,7 @@ export function projects(snapshot, restore) {
     const { parts } = active.project;
     $("locationName").textContent = locationName(active);
     $("partsTitle").textContent = "Parts (" + parts.length + ")";
+    $("downloadModels").hidden = !parts.length;
     resetThumbnails();
     const tools = $("partTools");
     tools.hidden = selected < 0;
@@ -508,6 +508,14 @@ export function projects(snapshot, restore) {
   $("downloadProject").onclick = () => {
     changed();
     backup(active.project);
+  };
+  $("downloadModels").onclick = () => {
+    finishRename();
+    changed();
+    pickModels(
+      active.project,
+      [...$("parts").querySelectorAll(".partButton img")].map((img) => img.src),
+    );
   };
   $("firstProject").onclick = $("newProject").onclick = () => {
     $("createProject").reset();

@@ -13,6 +13,8 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 
 **Move to Drive** saves a project in Drive before removing the browser copy. **Move to local** saves it in this browser before putting the original in Drive Trash. To keep both, duplicate the project first and move the duplicate.
 
+**Download models** in the sidebar exports several parts for your slicer at once. Tick the parts you want, choose **3MF** or **STL**, then download. Each part uses its own print setup, including the bed size and any baseplate split. Files are named after their parts and arrive in one ZIP, or as a single file when there is only one. A part that cannot be generated is marked with the reason, and the rest still download.
+
 **Download** in the sidebar saves the entire editable project as a `.gridstow` file. **Import file** opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
 
 ## Baseplates

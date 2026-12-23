@@ -1,6 +1,6 @@
 import { platePlan, boxPlan, sample } from "./plan.js";
 import { generate, fitPair } from "./solids.js";
-import { serialize, archive } from "./files.js";
+import { serialize, archive, bundle } from "./files.js";
 
 // Cache owned arrays only. Transfer fresh copies so an export can reuse the mesh.
 const cache = new Map();
@@ -41,6 +41,7 @@ export async function run(op, data) {
   if (op === "layout")
     return (await import("./layout.js")).layout(data.cutout, data.pack);
   const fmt = data.format ?? "3mf";
+  if (op === "bundle") return bundle(data.files, fmt);
   if (op === "fit-sample") return serialize(fitPair(sample(data)), fmt, false);
   const plan =
     data.type === "box"
@@ -48,13 +49,12 @@ export async function run(op, data) {
       : data.type === "cutout"
         ? (await import("./layout.js")).cutPlan(data)
         : platePlan(data);
-  if (op === "download")
-    return archive(
-      plan.pieces.map(({ spec }) =>
-        serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
-      ),
-      fmt,
+  if (op === "download" || op === "pieces") {
+    const files = plan.pieces.map(({ spec }) =>
+      serialize(parts(spec, fmt === "stl"), fmt, plan.rotated, spec.kind),
     );
+    return op === "pieces" ? files : archive(files, fmt);
+  }
   if (op !== "plan") throw Error("Unknown job.");
   const meshes = {},
     keys = new Map();
