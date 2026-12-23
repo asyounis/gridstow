@@ -562,18 +562,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input[type="checkbox"] {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -583,7 +583,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input[type="checkbox"]::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -591,10 +591,10 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) .line input:checked {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #fitTest) input:checked::after {
+:is(#boxControls, #boxColors, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
@@ -1991,4 +1991,66 @@ kbd { display:inline-block; min-width:20px; padding:2px 5px; font:500 11px/1.3 v
 /* Keep long messages clear of the Hotkeys button. */
 @media(min-width:761px) and (max-width:1300px) {
   #arrangeStatus { bottom:74px; }
+}
+
+/* Auto-fill */
+#fillDrawer { width:100%; margin-bottom:8px; padding:9px 12px; color:var(--red); border:1px solid var(--control); }
+#fillDrawer:hover { border-color:var(--red); }
+#fillNew { flex-direction:column; gap:3px; width:min(394px,100%); margin-top:14px; padding:16px; font-size:18px; border:1px solid var(--line); border-radius:14px; }
+#fillNew:hover { background:white; border-color:var(--red); }
+#fillNew small { font:400 14px/1.5 Inter,sans-serif; color:var(--muted); }
+#autofill { width:min(920px,94vw); max-height:94dvh; }
+#fillBody { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:28px; margin-top:16px; }
+#autofill label { display:block; margin:0; font-size:13px; color:var(--ink); }
+#autofill .pair, #autofill label.line { margin-top:14px; }
+#autofill h3 { margin:0; font:600 16px/1.3 var(--headline); }
+#fillBody > div > h3 { margin:20px 0 8px; }
+#autofill :is(select,.pair input) { width:100%; margin-top:6px; padding:9px; font:400 14px/1.4 Inter,sans-serif; text-align:left; color:var(--ink); background:white; border:1px solid var(--control); border-radius:8px; }
+#autofill .pair input:user-invalid { border-color:var(--red); }
+#fillParts { max-height:min(300px,34dvh); overflow:auto; margin:0; padding:0; list-style:none; border:1px solid var(--line); border-radius:10px; }
+#fillParts:empty { display:none; }
+#fillParts li { display:flex; align-items:center; gap:10px; padding:7px 10px; }
+#fillParts li + li { border-top:1px solid var(--line); }
+#fillParts img { width:46px; height:40px; object-fit:contain; flex:none; }
+#fillParts li > span { flex:1; min-width:0; overflow-wrap:anywhere; font-weight:600; }
+#fillParts small { display:block; margin-top:2px; font-weight:400; }
+#fillParts .unusable img { opacity:.45; }
+#fillParts .step { flex:none; margin:0; width:104px; }
+#fillParts .step button { width:32px; height:32px; margin:0; padding:0; color:var(--ink); background:white; }
+#fillParts .step button:hover { background:var(--concrete); }
+#fillParts .step button:disabled { opacity:.35; cursor:default; }
+#fillParts .step input { flex:1; min-width:0; width:0; font-size:14px; }
+#fillResult.ok { color:#2c7a3f; }
+#fillMap {
+  --cell:min(56px,calc(46dvh / var(--rows)));
+  display:grid;
+  grid-template:repeat(calc(2 * var(--rows)),minmax(0,1fr)) / repeat(calc(2 * var(--columns)),minmax(0,1fr));
+  width:min(100%,calc(var(--cell) * var(--columns)));
+  aspect-ratio:var(--columns) / var(--rows);
+  margin:12px auto 0;
+  border:2px solid var(--control);
+  border-radius:6px;
+  background:
+    linear-gradient(var(--line) 1px,transparent 1px) 0 0 / 100% calc(100% / var(--rows)),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0 / calc(100% / var(--columns)) 100%,
+    var(--concrete);
+}
+#fillMap[hidden] { display:none; }
+#fillMap div { min-width:0; min-height:0; overflow:hidden; padding:3px 5px; font-size:11px; line-height:1.25; overflow-wrap:anywhere; background:color-mix(in srgb,var(--part) 22%,white); border:1.5px solid color-mix(in srgb,var(--part) 80%,black); border-radius:4px; }
+#fillMap small { display:block; font-size:10px; }
+#fillLeft { margin-top:16px; padding:12px 14px; background:var(--concrete); border-radius:10px; }
+#fillLeft ul { margin:6px 0 0; padding-left:18px; font-size:13px; line-height:1.55; }
+#fillLeft h3 { color:var(--red); }
+#autofill #fillTip { margin-top:8px; font-size:13px; }
+#autofill #fillFront { margin-top:6px; font-size:12px; text-align:center; }
+#autofill #fillNoParts { font-size:14px; }
+#fillTip:empty { display:none; }
+#autofill .bar { align-items:center; justify-content:flex-end; margin-top:20px; }
+#fillReplaces { margin-right:auto; }
+#autofill .bar button { width:auto; height:auto; margin:0; padding:10px 16px; border:1px solid var(--red); }
+#autofill #cancelFill { color:var(--ink); background:white; border-color:var(--line); }
+#autofill .primary:disabled { color:var(--muted); background:var(--line); border-color:var(--line); cursor:not-allowed; }
+@media(max-width:760px) {
+  #autofill { padding:18px; }
+  #fillBody { grid-template-columns:minmax(0,1fr); gap:20px; }
 }
