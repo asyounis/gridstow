@@ -171,7 +171,7 @@ try {
   );
   await press("#help");
   assert.equal(
-    await page.getByRole("dialog", { name: "How to use Grid Stow" }).count(),
+    await page.getByRole("dialog", { name: "Tutorial" }).count(),
     1,
   );
   await focused("#helpGuide .guideNext");

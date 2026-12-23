@@ -1,6 +1,6 @@
 // A guide with one picture per step. index.html holds the steps, and the list
 // beside them is made from their titles.
-export function pictureGuide(dialog, opener) {
+export function pictureGuide(dialog, ...openers) {
   const $ = (name) => dialog.querySelector("." + name);
   const list = $("guideList"),
     back = $("guideBack"),
@@ -41,6 +41,6 @@ export function pictureGuide(dialog, opener) {
   };
   $("closeGuide").onclick = () => dialog.close();
   // Closing part way keeps the place, so the guide can be followed along.
-  opener.onclick = () => dialog.showModal();
+  for (const opener of openers) opener.onclick = () => dialog.showModal();
   show(0);
 }
