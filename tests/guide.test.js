@@ -109,8 +109,13 @@ for (const [id, { guide, figures }] of Object.entries(guides)) {
     let app = html;
     for (const other of Object.values(guides))
       app = app.replace(other.guide, "");
+    // These sections are made in code.
+    for (const name of ["walls.js", "magnets.js"])
+      app += readFileSync(new URL(name, folder), "utf8");
     app = app.replace(/\s+/g, " ");
     for (const [, name] of guide.matchAll(/<b>([^<]+)<\/b>/g)) {
+      // The ? buttons are made from tips.js.
+      if (name === "?") continue;
       const text = name.replace("+", "\\+");
       assert(
         new RegExp(`> ?(?:\\+ )?${text}(?: \\(mm\\))?(?: →)? ?<`).test(app) ||

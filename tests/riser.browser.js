@@ -1,5 +1,6 @@
 // Make a riser, have it follow the project, and stack a short bin on it.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 
@@ -57,6 +58,7 @@ try {
   await text("footprint", "125.5 × 83.5 mm");
 
   // Too little room for thick magnets is explained, and blocks printing.
+  await unfold(page, "#riserMagnets");
   await page.check("#riserMagnets-on");
   await ready();
   await page.waitForTimeout(300);
@@ -71,6 +73,7 @@ try {
   await ready();
 
   // The project's height decides how far the riser lifts its bin.
+  await unfold(page, "#projectSettings");
   await page.check("#sharedHeight");
   await page.fill("#sharedHeightValue", "8");
   await page.press("#sharedHeightValue", "Enter");

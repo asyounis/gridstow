@@ -1,5 +1,6 @@
 // Give a box every kind of lid, and check the preview, saving and downloads.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 import { chromium } from "playwright";
@@ -36,6 +37,7 @@ try {
   assert.equal(await page.isChecked("#lidToggle"), false);
   assert(await page.isHidden("#lidOptions"));
 
+  await unfold(page, "#boxLid");
   await page.check("#lidToggle");
   assert.equal(await page.inputValue("#lidType"), "flat");
   assert.equal(await page.inputValue("#lidGap"), "0.2");

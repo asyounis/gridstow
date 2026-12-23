@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -112,6 +113,7 @@ try {
   assert.match(await page.textContent(".partButton"), /Top drawer/);
   assert.equal(await page.textContent("#partName"), "Top drawer");
   await click("#next");
+  await unfold(page, "#bedSettings");
   await page.fill("#bedX", "222");
   await click("#closePart");
   await click("#cardPlate");
@@ -350,6 +352,7 @@ try {
     page
       .locator("#layout g[data-index]")
       .evaluateAll((all) => all.map((g) => g.getAttribute("transform")));
+  await unfold(page, "#cutPlace");
   await click('#cutAlign [data-align="right"]');
   await page.waitForSelector("#next:enabled");
   const arranged = await pockets();
@@ -475,6 +478,7 @@ try {
   await click(".partRow:nth-child(2) .partButton");
   await page.waitForSelector("#next:enabled");
   await click("#next");
+  await unfold(page, "#bedSettings");
   await page.fill("#bedX", "20");
   await click("#downloadModels");
   await page.check("#modelList label:nth-child(2) input");

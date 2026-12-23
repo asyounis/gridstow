@@ -1,6 +1,6 @@
 import { fieldProblem, focusOn } from "./access.js";
 import { job } from "./api.js";
-import { amount, assumptions } from "./estimate.js";
+import { amount } from "./estimate.js";
 import { printSettings } from "./models.js";
 import * as T from "three";
 
@@ -129,7 +129,7 @@ export function setupPrint(scene, model, design, view) {
           ? "Fits on one build plate."
           : total + " build plates · One piece per plate."
         : (pieces[selected].name ??
-              "Plate " + (selected + 1) + " of " + total) +
+            "Plate " + (selected + 1) + " of " + total) +
             " · " +
             sizeLabel(pieces[selected]) +
             (rotated ? " · Rotated 90°" : ""),
@@ -139,7 +139,6 @@ export function setupPrint(scene, model, design, view) {
   }
   const sizeLabel = (piece) =>
     piece.size.map((n) => +n.toFixed(4)).join(" × ") + " mm";
-  $("filamentNote").textContent = assumptions;
   inspect.onchange = () => {
     show();
     showFilament();
@@ -147,7 +146,7 @@ export function setupPrint(scene, model, design, view) {
 
   // The filament for the plate in view, or for all of them.
   function showFilament() {
-    $("filament").hidden = $("filamentNote").hidden = !volumes;
+    $("filament").hidden = !volumes;
     if (!volumes) return;
     const selected = inspect.selectedIndex - 1;
     $("filamentName").textContent =
@@ -226,12 +225,17 @@ export function setupPrint(scene, model, design, view) {
         field.removeAttribute("aria-describedby");
       }
     }
+    $("bedSettings").querySelector("small").textContent =
+      $("bedX").value + " × " + $("bedY").value + " mm";
+    // A field to correct has to be in view.
+    for (const field of invalid) {
+      const fold = field.closest("details");
+      if (fold) fold.open = true;
+    }
     if (invalid.length)
       return message(
         invalid
-          .map((field) =>
-            fieldProblem(field.labels[0].firstChild.data, field),
-          )
+          .map((field) => fieldProblem(field.labels[0].firstChild.data, field))
           .join(" "),
         true,
       );
@@ -276,11 +280,14 @@ export function setupPrint(scene, model, design, view) {
           ),
         );
         data.pieces.forEach((p, i) =>
-          inspect.add(new Option((p.name ?? "Plate " + (i + 1)) + " · " + sizeLabel(p))),
+          inspect.add(
+            new Option((p.name ?? "Plate " + (i + 1)) + " · " + sizeLabel(p)),
+          ),
         );
         inspect.hidden = false;
-        $("splitCount").textContent =
-          data.columns + " × " + data.rows + " pieces";
+        $("splitCount").textContent = multi
+          ? data.columns + " × " + data.rows + " pieces"
+          : "One piece";
         $("fileInfo").textContent = multi
           ? "ZIP · " + data.pieces.length + " files · 3MF or STL"
           : "Single file · 3MF or STL";
@@ -301,6 +308,8 @@ export function setupPrint(scene, model, design, view) {
   form.oninput = (e) => {
     if (["bedX", "bedY"].includes(e.target.id)) $("make").value = "Custom";
     if (["make", "printerModel"].includes(e.target.id)) preset();
+    if (e.target.id === "make" && e.target.value === "Custom")
+      $("bedSettings").open = true;
     if ($("make").value === "Custom") $("printerModel").value = "Custom";
     refresh();
     if (e.target.id === "tabs" && e.target.checked)

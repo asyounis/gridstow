@@ -31,14 +31,12 @@ export function magnetNote(magnets, style) {
 
 // Fill a Magnets section. `read` returns the saved choice, or null when off.
 // Parts also pass `own`, which tells if they override the project setting.
-export function magnetInputs(
-  root,
-  { read, write, own, style, toggle = "line" },
-) {
+export function magnetInputs(root, { read, write, own, style }) {
   const id = (name) => root.id + "-" + name;
+  // On a part the section folds. The project settings show it open.
   root.innerHTML = `
-    <h2>Magnets</h2>
-    <label class="${toggle}">Magnet holes<input id="${id("on")}" type="checkbox"></label>
+    ${root.matches("details") ? "<summary>Magnets <small></small></summary>" : "<h2>Magnets</h2>"}
+    <label class="line">Magnet holes<input id="${id("on")}" type="checkbox"></label>
     <div class="magnetOptions" hidden>
       <label>Magnet size<select id="${id("size")}">${Object.entries(sizes)
         .map(

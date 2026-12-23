@@ -1,4 +1,4 @@
-// The Carrying tray section of the baseplate panel.
+// The Walls and handles section of the baseplate panel.
 import { defaults, fits, gripWidth, limits, margins } from "./engine/walls.js";
 import { current } from "./projectSettings.js";
 
@@ -50,7 +50,7 @@ export function newWalls(w, h) {
 export function wallInputs(root, { read, write, size }) {
   const id = (name) => root.id + "-" + name;
   root.innerHTML = `
-    <h2>Walls</h2>
+    <summary>Walls and handles <small></small></summary>
     <label class="line">Carrying tray<input id="${id("on")}" type="checkbox"></label>
     <div class="wallOptions" hidden>
       <div class="pair">${fields

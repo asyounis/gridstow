@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -244,6 +245,7 @@ try {
     assert.equal(await page.textContent("#partName"), name);
   };
   await one.project("Wide grid");
+  await unfold(page, "#projectSettings");
   await page.fill("#gridSize", "50");
   await page.click("#applyGrid");
   await add("Baseplate 1");

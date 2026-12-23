@@ -83,7 +83,7 @@
         </div>
         <button id="openFitTest">Print a fit test</button>
         <details id="projectSettings">
-          <summary>Project settings</summary>
+          <summary>Project settings <small></small></summary>
           <p>Every part follows these unless you change it on that part.</p>
           <div id="projectMagnets"></div>
           <button id="allMagnets" class="follow" hidden></button>
@@ -179,22 +179,22 @@
               <select id="arrangePlate"></select>
             </section>
             <section>
-              <h2>Printed parts <small>Click or drag</small></h2>
+              <h2 id="printedTitle">Printed parts <small>Click or drag</small></h2>
               <button id="fillDrawer" aria-haspopup="dialog">Auto-fill drawer</button>
               <div id="arrangeParts"></div>
               <label id="placedPicker" hidden>Placed parts<select id="placedParts"></select></label>
               <p id="noParts">Close this layout and add a box, riser or cutout to place it here.</p>
             </section>
             <section>
-              <h2>Fit check <small id="checksSummary" role="status"></small></h2>
+              <h2 id="checkTitle">Fit check <small id="checksSummary" role="status"></small></h2>
               <div id="arrangeChecks"></div>
             </section>
-            <section>
-              <h2>What to print <small id="printTotal"></small></h2>
+            <details class="fold" id="whatToPrint">
+              <summary>What to print <small id="printTotal"></small></summary>
               <ul id="printList"></ul>
-              <div id="layoutFilament"><span>Filament</span><b id="layoutFilamentAmount"></b></div>
+              <div id="layoutFilament"><span><span id="layoutFilamentName">Filament</span></span><b id="layoutFilamentAmount"></b></div>
               <p id="layoutFilamentNote"></p>
-            </section>
+            </details>
             <footer>
               <div><span>Parts placed</span><b id="placedCount"></b></div>
               <div><span>Tallest stack</span><b id="stackHeight"></b></div>
@@ -262,10 +262,10 @@
           </h1>
           <button id="reset"><i data-icon="reset"></i>Reset</button>
         </div>
-        <section id="cutControls" hidden>
+        <section id="cutControls" data-part="Cutout" hidden>
           <button id="openGuide"><i data-icon="help"></i>How to make a cutout</button>
-          <details id="cutObjects" open>
-            <summary>Objects <small id="cutCount"></small></summary>
+          <div id="cutObjects">
+            <h2>Objects <small id="cutCount"></small></h2>
             <input
               type="file"
               id="photo"
@@ -273,22 +273,29 @@
               accept="image/*,.heic,.heif,image/heic,image/heif"
             />
             <input type="file" id="stlFile" hidden accept=".stl,model/stl" />
-            <div class="pair" id="addPocket">
-              <button id="upload"><i data-icon="image"></i>Upload image</button
-              ><button data-stl-upload><i data-icon="cube"></i>Upload STL</button
-              ><button data-shape="rectangle"><i data-icon="rectangle"></i>Add rectangle</button
-              ><button data-shape="circle"><i data-icon="circle"></i>Add circle</button
-              ><button data-shape="hexagon"><i data-icon="hexagon"></i>Add hexagon</button
-              ><button data-shape="slot"><i data-icon="slot"></i>Add slot</button
-              ><button data-hole-grid><i data-icon="holes"></i>Add hole grid</button>
+            <div id="addPocket">
+              <div class="pair">
+                <button id="upload"><i data-icon="image"></i>Upload image</button
+                ><button data-stl-upload><i data-icon="cube"></i>Upload STL</button>
+              </div>
+              <div class="shapes" role="group" aria-label="Add a shape">
+                <button data-shape="rectangle" aria-label="Add rectangle">
+                  <i data-icon="rectangle"></i>Rectangle</button
+                ><button data-shape="circle" aria-label="Add circle">
+                  <i data-icon="circle"></i>Circle</button
+                ><button data-shape="hexagon" aria-label="Add hexagon">
+                  <i data-icon="hexagon"></i>Hexagon</button
+                ><button data-shape="slot" aria-label="Add slot">
+                  <i data-icon="slot"></i>Slot</button
+                ><button data-hole-grid aria-label="Add hole grid">
+                  <i data-icon="holes"></i>Hole grid
+                </button>
+              </div>
             </div>
             <fieldset id="cutArrange" hidden>
-              <legend>Arrange</legend>
+              <legend id="arrangeTitle">Arrange</legend>
               <div class="pair">
-                <button
-                  id="pack"
-                  title="Repack every object into the smallest tray"
-                >
+                <button id="pack" title="Repack every object into the smallest tray">
                   Auto arrange</button
                 ><button
                   id="fitLayout"
@@ -298,7 +305,6 @@
                 </button>
               </div>
             </fieldset>
-
             <div id="objectFields" hidden>
               <select id="objects" aria-label="Selected object"></select>
               <div class="pair">
@@ -311,17 +317,6 @@
                 <label>Hole shape<select id="holeShape"></select></label>
               </div>
               <div class="pair" id="cutNumbers"></div>
-              <div class="pair" id="cutPosition"></div>
-              <fieldset id="cutAlign">
-                <legend>Position in tray</legend>
-                <button data-align="left">Left</button>
-                <button data-align="middleX">Middle X</button>
-                <button data-align="right">Right</button>
-                <button data-align="top">Top</button>
-                <button data-align="middle">Middle Y</button>
-                <button data-align="bottom">Bottom</button>
-                <button data-align="center">Center both axes</button>
-              </fieldset>
               <label
                 >Finger recesses<select id="finger">
                   <option value="off">Off</option>
@@ -331,9 +326,57 @@
               >
               <div class="pair" id="fingerNumbers"></div>
               <div class="pair" id="fingerPosition"></div>
+              <details class="fold" id="cutPlace">
+                <summary>Position and rotation</summary>
+                <div class="pair" id="cutPosition"></div>
+                <fieldset id="cutAlign">
+                  <legend>Position in tray</legend>
+                  <button data-align="left">Left</button>
+                  <button data-align="middleX">Middle X</button>
+                  <button data-align="right">Right</button>
+                  <button data-align="top">Top</button>
+                  <button data-align="middle">Middle Y</button>
+                  <button data-align="bottom">Bottom</button>
+                  <button data-align="center">Center both axes</button>
+                </fieldset>
+              </details>
             </div>
-          </details>
-          <details id="cutLabels" open>
+          </div>
+          <h2 id="outputTitle">Tray type <small id="cutSize"></small></h2>
+          <select id="cutOutput" aria-label="Tray type">
+            <option>Solid block</option>
+            <option>Removable insert</option>
+          </select>
+          <div class="pair" id="insertNumbers"></div>
+          <h2>Height <small id="cutHeightReadout"></small></h2>
+          <label class="line"
+            ><span id="cutAutoName">Automatic height</span
+            ><input type="checkbox" id="cutAuto" checked
+          /></label>
+          <div id="cutManual" hidden>
+            <div class="pair" id="cutHeight">
+              <div class="step">
+                <button aria-label="Decrease cutout height">−</button>
+                <input
+                  type="number"
+                  id="cutHeightValue"
+                  aria-label="Cutout height"
+                  step="any"
+                />
+                <button aria-label="Increase cutout height">+</button>
+              </div>
+              <select id="cutHeightUnit" aria-label="Cutout height unit"></select>
+            </div>
+            <p id="cutHeightNote"></p>
+          </div>
+          <p id="cutGrown" hidden>
+            Taller than the project height, because a pocket needs the room.
+          </p>
+          <label id="lipLine" class="line"
+            >Stacking lip<input type="checkbox" id="cutLip"
+          /></label>
+          <div>
+          <details class="fold" id="cutLabels">
             <summary>Labels <small id="labelCount"></small></summary>
             <button id="addCutLabel" disabled>Add label</button>
             <div id="cutLabelFields" hidden>
@@ -373,22 +416,38 @@
                 /></label>
               </div>
               <div class="pair">
-                <label>From left (mm)<input id="cutLabelX" type="number" min="0" max="720" step="any" /></label>
-                <label>From top (mm)<input id="cutLabelY" type="number" min="0" max="720" step="any" /></label>
+                <label
+                  >From left (mm)<input
+                    id="cutLabelX"
+                    type="number"
+                    min="0"
+                    max="720"
+                    step="any"
+                /></label>
+                <label
+                  >From top (mm)<input
+                    id="cutLabelY"
+                    type="number"
+                    min="0"
+                    max="720"
+                    step="any"
+                /></label>
               </div>
               <div class="pair">
                 <button id="placeLabel">Find space</button
                 ><button id="removeLabel">Delete label</button>
               </div>
               <button id="addLabelRow">Add a row for this label</button>
-              <p>
-                Drag the text to move it, the corner to resize or the circular
-                arrow to rotate. Or type its center position above.
-              </p>
+              <p>Drag the text on the tray to move it, or its corner to resize it.</p>
             </div>
           </details>
-          <details id="cutColors" open>
-            <summary>Filament colors</summary>
+          <details class="fold" id="cutSpace">
+            <summary>Floor and spacing <small></small></summary>
+            <div class="pair" id="cutSettings"></div>
+          </details>
+          <details class="fold" id="cutMagnets"></details>
+          <details class="fold" id="cutColors">
+            <summary>Colors <small></small></summary>
             <div class="pair">
               <label
                 >Body<button
@@ -405,7 +464,7 @@
                 ></button
               ></label>
             </div>
-            <label class="cutToggle"
+            <label class="line"
               >Top color band<input id="cutBandEnabled" type="checkbox"
             /></label>
             <div id="cutBandOptions" hidden>
@@ -426,155 +485,191 @@
                     required
                 /></label>
               </div>
-              <p>Measured from the top, including any stacking lip.</p>
             </div>
           </details>
-          <p id="cutError" role="alert"></p>
-          <h2>Output <small id="cutSize"></small></h2>
-          <select id="cutOutput" aria-label="Cutout type">
-            <option>Solid block</option>
-            <option>Removable insert</option>
-          </select>
-          <h2>Height <small id="cutHeightReadout"></small></h2>
-          <label class="cutToggle"
-            ><span id="cutAutoName">Automatic height</span><input type="checkbox" id="cutAuto" checked
-          /></label>
-          <div class="pair" id="cutHeight">
-            <div class="step">
-              <button aria-label="Decrease cutout height">−</button>
-              <input
-                type="number"
-                id="cutHeightValue"
-                aria-label="Cutout height"
-                step="any"
-              />
-              <button aria-label="Increase cutout height">+</button>
-            </div>
-            <select id="cutHeightUnit" aria-label="Cutout height unit"></select>
           </div>
-          <p id="cutHeightNote"></p>
-          <p id="cutGrown" hidden>
-            Taller than the project height, because a pocket needs the room.
-          </p>
-          <label id="lipLine" class="cutToggle"
-            >Stacking lip<input type="checkbox" id="cutLip"
-          /></label>
-          <div id="cutMagnets"></div>
-          <div class="pair" id="insertNumbers"></div>
-          <div class="pair" id="cutSettings"></div>
-          <p>
-            Spacing is measured between cutouts. Automatic height follows the
-            deepest recess and minimum floor.
-          </p>
         </section>
-        <section id="boxControls" hidden>
-          <p id="tiltNote" hidden>This holder is shaped around its holes, so its size, walls, lip and labels are fixed. You can still change its magnets, colors and print setup. For other sizes, add another holder from the library.</p>
-          <div id="boxShape">
-          <h2>Footprint <small id="cellSize"></small></h2>
-          <div class="pair" id="boxSize"></div>
-          <label class="line"
-            >Half-cell sizes<input id="halfCells" type="checkbox"
-          /></label>
-          <p id="halfNote" hidden>
-            Sizes go in steps of 0.5 cells. The smaller feet also let the box sit halfway between cells in a layout.
+        <section id="boxControls" data-part="Box" hidden>
+          <p id="tiltNote" hidden>
+            This holder is shaped around its holes, so its size, walls, lip and labels
+            are fixed. You can still change its magnets, colors and print setup. For
+            other sizes, add another holder from the library.
           </p>
-          <h2>Height <small id="heightReadout"></small></h2>
-          <div id="boxHeight" class="pair">
-            <div class="step">
-              <button aria-label="Decrease height">−</button>
-              <input
-                type="number"
-                id="box-height"
-                aria-label="Box height"
-                step="any"
-              />
-              <button aria-label="Increase height">+</button>
+          <div id="boxShape">
+            <h2>Size <small id="cellSize"></small></h2>
+            <div class="pair" id="boxSize"></div>
+            <h2 id="boxHeightTitle">Height <small id="heightReadout"></small></h2>
+            <div id="boxHeight" class="pair">
+              <div class="step">
+                <button aria-label="Decrease height">−</button>
+                <input
+                  type="number"
+                  id="box-height"
+                  aria-label="Box height"
+                  step="any"
+                />
+                <button aria-label="Increase height">+</button>
+              </div>
+              <select id="heightUnit" aria-label="Height unit">
+                <option value="U">Units (U)</option>
+                <option value="mm">Millimeters</option>
+                <option value="cm">Centimeters</option>
+                <option value="m">Meters</option>
+                <option value="in">Inches</option>
+                <option value="ft">Feet</option>
+              </select>
             </div>
-            <select id="heightUnit" aria-label="Height unit">
-              <option value="U">Grid units (U)</option>
-              <option value="mm">Millimeters</option>
-              <option value="cm">Centimeters</option>
-              <option value="m">Meters</option>
-              <option value="in">Inches</option>
-              <option value="ft">Feet</option>
-            </select>
-          </div>
-          <p id="heightNote"></p>
-          <p id="followsHeight" class="follows" hidden>Follows the project settings.</p>
-          <button id="followHeight" class="follow" type="button" hidden>Restore project default</button>
-          <h2>Thickness <small>Millimeters</small></h2>
-          <div class="pair" id="boxThickness"></div>
-          <h2>Compartments <small id="compartmentSize"></small></h2>
-          <div class="segments" id="dividerStyle" role="group" aria-label="Divider style">
-            <button data-style="straight">Straight</button>
-            <button data-style="diagonal">Diagonal</button>
-          </div>
-          <div class="pair" id="boxCompartments"></div>
-          <div id="diagonalOptions" hidden>
-            <div class="pair" id="boxSlots"></div>
-            <div class="segments" id="dividerLean" role="group" aria-label="Divider direction">
-              <button data-lean="left">Lean left</button>
-              <button data-lean="right">Lean right</button>
-            </div>
-          </div>
-          <label class="line"
-            >Scooped front<input id="scoop" type="checkbox"
-          /></label>
-          <h2>Finger cutouts <small id="notchSize"></small></h2>
-          <div class="segments" id="notchSides" role="group" aria-label="Walls with finger cutouts">
-            <button data-side="front">Front</button>
-            <button data-side="back">Back</button>
-            <button data-side="left">Left</button>
-            <button data-side="right">Right</button>
-          </div>
-          <div class="pair" id="notchOptions" hidden></div>
-          <p id="notchNote"></p>
-          <label class="line"
-            >Stacking lip<input id="stackable" type="checkbox"
-          /></label>
-          <label class="line"
-            >Label shelf<input id="labelToggle" type="checkbox"
-          /></label>
-          <div id="labelOptions" hidden>
+            <p id="heightNote"></p>
+            <p id="followsHeight" class="follows" hidden>
+              Follows the project settings.
+            </p>
+            <button id="followHeight" class="follow" type="button" hidden>
+              Restore project default
+            </button>
+            <h2 id="compartmentsTitle">
+              Compartments <small id="compartmentSize"></small>
+            </h2>
             <div
               class="segments"
-              id="labelMode"
+              id="dividerStyle"
               role="group"
-              aria-label="Label style"
+              aria-label="Divider style"
             >
-              <button data-mode="blank">Blank</button>
-              <button data-mode="engrave">Engrave</button>
-              <button data-mode="raised">Raised</button>
+              <button data-style="straight">Straight</button>
+              <button data-style="diagonal">Diagonal</button>
             </div>
-            <div id="lettering" hidden>
-              <label for="labelText">Label text</label>
-              <input id="labelText" placeholder="M3 Bolts" maxlength="40" />
-              <label for="labelPicture">Picture</label>
-              <select id="labelPicture"><option value="">None</option></select>
+            <div class="pair" id="boxCompartments"></div>
+            <div id="diagonalOptions" hidden>
+              <div class="pair" id="boxSlots"></div>
+              <div
+                class="segments"
+                id="dividerLean"
+                role="group"
+                aria-label="Divider direction"
+              >
+                <button data-lean="left">Lean left</button>
+                <button data-lean="right">Lean right</button>
+              </div>
+            </div>
+            <label class="line"
+              >Stacking lip<input id="stackable" type="checkbox"
+            /></label>
+            <label class="line"
+              >Label shelf<input id="labelToggle" type="checkbox"
+            /></label>
+            <div id="labelOptions" hidden>
+              <div
+                class="segments"
+                id="labelMode"
+                role="group"
+                aria-label="Label style"
+              >
+                <button data-mode="blank">Blank</button>
+                <button data-mode="engrave">Engrave</button>
+                <button data-mode="raised">Raised</button>
+              </div>
+              <div id="lettering" hidden>
+                <label for="labelText">Label text</label>
+                <input id="labelText" placeholder="M3 Bolts" maxlength="40" />
+                <label for="labelPicture">Picture</label>
+                <select id="labelPicture">
+                  <option value="">None</option>
+                </select>
+              </div>
             </div>
           </div>
-          <label class="line"
-            >Lid<input id="lidToggle" type="checkbox"
-          /></label>
-          <div id="lidOptions" hidden>
-            <label for="lidType">Lid type</label>
-            <select id="lidType"></select>
-            <label for="lidGap">Gap on each side (mm)</label>
-            <input id="lidGap" type="number" step="any" required />
-            <p id="lidNote"></p>
-          </div>
-          </div>
-          <div id="boxMagnets"></div>
-          <p id="boxError" role="alert"></p>
         </section>
-        <section id="riserControls" hidden>
-          <h2>Footprint <small id="riserCellSize"></small></h2>
+        <div data-part="Box" hidden>
+          <div id="boxDetails">
+            <details class="fold" id="boxFingers">
+              <summary>Finger access <small></small></summary>
+              <label class="line"
+                >Scooped front<input id="scoop" type="checkbox"
+              /></label>
+              <h2 id="notchTitle">Finger cutouts <small id="notchSize"></small></h2>
+              <div
+                class="segments"
+                id="notchSides"
+                role="group"
+                aria-label="Walls with finger cutouts"
+              >
+                <button data-side="front">Front</button>
+                <button data-side="back">Back</button>
+                <button data-side="left">Left</button>
+                <button data-side="right">Right</button>
+              </div>
+              <div class="pair" id="notchOptions" hidden></div>
+              <p id="notchNote"></p>
+            </details>
+            <details class="fold" id="boxLid">
+              <summary>Lid <small></small></summary>
+              <label class="line">Lid<input id="lidToggle" type="checkbox" /></label>
+              <div id="lidOptions" hidden>
+                <label for="lidType">Lid type</label>
+                <select id="lidType"></select>
+                <label for="lidGap">Gap on each side (mm)</label>
+                <input id="lidGap" type="number" step="any" required />
+                <p id="lidNote"></p>
+              </div>
+            </details>
+            <details class="fold" id="boxWalls">
+              <summary>Thickness and half cells <small></small></summary>
+              <h2 id="thicknessTitle">Thickness <small>Millimeters</small></h2>
+              <div class="pair" id="boxThickness"></div>
+              <label class="line"
+                >Half-cell sizes<input id="halfCells" type="checkbox"
+              /></label>
+            </details>
+          </div>
+          <details class="fold" id="boxMagnets"></details>
+          <details class="fold" id="boxColors">
+            <summary>Colors <small></small></summary>
+            <div class="pair">
+              <label
+                >Body<button
+                  type="button"
+                  id="bodyColor"
+                  data-filament="Body"
+                ></button
+              ></label>
+              <label id="textSwatch"
+                >Text<button
+                  type="button"
+                  id="textColor"
+                  data-filament="Text"
+                ></button
+              ></label>
+            </div>
+            <label class="line"
+              >Top color band<input id="bandEnabled" type="checkbox"
+            /></label>
+            <div class="pair" id="bandOptions" hidden>
+              <label
+                >Top color<button
+                  type="button"
+                  id="bandColor"
+                  data-filament="Top color"
+                ></button
+              ></label>
+              <label
+                >Height (mm)<input
+                  type="number"
+                  step="any"
+                  min="0.2"
+                  value="3"
+                  id="bandHeight"
+              /></label>
+            </div>
+          </details>
+        </div>
+        <section id="riserControls" data-part="Riser" hidden>
+          <h2>Size <small id="riserCellSize"></small></h2>
           <div class="pair" id="riserSize"></div>
           <h2>Height <small id="riserReadout"></small></h2>
           <div class="pair" id="riserHeights"></div>
           <label for="riserUnit">Height unit</label>
           <select id="riserUnit">
-            <option value="U">Grid units (U)</option>
+            <option value="U">Units (U)</option>
             <option value="mm">Millimeters</option>
             <option value="cm">Centimeters</option>
             <option value="m">Meters</option>
@@ -582,17 +677,28 @@
             <option value="ft">Feet</option>
           </select>
           <p id="riserNote"></p>
-          <p id="riserFollows" class="follows" hidden>Follows the project settings.</p>
-          <button id="riserFollow" class="follow" type="button" hidden>Restore project default</button>
-          <h2>Thickness <small>Millimeters</small></h2>
-          <div class="pair" id="riserThickness"></div>
-          <div id="riserMagnets"></div>
-          <p id="riserError" role="alert"></p>
+          <p id="riserFollows" class="follows" hidden>
+            Follows the project settings.
+          </p>
+          <button id="riserFollow" class="follow" type="button" hidden>
+            Restore project default
+          </button>
         </section>
-        <section id="plateControls">
-          <h2>Grid size <small id="pitch">42 mm per unit</small></h2>
+        <div data-part="Riser" hidden>
+          <details class="fold" id="riserWalls">
+            <summary>Wall thickness <small></small></summary>
+            <div class="pair" id="riserThickness"></div>
+          </details>
+          <details class="fold" id="riserMagnets"></details>
+          <details class="fold" id="riserColors">
+            <summary>Color <small></small></summary>
+            <button type="button" id="riserColor" data-filament="Body"></button>
+          </details>
+        </div>
+        <section id="plateControls" data-part="Baseplate">
+          <h2 id="plateSizeTitle">Size <small id="pitch"></small></h2>
           <div class="segments" id="mode" role="group" aria-label="Size units">
-            <button>Gridfinity units</button><button>Dimensions</button>
+            <button>Grid cells</button><button>Dimensions</button>
           </div>
           <div id="unitRow" hidden>
             <label for="unit">Length unit</label>
@@ -610,27 +716,17 @@
           /></label>
           <p id="plateHalvesNote" hidden></p>
           <div id="alignment" hidden>
-            <h2>Grid alignment <small id="fitSize"></small></h2>
-            <div
-              class="segments"
-              id="alignX"
-              role="group"
-              aria-label="X alignment"
-            >
+            <h2 id="alignTitle">Grid alignment <small id="fitSize"></small></h2>
+            <div class="segments" id="alignX" role="group" aria-label="X alignment">
               <button>Left</button><button>Center</button><button>Right</button>
             </div>
-            <div
-              class="segments"
-              id="alignY"
-              role="group"
-              aria-label="Y alignment"
-            >
+            <div class="segments" id="alignY" role="group" aria-label="Y alignment">
               <button>Back</button><button>Center</button><button>Front</button>
             </div>
             <div id="padding" aria-live="polite"></div>
           </div>
         </section>
-        <section id="plateStyle">
+        <section id="plateStyle" data-part="Baseplate">
           <h2>Plate style</h2>
           <div class="pair" id="styles">
             <button data-style="lightweight" aria-pressed="true">
@@ -666,64 +762,22 @@
           </div>
           <p id="description"></p>
         </section>
-        <section id="plateWalls"></section>
-        <section id="plateMagnets"></section>
-        <section id="boxColors" hidden>
-          <h2>Filament colors</h2>
-          <div class="pair">
-            <label
-              >Body<button
-                type="button"
-                id="bodyColor"
-                data-filament="Body"
-              ></button
-            ></label>
-            <label id="textSwatch"
-              >Text<button
-                type="button"
-                id="textColor"
-                data-filament="Text"
-              ></button
-            ></label>
-          </div>
-          <label class="line"
-            >Top color band<input id="bandEnabled" type="checkbox"
-          /></label>
-          <div class="pair" id="bandOptions" hidden>
-            <label
-              >Top color<button
-                type="button"
-                id="bandColor"
-                data-filament="Top color"
-              ></button
-            ></label>
-            <label
-              >Height (mm)<input
-                type="number"
-                step="any"
-                min="0.2"
-                value="3"
-                id="bandHeight"
-            /></label>
-          </div>
-          <small id="bandHint" hidden
-            >Measured from the top, including any lip. Text keeps its own
-            color.</small
-          >
-        </section>
-        <section id="riserColors" hidden>
-          <h2>Filament color</h2>
-          <button type="button" id="riserColor" data-filament="Body"></button>
-        </section>
-        <section id="plateColors">
-          <h2>Preview color</h2>
-          <button
-            type="button"
-            id="plateColor"
-            data-filament="Preview color"
-          ></button>
-        </section>
+        <div data-part="Baseplate">
+          <details class="fold" id="plateWalls"></details>
+          <details class="fold" id="plateMagnets"></details>
+          <details class="fold" id="plateColors">
+            <summary>Preview color <small></small></summary>
+            <button
+              type="button"
+              id="plateColor"
+              data-filament="Preview color"
+            ></button>
+          </details>
+        </div>
         <footer>
+          <p id="cutError" class="problem" role="alert"></p>
+          <p id="boxError" class="problem" role="alert"></p>
+          <p id="riserError" class="problem" role="alert"></p>
           <div><span>Footprint</span><b id="footprint"></b></div>
           <div><span id="cellLabel">Grid cells</span><b id="cells"></b></div>
           <button id="next">Print setup →</button>
@@ -736,7 +790,7 @@
         </div>
         <form id="printer">
           <section>
-            <h2>Build plate <small>Millimeters</small></h2>
+            <h2>Printer</h2>
             <div class="pair">
               <label
                 >Manufacturer<select id="make">
@@ -752,8 +806,13 @@
                   <option hidden>Custom</option>
                 </select></label
               >
+            </div>
+          </section>
+          <details class="fold" id="bedSettings">
+            <summary>Print bed <small></small></summary>
+            <div class="pair">
               <label
-                >Width (X)<input
+                >Width (mm)<input
                   id="bedX"
                   type="number"
                   min="1"
@@ -763,7 +822,7 @@
                   required
               /></label>
               <label
-                >Depth (Y)<input
+                >Depth (mm)<input
                   id="bedY"
                   type="number"
                   min="1"
@@ -774,7 +833,7 @@
               /></label>
             </div>
             <label class="line"
-              >Edge margin per side<input
+              >Edge margin per side (mm)<input
                 type="number"
                 id="margin"
                 min="0"
@@ -786,7 +845,7 @@
             <label class="line"
               >Allow 90° rotation<input type="checkbox" id="rotate" checked
             /></label>
-          </section>
+          </details>
           <section id="fitSheetPanel" hidden>
             <h2>Cutout fit test <small id="sheetSize"></small></h2>
             <label class="line"
@@ -827,13 +886,14 @@
             Boxes and risers print in one piece, and a lid is a separate file.
             Check the overall height against your printer’s Z limit.
           </p>
-          <section id="splitting">
-            <h2>Split layout <small id="splitCount"></small></h2>
-            <select id="strategy" aria-label="Split layout">
+          <details class="fold" id="splitting">
+            <summary>Splitting and connectors <small id="splitCount"></small></summary>
+            <label class="field"
+              >How to split<select id="strategy">
               <option value="balanced">Balanced pieces</option>
               <option value="first">Fill from back left</option>
               <option value="last">Fill from front right</option>
-            </select>
+            </select></label>
             <div class="pair limits">
               <label>Max cells (X)<select id="maxX"></select></label>
               <label>Max cells (Y)<select id="maxY"></select></label>
@@ -874,12 +934,11 @@
                 Dovetails apply only to split plates.
               </p>
             </div>
-          </section>
+          </details>
         </form>
         <footer>
           <div id="status" role="status"></div>
-          <div id="filament" hidden><span id="filamentName"></span><b id="filamentAmount"></b></div>
-          <small id="filamentNote" hidden></small>
+          <div id="filament" hidden><span><span id="filamentName">Filament</span></span><b id="filamentAmount"></b></div>
           <button id="export" disabled>
             <i data-icon="download"></i
             ><span id="downloadLabel">Generate and download</span>
@@ -899,12 +958,12 @@
             <p>Have a 3D model? Upload it for a pocket shaped to the part.</p>
             <button data-stl-upload><i data-icon="cube"></i>Upload STL</button>
             <p>Hard to photograph? Measure it and add a pocket by hand.</p>
-            <div class="pair">
-              <button data-shape="rectangle"><i data-icon="rectangle"></i>Add rectangle</button
-              ><button data-shape="circle"><i data-icon="circle"></i>Add circle</button
-              ><button data-shape="hexagon"><i data-icon="hexagon"></i>Add hexagon</button
-              ><button data-shape="slot"><i data-icon="slot"></i>Add slot</button
-              ><button data-hole-grid><i data-icon="holes"></i>Add hole grid</button>
+            <div class="shapes" role="group" aria-label="Add a shape">
+              <button data-shape="rectangle" aria-label="Add rectangle"><i data-icon="rectangle"></i>Rectangle</button
+              ><button data-shape="circle" aria-label="Add circle"><i data-icon="circle"></i>Circle</button
+              ><button data-shape="hexagon" aria-label="Add hexagon"><i data-icon="hexagon"></i>Hexagon</button
+              ><button data-shape="slot" aria-label="Add slot"><i data-icon="slot"></i>Slot</button
+              ><button data-hole-grid aria-label="Add hole grid"><i data-icon="holes"></i>Hole grid</button>
             </div>
             <p class="photoPrivacy">
               Photos and STL files stay on your device. Grid Stow detects outlines in your browser.
@@ -989,7 +1048,7 @@
           <img src="help/baseplate.jpg" width="1200" height="900" loading="lazy" alt="Baseplate panel with the size mode, size, alignment and plate style marked 1 to 4" />
           <figcaption>
             <h2>Fit a baseplate</h2>
-            <p>Line a drawer, or turn on walls and handles for a tray you can carry.</p>
+            <p>Line a drawer, or open <b>Walls and handles</b> to make a tray you can carry.</p>
             <ol>
               <li>Count grid cells, or choose <b>Dimensions</b> to use the size of your drawer.</li>
               <li>Enter the width and length. <b>Half cells</b> can fill a leftover strip.</li>
@@ -999,15 +1058,15 @@
           </figcaption>
         </figure>
         <figure>
-          <img src="help/box.jpg" width="1200" height="900" loading="lazy" alt="Box panel with compartments, finger cutouts, stacking lip and label shelf marked 1 to 4, next to a box with two compartments" />
+          <img src="help/box.jpg" width="1200" height="900" loading="lazy" alt="Box panel with compartments, stacking lip, label shelf and the closed Finger access section marked 1 to 4, next to a box with two compartments" />
           <figcaption>
             <h2>Make a box</h2>
-            <p>Set the size first, or turn on <b>Half-cell sizes</b> for 1.5 × 1. A <b>Lid</b> is optional.</p>
+            <p>Set the size first. Point at a <b>?</b>, or tap it, to see what a setting does.</p>
             <ol>
               <li>Split the box into compartments.</li>
-              <li>Add <b>Finger cutouts</b> to a wall, to reach what’s inside.</li>
               <li>Turn on the <b>Stacking lip</b> so other parts lock on top.</li>
               <li>Add a <b>Label shelf</b> with a name or picture.</li>
+              <li>Click a title such as <b>Finger access</b> or <b>Lid</b> for more settings.</li>
             </ol>
           </figcaption>
         </figure>
@@ -1029,7 +1088,7 @@
             <p>The library has ready-made screw bins, battery holders, drawer baseplates and more.</p>
             <ol>
               <li>Search for what you want to store.</li>
-              <li>Or browse the categories and filters.</li>
+              <li>Or browse the categories. <b>Filters</b> narrow them down by size.</li>
               <li>Click a part to add it. <b>Save to my library</b> keeps your own parts here too.</li>
             </ol>
           </figcaption>
@@ -1040,7 +1099,7 @@
             <h2>Add magnets</h2>
             <p>Magnets are optional and keep parts from sliding or lifting.</p>
             <ol>
-              <li>Turn on magnet holes and pick the size of your magnets. Do the same for the parts that sit on the baseplate.</li>
+              <li>Open <b>Magnets</b>, turn on the holes and pick the size of your magnets. Do the same for the parts that sit on the baseplate.</li>
             </ol>
           </figcaption>
         </figure>
@@ -1122,10 +1181,10 @@
           </figcaption>
         </figure>
         <figure>
-          <img src="guide/5-grid.jpg" width="1200" height="900" loading="lazy" alt="Add hole grid and the hole shape, wall, columns and rows outlined, with a grid of round holes in the tray" />
+          <img src="guide/5-grid.jpg" width="1200" height="900" loading="lazy" alt="The Hole grid button and the hole shape, wall, columns and rows outlined, with a grid of round holes in the tray" />
           <figcaption>
             <h2>Or add a hole grid</h2>
-            <p>For a set of bits, sockets or batteries, choose <b>Add hole grid</b>. Pick the hole shape and size, then set the columns, rows and the wall between holes.</p>
+            <p>For a set of bits, sockets or batteries, choose <b>Hole grid</b>. Pick the hole shape and size, then set the columns, rows and the wall between holes.</p>
           </figcaption>
         </figure>
         <figure>
@@ -1146,11 +1205,11 @@
           <img src="guide/8-labels.jpg" width="1200" height="900" loading="lazy" alt="A label on the tray with its text and style settings outlined" />
           <figcaption>
             <h2>Add labels</h2>
-            <p>Choose <b>Add label</b> and type the text. Drag it on the tray to move it, or drag its corner to resize it. Pick flush, engraved or extruded lettering.</p>
+            <p>Open <b>Labels</b>, choose <b>Add label</b> and type the text. Drag it on the tray to move it, or drag its corner to resize it. Pick flush, engraved or extruded lettering.</p>
           </figcaption>
         </figure>
         <figure>
-          <img src="guide/9-tray.jpg" width="1200" height="900" loading="lazy" alt="Output, height and stacking lip settings outlined" />
+          <img src="guide/9-tray.jpg" width="1200" height="900" loading="lazy" alt="Tray type and automatic height settings outlined" />
           <figcaption>
             <h2>Choose the tray</h2>
             <p>A <b>Solid block</b> sits on a baseplate. A <b>Removable insert</b> drops into a box. Height follows the deepest pocket unless you turn <b>Automatic height</b> off. Magnet holes help a block stay put.</p>
@@ -1289,10 +1348,11 @@
       <input id="librarySearch" type="search" placeholder="Search for AA, M3x12, 1/4 bits…" autocomplete="off" spellcheck="false" />
       <div id="libraryBody">
         <div id="librarySide">
-          <nav id="libraryTree" aria-label="Categories"></nav>
-          <div id="libraryFilters" role="group" aria-label="Filters">
+          <details id="libraryFilters">
+            <summary>Filters <small id="filterCount"></small></summary>
             <button id="clearFilters" hidden>Clear filters</button>
-          </div>
+          </details>
+          <nav id="libraryTree" aria-label="Categories"></nav>
         </div>
         <div id="libraryMain">
           <div id="myLibrary" hidden>

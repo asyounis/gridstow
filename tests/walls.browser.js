@@ -1,5 +1,6 @@
 // Turn a baseplate into a carrying tray, download it and use it in a layout.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -28,6 +29,7 @@ try {
   await page.click("#cardPlate");
   assert.equal(await page.isChecked("#plateWalls-on"), false);
   assert.equal(await text("#footprint"), "210 × 168 mm");
+  await unfold(page, "#plateWalls");
   await page.check("#plateWalls-on");
   assert.equal(await text("#footprint"), "223.5 × 174.3 mm");
   assert.equal(await pressed('[data-style="solid"]'), "true");

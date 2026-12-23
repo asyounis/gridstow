@@ -1,5 +1,6 @@
 // Set magnets in all three editors, and check that they save and download.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -52,6 +53,7 @@ try {
       await page.click('#emptyCut [data-shape="rectangle"]');
       await page.waitForSelector("#next:enabled");
     }
+    await unfold(page, "#" + id);
     const field = (name) => `#${id}-${name}`;
     // A new part starts without magnets, whatever the last part used.
     assert.equal(await page.isChecked(field("on")), false);
@@ -93,6 +95,7 @@ try {
     "cutMagnets",
   ].entries()) {
     await page.locator(".partButton").nth(i).click();
+    await unfold(page, "#" + id);
     await page.waitForSelector(`#${id}-diameter`);
     assert.equal(await page.inputValue(`#${id}-diameter`), "8");
     assert.equal(await page.inputValue(`#${id}-side`), "0.5");

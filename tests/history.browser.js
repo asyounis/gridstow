@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -91,6 +92,7 @@ try {
   await page.mouse.up();
   await tray();
   await step();
+  await unfold(page, "#projectSettings");
   await page.check("#projectMagnets-on");
   await step();
   await click("#newArrangement");
@@ -137,6 +139,7 @@ try {
   // Undo on the print page stays there.
   await click("#steps button:last-child:not([disabled])");
   const bed = await page.inputValue("#bedX");
+  await unfold(page, "#bedSettings");
   await page.fill("#bedX", "199");
   await key("Tab");
   await key("ControlOrMeta+z");

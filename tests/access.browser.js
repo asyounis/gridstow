@@ -1,5 +1,6 @@
 // Use the app with only a keyboard, and check what a screen reader is told.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 
@@ -54,6 +55,7 @@ try {
   await focused("#setupTitle");
 
   // A wrong value is named in words, and the field points to the message.
+  await unfold(page, "#bedSettings");
   await page.fill("#margin", "500");
   await page.waitForSelector(
     '#status:text("Edge margin per side: enter a number from 0 to 100.")',
@@ -81,6 +83,7 @@ try {
   await press('#emptyCut [data-shape="rectangle"]');
   await focused("#cutWidth");
   await page.waitForSelector("#next:enabled");
+  await unfold(page, "#cutPlace", "#cutLabels");
   await page.fill("#cut-x", "14");
   await page.keyboard.press("Enter");
   await label("#layout", "centered 14 mm from the left");

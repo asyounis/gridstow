@@ -113,6 +113,8 @@ try {
     const x = box.x + box.width / 2 - width / 2;
     await shoot(name, { x, y: box.y - 12, width, height }, ...targets);
   }
+  const unfold = (id) =>
+    page.evaluate((id) => (document.querySelector(id).open = true), id);
   const small = { width: 1060, height: 722 };
   const tall = { width: 1200, height: 880 };
 
@@ -149,7 +151,7 @@ try {
     '#addPocket [data-shape="circle"]',
     '#addPocket [data-shape="hexagon"]',
     '#addPocket [data-shape="slot"]',
-    "label:has(> #cutWidth)",
+    ".pair > :has(#cutWidth)",
   );
 
   await page.click("#addPocket [data-hole-grid]");
@@ -172,14 +174,15 @@ try {
   await editor(
     cutout + "6-pocket",
     "#cutName",
-    "label:has(> #cut-depth)",
-    "label:has(> #cut-gap)",
-    "label:has(> #finger)",
+    ".pair > :has(#cut-depth)",
+    ".pair > :has(#cut-gap)",
+    ".field:has(> #finger)",
   );
   await page.click("#pack");
   await settled();
   await editor(cutout + "7-arrange", "#cutObjects", "#pack");
 
+  await unfold("#cutLabels");
   await page.click("#addCutLabel");
   await page.fill("#cutLabelText", "WORKSHOP");
   await page.fill("#cutLabelSize", "12");
@@ -196,10 +199,9 @@ try {
   await page.mouse.click(1010, 400);
   await editor(
     cutout + "9-tray",
-    "h2:has(+ #cutOutput)",
+    "#outputTitle",
     "#cutOutput",
-    "#cutHeight",
-    "label:has(> #cutAuto)",
+    ".line:has(> #cutAuto)",
   );
   await page.click("#cutView");
   await page.waitForTimeout(800);
@@ -231,6 +233,8 @@ try {
   await page.fill("#size0", "220");
   await page.fill("#size1", "300");
   await settled();
+  await page.setViewportSize({ width: 1240, height: 850 });
+  await settled();
   await editor(
     help + "baseplate",
     "#plateControls h2",
@@ -239,6 +243,7 @@ try {
     "#alignment",
     "#styles",
   );
+  await page.setViewportSize(small);
   await page.click("#next");
   await page.waitForSelector("#export:enabled");
   await page.waitForTimeout(800);
@@ -249,14 +254,17 @@ try {
     "#export",
   );
   await page.click('#steps button:text("Design")');
+  await unfold("#plateMagnets");
   await page.check("#plateMagnets-on");
   await settled();
-  await editor(help + "magnets", "#plateStyle", "#plateMagnets");
+  await editor(help + "magnets", "#plateWalls", "#plateMagnets");
 
   await box("Bolts", 2, 1, 3);
   await box("Screws", 2, 3, 6);
   await page.fill("#box-columns", "2");
+  await unfold("#boxFingers");
   await page.check("#scoop");
+  await page.click("#boxFingers > summary");
   await page.check("#stackable");
   await page.check("#labelToggle");
   await page.click('#labelMode [data-mode="raised"]');
@@ -264,21 +272,17 @@ try {
   await settled();
   await editor(
     help + "box",
-    "h2:has(+ #dividerStyle)",
+    "#compartmentsTitle",
     "#boxCompartments",
-    "#notchSides",
-    "label:has(> #stackable)",
-    "label:has(> #labelToggle)",
+    ".line:has(> #stackable)",
+    ".line:has(> #labelToggle)",
+    "#boxFingers > summary",
   );
   await editor(help + "view", "#design .title", "#views", "#measure", "#zoom");
 
   const wide = { x: 0, y: 78, width: 1060, height: 795 };
   await page.setViewportSize({ width: 1060, height: 873 });
   await page.click("#closePart");
-  // Folded settings leave room for the layouts and parts.
-  await page.evaluate(
-    () => (document.getElementById("projectSettings").open = false),
-  );
   await shoot(help + "parts", wide, ".choices", "#addFromLibrary", "#parts");
 
   await page.click("#newArrangement");

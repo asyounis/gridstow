@@ -13,6 +13,8 @@ import {
 } from "./box.js";
 import { defaultBox, defaultRiser } from "./defaults.js";
 import { riserGeometry, riserInputs } from "./riser.js";
+import { showNotes } from "./foldNotes.js";
+import { addTips } from "./tips.js";
 import { magnetInputs } from "./magnets.js";
 import {
   current as project,
@@ -322,15 +324,19 @@ function updateBox() {
   const notches = notchSize(box);
   $("notchSize").textContent = notches.size;
   $("notchNote").textContent = notches.note;
+  showNotes("Box", box);
   updateSolid(box, editorGeometry, $("boxError"));
 }
 const syncRiser = riserInputs(riser, updateRiser, units);
 function updateRiser() {
   $("cells").textContent = riser.bodyMM + " mm";
   $("riserCellSize").textContent = project.pitch + " mm per cell";
+  showNotes("Riser", riser);
   updateSolid(riser, riserGeometry, $("riserError"));
 }
 
+const showPlateNotes = () =>
+  showNotes("Baseplate", { walls, magnets, color: $("plateColor").value });
 function update(editing) {
   const { pitch } = project;
   plate = plateLayout({ dimensions, custom, halfCells, alignX, alignY, pitch });
@@ -346,8 +352,8 @@ function update(editing) {
     display(outer.widthMM) + " × " + lengthLabel(outer.depthMM);
   $("cells").textContent = width * depth;
   $("unitRow").hidden = $("alignment").hidden = !custom;
-  $("pitch").textContent = lengthLabel(pitch) + " per unit";
-  $("fitSize").textContent = width + " × " + depth + " units";
+  $("pitch").textContent = lengthLabel(pitch) + " per cell";
+  $("fitSize").textContent = width + " × " + depth + " cells";
   $("padding").innerHTML = `
     <div>X padding <b>Left ${lengthLabel(left)} · Right ${lengthLabel(right)}</b></div>
     <div>Y padding <b>Back ${lengthLabel(back)} · Front ${lengthLabel(front)}</b></div>`;
@@ -364,6 +370,7 @@ function update(editing) {
   }
   syncWalls();
   syncMagnets();
+  showPlateNotes();
   select("mode", +custom);
   $("plateHalves").checked = halfCells;
   const room =
@@ -478,6 +485,7 @@ const syncMagnets = magnetInputs($("plateMagnets"), {
 });
 const syncPlateColor = filamentPicker($("plateColor"), (hex) => {
   model.material.color.set(hex);
+  showPlateNotes();
   render();
 });
 let library;
@@ -582,9 +590,12 @@ function showPart(type, in3d) {
   isBox = type === "Box";
   isRiser = type === "Riser";
   isCut = type === "Cutout";
+  for (const id of ["cutError", "boxError", "riserError"])
+    $(id).textContent = "";
+  for (const group of document.querySelectorAll("#design > [data-part]"))
+    group.hidden = group.dataset.part !== type;
   const isPlate = type === "Baseplate";
   modelHeight = 0;
-  $("cutControls").hidden = !isCut;
   $("cellLabel").textContent = isCut
     ? "Overall height"
     : isBox
@@ -592,16 +603,6 @@ function showPart(type, in3d) {
       : isRiser
         ? "Lifts bins by"
         : "Grid cells";
-  for (const id of [
-    "plateControls",
-    "plateStyle",
-    "plateWalls",
-    "plateMagnets",
-  ])
-    $(id).hidden = !isPlate;
-  $("boxControls").hidden = $("boxColors").hidden = !isBox;
-  $("riserControls").hidden = $("riserColors").hidden = !isRiser;
-  $("plateColors").hidden = !isPlate;
   $("next").disabled = $("steps").children[1].disabled = false;
   model.material.flatShading = !isPlate;
   model.material.needsUpdate = true;
@@ -730,6 +731,7 @@ function restore(part, in3d) {
   showPart(type, in3d);
 }
 library = projects(snapshot, restore);
+addTips();
 for (const event of ["input", "change", "click", "focusout"])
   document.addEventListener(event, (e) => {
     if (

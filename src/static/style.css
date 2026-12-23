@@ -566,18 +566,18 @@ canvas {
 #setup .pair input {
   margin-top: 6px;
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) .line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: 14px;
   color: var(--ink);
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) .line input {
   width: 76px;
   flex: none;
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input[type="checkbox"] {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) .line input[type="checkbox"] {
   appearance: none;
   width: 35px;
   height: 20px;
@@ -587,7 +587,7 @@ canvas {
   background: var(--control);
   padding: 3px;
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input[type="checkbox"]::after {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) input[type="checkbox"]::after {
   content: "";
   display: block;
   width: 14px;
@@ -595,16 +595,16 @@ canvas {
   border-radius: 50%;
   background: white;
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) .line input:checked {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) .line input:checked {
   background: var(--red);
 }
-:is(#boxControls, #boxColors, #riserControls, #plateControls, #plateWalls, #plateMagnets, #setup, #projectSettings, #autofill, #fitTest) input:checked::after {
+:is(#design, #setup, #projectSettings, #autofill, #fitTest) input:checked::after {
   margin-left: auto;
 }
 #setup input:invalid {
   border-color: var(--red);
 }
-.magnetOptions > label {
+.magnetOptions > :is(label, .field) {
   display: block;
   margin: 12px 0;
 }
@@ -631,11 +631,6 @@ canvas {
 }
 .wallOptions h2 {
   margin-top: 16px;
-}
-#boxMagnets,
-#riserMagnets,
-#cutMagnets {
-  margin-top: 20px;
 }
 .limits {
   margin-top: 12px;
@@ -886,7 +881,11 @@ label[for="riserUnit"] {
 #lidOptions {
   margin-top: 12px;
 }
-#lidOptions label {
+#lidOptions > .tipRow {
+  display: flex;
+  margin-top: 12px;
+}
+#lidOptions > label {
   display: block;
   margin-top: 12px;
 }
@@ -924,18 +923,17 @@ label[for="labelPicture"] {
 #boxControls #boxHeight button {
   width: 24px;
 }
-#boxError,
-#riserError {
+.problem {
+  margin: 0 0 10px;
   color: var(--red);
 }
-#boxError:empty,
-#riserError:empty {
+.problem:empty {
   display: none;
 }
-:is(#boxControls, #riserControls) .step button {
+:is(#boxControls, #boxDetails, #riserControls) .step button {
   width: 26px;
 }
-:is(#boxControls, #riserControls) .step input {
+:is(#boxControls, #boxDetails, #riserControls) .step input {
   font-size: 14px;
 }
 @media (max-width: 820px) {
@@ -981,14 +979,8 @@ label[for="labelPicture"] {
     font-size: 12px;
     line-height: 1.4;
   }
-  #design:has(:is(#boxControls, #riserControls):not([hidden])) section:last-of-type {
-    padding: 12px 0;
-  }
 }
 
-#boxColors {
-  padding: 16px 0;
-}
 #boxColors input:not([type="checkbox"]) {
   display: block;
   margin-top: 6px;
@@ -1003,9 +995,6 @@ label[for="labelPicture"] {
 #bandOptions {
   margin: 12px 0 8px;
 }
-#bandHint {
-  line-height: 1.45;
-}
 #boxExport {
   border-top: 1px solid var(--line);
 }
@@ -1017,7 +1006,7 @@ label[for="labelPicture"] {
   font-size: 14px;
 }
 :is(#cutControls, #calibrate, #orientStl)
-  :is(input:not([type="checkbox"]), select, button) {
+  :is(input:not([type="checkbox"]), select, button:not(.help)) {
   font-family: inherit;
   font-size: 14px;
   color: var(--ink);
@@ -1031,28 +1020,26 @@ label[for="labelPicture"] {
 :is(#cutControls, #calibrate, #orientStl) button:hover {
   background: var(--concrete);
 }
-:is(#cutControls, #calibrate, #orientStl) label {
+:is(#cutControls, #calibrate, #orientStl) > label,
+#cutControls :is(.pair, #objectFields, #cutLabelFields) > label,
+:is(#calibrate, #orientStl) .pair label {
   display: block;
   min-width: 0;
 }
-:is(#cutControls, #calibrate, #orientStl) label input,
+:is(#cutControls, #calibrate, #orientStl) :is(label, .field) input,
 :is(#finger, #holeShape) {
   margin-top: 5px;
 }
-:is(#cutControls, #calibrate, #orientStl) :is(.pair, p, label, #objects) {
+:is(#cutControls, #calibrate, #orientStl) :is(.pair, p, #objects),
+#cutControls :is(#objectFields, #cutLabelFields) > :is(label, .field) {
   margin: 10px 0;
 }
-:is(#cutControls, #calibrate, #orientStl) .pair label {
+:is(#cutControls, #calibrate, #orientStl) .pair > :is(label, .field) {
   margin: 0;
 }
 #cutControls h2:not(:first-child) {
   margin-top: 20px;
 }
-#cutLip {
-  width: auto;
-  appearance: auto;
-}
-#cutError,
 #photoStatus {
   color: var(--red);
 }
@@ -1116,11 +1103,21 @@ label[for="labelPicture"] {
 :is(#cutControls, #emptyCut) .pair :is(#upload, [data-stl-upload], [data-shape]) {
   padding-inline: 4px;
 }
-.pair [data-hole-grid] {
-  grid-column: 1 / -1;
+/* Five small tiles in a row. */
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
 }
-#emptyCut .pair button {
+:is(#cutControls, #emptyCut) .shapes button {
+  flex-direction: column;
+  gap: 4px;
   width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  font: 600 11.5px/1.25 var(--headline);
+  letter-spacing: -0.3px;
+  white-space: nowrap;
 }
 #emptyCut :is([data-shape], [data-hole-grid], [data-stl-upload]) {
   background: white;
@@ -1206,29 +1203,6 @@ label[for="labelPicture"] {
   margin-top: 12px;
   line-height: 1.5;
 }
-#cutControls summary {
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 16px;
-  padding: 4px 0;
-}
-#cutControls summary small {
-  float: right;
-}
-#cutControls .cutToggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: inherit;
-}
-#cutControls .cutToggle input {
-  width: 17px;
-  height: 17px;
-  flex: none;
-  appearance: auto;
-  margin: 0;
-  accent-color: var(--red);
-}
 #cutHeightReadout {
   color: var(--red);
   font-weight: 600;
@@ -1255,9 +1229,6 @@ label[for="labelPicture"] {
 }
 #cutControls #cutHeightNote {
   font-size: 12px;
-}
-#cutControls #cutError:empty {
-  display: none;
 }
 #startupError {
   max-width: 540px;
@@ -1314,11 +1285,6 @@ label[for="labelPicture"] {
 #dragHint {
   pointer-events: none;
 }
-#cutControls details + details {
-  border-top: 1px solid var(--line);
-  margin-top: 15px;
-  padding-top: 12px;
-}
 #cutControls #addCutLabel {
   margin: 8px 0;
   color: var(--red);
@@ -1331,14 +1297,6 @@ label[for="labelPicture"] {
 }
 #layout [data-resize] {
   cursor: nwse-resize;
-}
-#cutControls #cutError:not(:empty) {
-  position: sticky;
-  bottom: 0;
-  background: var(--concrete);
-  border-radius: 8px;
-  padding: 10px;
-  z-index: 1;
 }
 #cutControls #cutLabelStyle button {
   padding: 8px 2px;
@@ -1467,7 +1425,8 @@ input[type="number"], #setup input[type="number"],
 #fileInfo, h2 small, summary small {
   font-size: 12px;
 }
-#emptyCut button:hover, #calibrate #extract:hover, #orientStl #addStl:hover {
+#emptyCut button:hover { background:var(--concrete); }
+#emptyCut #startCut:hover, #calibrate #extract:hover, #orientStl #addStl:hover {
   background: var(--ink);
 }
 
@@ -1556,15 +1515,16 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #fitTest p { margin-top:8px; }
 #fitTest p { font-size:13px; }
 #projectSettings { margin-top:16px; padding:10px 12px 12px; background:white; border:1px solid var(--line); border-radius:10px; }
-#projectSettings:not([open]) { padding-bottom:10px; }
 #projectSettings summary { cursor:pointer; font-size:14px; font-weight:600; }
+#projectSettings summary small { display:block; margin-top:3px; font-family:Inter,sans-serif; line-height:1.45; }
+#projectSettings summary small:empty, #projectSettings[open] summary small { display:none; }
 #projectSettings p { margin-top:8px; font-size:12px; line-height:1.45; }
 #projectSettings h2 { margin:18px 0 0; color:var(--ink); }
 #projectSettings .line { gap:8px; margin-top:8px; }
 #projectSettings .magnetOptions .pair { grid-template-columns:1fr; gap:10px; }
 #sharedHeightOptions .pair { gap:8px; }
 #projectSettings .magnetOptions p { display:none; }
-#projectSettings #gridSize { width:76px; margin:0; }
+#projectSettings #gridSize { width:58px; margin:0; }
 #sharedHeightOptions :is(input,select) { min-width:0; padding:8px; font-size:13px; }
 #projectSettings .follow { display:block; padding:0; text-align:left; font-size:12px; }
 #rail #gridButtons { display:flex; gap:6px; margin:10px 0 0; }
@@ -1613,7 +1573,10 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #libraryBody { flex:1; min-height:0; display:grid; grid-template-columns:225px minmax(0,1fr); gap:20px; margin-top:16px; }
 #libraryMain { min-height:0; display:flex; flex-direction:column; }
 #librarySide { overflow:auto; padding-right:12px; border-right:1px solid var(--line); }
-#libraryFilters { position:relative; margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+#libraryFilters { position:relative; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+#libraryFilters summary { padding:8px 10px; font-size:14px; cursor:pointer; }
+#libraryFilters summary small { float:right; color:var(--red); }
+#libraryFilters fieldset:first-of-type { margin-top:8px; }
 #libraryFilters fieldset { min-width:0; margin:0 0 14px; padding:0 10px; border:0; }
 #libraryFilters legend { margin-bottom:4px; padding:0; font:600 14px/1.3 var(--headline); }
 #libraryFilters legend small { font:400 12px/1.3 Inter,sans-serif; color:var(--muted); }
@@ -1948,9 +1911,9 @@ header:has(#steps[hidden]) #help { margin-left:auto; }
 #layoutFilament { display:flex; justify-content:space-between; gap:10px; margin-top:8px; padding-top:12px; border-top:1px solid var(--line); }
 #layoutFilament b { font-family:var(--mono); font-weight:500; }
 #layoutFilamentNote { margin-top:8px; font-size:12px; }
+#layoutFilamentNote:empty { display:none; }
 #filament { margin:8px 0 0; }
-#filamentNote { text-align:left; line-height:1.45; }
-footer :is(#filament, #filamentNote)[hidden] { display:none; }
+footer #filament[hidden] { display:none; }
 #arrangeSelected { display:block; right:22px; top:22px; max-width:310px; padding:12px 14px; }
 #arrangeSelected h2 { margin:0 0 3px; color:var(--ink); overflow-wrap:anywhere; }
 #arrange #arrangeSelected .bar { margin-top:9px; }
@@ -1969,6 +1932,46 @@ footer :is(#filament, #filamentNote)[hidden] { display:none; }
 }
 @media(min-width:1201px) and (max-height:800px) {
   #arrangeSelected { right:98px; }
+}
+
+/* Closed sections, with what is set in them beside the title. */
+.fold { border-top:1px solid var(--line); }
+.fold > summary { display:flex; align-items:center; gap:9px; padding:13px 0; font-size:15px; list-style:none; cursor:pointer; }
+.fold > summary::-webkit-details-marker { display:none; }
+.fold > summary::before { content:""; flex:none; width:6px; height:6px; margin:0 3px 0 1px; border:solid var(--muted); border-width:0 1.8px 1.8px 0; transform:rotate(-45deg); }
+.fold[open] > summary::before { transform:translateY(-2px) rotate(45deg); }
+.fold > summary:hover { color:var(--red); }
+.fold > summary small { flex:1; min-width:0; font-family:Inter,sans-serif; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fold[open] { padding-bottom:18px; }
+:is(#design, #setup) .fold > summary + * { margin-top:0; }
+:is(#design, #setup) .fold > .line ~ h2 { margin-top:22px; }
+#design > section:not(#plateStyle) { border-top:0; }
+section:has(+ div > .fold), section:has(+ div > div > .fold) { padding-bottom:20px; }
+#cutControls { padding-bottom:0; }
+#cutControls > div:last-child { margin-top:20px; }
+#cutPlace { margin-top:14px; border-bottom:1px solid var(--line); }
+
+/* What a setting does */
+.tipRow { display:inline-flex; align-items:center; gap:2px; min-width:0; }
+#design .pair .tipRow label { white-space:nowrap; }
+.field > .tipRow { display:flex; }
+.line .tipRow label { color:inherit; }
+.help { position:relative; flex:none; width:24px; height:24px; margin:-4px 0; padding:0; font:600 11px/1 Inter,sans-serif; color:var(--muted); background:none; }
+.help::before { content:""; position:absolute; inset:4px; border:1.3px solid currentColor; border-radius:50%; }
+.help:hover { color:var(--red); background:none; }
+footer div > span:has(.help), #layoutFilament > span { display:flex; align-items:center; gap:3px; }
+h2 .help { margin-left:3px; margin-right:auto; }
+legend .help { display:inline-flex; margin-left:3px; }
+legend:has(.help) { display:flex; align-items:center; }
+.tip { position:fixed; inset:auto; width:max-content; max-width:min(270px,calc(100vw - 16px)); margin:0; padding:10px 12px; font:400 13px/1.5 Inter,sans-serif; letter-spacing:0; text-align:left; white-space:normal; color:white; background:var(--ink); border:0; border-radius:9px; box-shadow:0 4px 16px #14141440; }
+
+/* The part's size and the way to print it stay in view. */
+#design footer { padding-top:14px; }
+#design footer div { margin-bottom:8px; }
+#design footer button { margin-top:8px; }
+@media(min-width:761px) {
+  #design { padding-bottom:0; scroll-padding-bottom:140px; }
+  #design footer { position:sticky; bottom:0; z-index:1; margin-inline:-26px; padding:14px 26px 18px; background:white; }
 }
 
 /* Picture guides */

@@ -21,7 +21,7 @@ import {
   stride,
   turnTo,
 } from "./arrangement.js";
-import { amount, assumptions, layoutTotal, weight } from "./estimate.js";
+import { amount, layoutTotal, weight } from "./estimate.js";
 import { hotkey, needsSelection } from "./hotkeys.js";
 import { block, measure, partGeometry, place, seat } from "./layoutModel.js";
 
@@ -238,11 +238,11 @@ export function arranger(changed, addPlate, openPart, addDrawer) {
         ? amount(mm3)
         : "—";
     $("layoutFilamentNote").textContent =
-      (missing.length
+      missing.length
         ? "Leaves out " +
           missing.map((name) => "“" + name + "”").join(", ") +
           ". Check the print setup. "
-        : "") + assumptions;
+        : "";
   }
 
   function clear() {

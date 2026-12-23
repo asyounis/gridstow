@@ -1,6 +1,7 @@
 import { magnetInputs } from "./magnets.js";
 import { defaultBox } from "./defaults.js";
 import { largest, smallest, standard } from "./engine/grid.js";
+import { settingsNote } from "./foldNotes.js";
 import { current, overrides, plateSize } from "./projectSettings.js";
 
 const $ = (id) => document.getElementById(id);
@@ -42,9 +43,6 @@ export function settingsPanel(parts, apply) {
     grid = $("gridSize");
   const scale = () => +$("sharedHeightUnit").value;
   let last = defaultBox.bodyMM;
-
-  // Open, unless the sidebar sits above the page and would push it down.
-  panel.open = !matchMedia("(max-width: 1000px)").matches;
 
   const resetMagnets = magnetInputs($("projectMagnets"), {
     read: () => current.magnets,
@@ -114,6 +112,7 @@ export function settingsPanel(parts, apply) {
 
   // Offer to replace the values that single parts have of their own.
   function sync() {
+    panel.querySelector("summary small").textContent = settingsNote(current);
     for (const [key, id] of [
       ["magnets", "allMagnets"],
       ["height", "allHeight"],

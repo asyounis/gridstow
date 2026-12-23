@@ -1,5 +1,6 @@
 // Measure a drawer, let Auto-fill suggest a layout and keep editing it.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
@@ -150,6 +151,7 @@ try {
   );
 
   // On a larger grid the same drawer holds fewer cells.
+  await unfold(page, "#projectSettings");
   await page.fill("#gridSize", "50");
   await click("#applyGrid");
   await page.waitForSelector('#arrangePlate option:has-text("(4 × 3)")', {

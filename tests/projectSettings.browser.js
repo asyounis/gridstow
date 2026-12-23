@@ -1,5 +1,6 @@
 // Change project settings, and check that open, closed and older parts follow.
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
 
@@ -44,6 +45,8 @@ try {
 
   // The open box and the closed parts take the new settings.
   // Height works in a project that never had magnets.
+  assert(await page.isHidden("#sharedHeight"));
+  await unfold(page, "#projectSettings", "#boxMagnets");
   await page.check("#sharedHeight");
   assert(await page.isVisible("#followsHeight"));
   assert.equal(await page.isChecked("#boxMagnets-on"), false);
@@ -115,6 +118,11 @@ try {
   // The section folds, and the settings survive a reload.
   await page.click("#projectSettings summary");
   assert(await page.isHidden("#sharedHeight"));
+  // Folded, it still tells what is set.
+  assert.equal(
+    await page.textContent("#projectSettings summary small"),
+    "6 × 2 mm magnets, 35 mm high",
+  );
   await page.click("#projectSettings summary");
   assert(await page.isVisible("#sharedHeight"));
   await page.waitForSelector('#saveState:text("Saved")');
@@ -127,6 +135,7 @@ try {
 
   // Replace a part's own height for the whole project.
   await page.fill("#box-height", "3");
+  await unfold(page, "#projectSettings");
   await page.click("#allHeight");
   await height("5");
 
@@ -139,6 +148,7 @@ try {
   );
   await page.waitForTimeout(600);
   await shot("layout-42");
+  await unfold(page, "#projectSettings");
   assert.equal(await page.inputValue("#gridSize"), "42");
   assert(await page.isHidden("#applyGrid"));
   assert.equal(await page.textContent("#gridWarning"), "");
@@ -156,7 +166,7 @@ try {
   assert.equal(await page.textContent("#placedCount"), "1");
   await shot("layout-50");
   await part("Baseplate 1");
-  assert.equal(await page.textContent("#pitch"), "50 mm per unit");
+  assert.equal(await page.textContent("#pitch"), "50 mm per cell");
   assert.equal(await page.textContent("#footprint"), "250 × 200 mm");
   assert.equal(await page.inputValue("#size0"), "5");
   await part("Box 1");

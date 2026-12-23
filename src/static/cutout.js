@@ -6,6 +6,7 @@ import { labelEditor } from "./cutLabels.js";
 import { heightInputs } from "./box.js";
 import { geometry } from "./print.js";
 import { pitchOf } from "./engine/plan.js";
+import { showNotes } from "./foldNotes.js";
 import { magnetInputs } from "./magnets.js";
 import {
   current as project,
@@ -326,8 +327,6 @@ export function cutEditor(units, change) {
   }
   field("cutNumbers", "depth", "Depth (mm)", 0.2, 160);
   field("cutNumbers", "gap", "Clearance (mm)", 0, 10);
-  field("cutNumbers", "angle", "Rotation (°)", -360, 360);
-  const rotation = $("cut-angle");
   // The worker already rotated the polygons to the last confirmed angle.
   // Apply just the difference locally until the new layout arrives.
   function previewRotation(angle) {
@@ -451,12 +450,14 @@ export function cutEditor(units, change) {
       (value) => (current()[key] = value),
     );
   }
+  field("cutPosition", "angle", "Rotation (°)", -360, 360);
+  const rotation = $("cut-angle");
   field("fingerNumbers", "diameter", "Diameter (mm)", 4, 80);
   field("fingerNumbers", "fingerDepth", "Recess depth (mm)", 0.2, 160);
   field("fingerPosition", "fx", "Offset X (mm)", -500, 500);
   field("fingerPosition", "fy", "Offset Y (mm)", -500, 500);
   field("insertNumbers", "wall", "Box wall (mm)", 0.8, 3, true);
-  field("insertNumbers", "fit", "Side clearance (mm)", 0, 5, true);
+  field("insertNumbers", "fit", "Side gap (mm)", 0, 5, true);
   field("cutSettings", "floor", "Min. floor (mm)", 0.8, 10, true);
   field("cutSettings", "spacing", "Min. spacing (mm)", 0.5, 20, true);
   fields.push(
@@ -468,7 +469,6 @@ export function cutEditor(units, change) {
         edit();
       },
       own: () => ownsMagnets(config),
-      toggle: "cutToggle",
     }),
   );
   const labels = labelEditor({
@@ -529,7 +529,7 @@ export function cutEditor(units, change) {
       if (document.activeElement !== $("cutName"))
         $("cutName").value = item.name;
       const { shape, grid } = item;
-      width.previousSibling.data = shapes[shape]?.size ?? "Width (mm)";
+      width.labels[0].firstChild.data = shapes[shape]?.size ?? "Width (mm)";
       $("holeFields").hidden = !grid;
       if (grid) $("holeShape").value = shape;
       $("finger").parentElement.hidden = !!grid;
@@ -553,6 +553,8 @@ export function cutEditor(units, change) {
     $("cutAutoName").textContent = shared
       ? "Use project height"
       : "Automatic height";
+    $("cutManual").hidden = $("cutAuto").checked;
+    showNotes("Cutout", config);
     $("cutGrown").hidden = !(
       shared &&
       config.bodyMM == null &&
@@ -775,7 +777,6 @@ export function cutEditor(units, change) {
     fresh = null;
     selected = index;
     showRing = true;
-    $("cutObjects").open = true;
     if ($("design").scrollHeight > $("design").clientHeight)
       $("design").scrollTop = 0;
     controls();
@@ -995,7 +996,6 @@ export function cutEditor(units, change) {
     ]);
     fresh = { item: current(), frame };
     // Go straight to typing the measured size.
-    $("cutObjects").open = true;
     width.focus();
     width.select();
   }
@@ -1032,7 +1032,6 @@ export function cutEditor(units, change) {
       layout = null;
       unit.value = savedUnit;
       $("cutAuto").checked = config.bodyMM == null;
-      $("cutObjects").open = true;
       selected = 0;
       serial = config.items.length;
       if (active) refresh();

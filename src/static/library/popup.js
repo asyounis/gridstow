@@ -307,7 +307,9 @@ function renderFilters(query) {
     box.disabled = !n && !box.checked;
     label.classList.toggle("none", !n);
   }
-  $("clearFilters").hidden = !boxes.some(({ box }) => box.checked);
+  const ticked = boxes.filter(({ box }) => box.checked).length;
+  $("clearFilters").hidden = !ticked;
+  $("filterCount").textContent = ticked ? ticked + " on" : "";
 }
 
 function refresh(stay) {

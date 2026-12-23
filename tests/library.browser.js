@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { chromium } from "playwright";
 import { preview } from "vite";
 
@@ -47,6 +48,7 @@ try {
     ),
   );
 
+  await unfold(page, "#libraryFilters");
   // Filters combine with the search, and leave only the sizes that pass.
   const tick = (id, value) =>
     page.click(`#libraryFilters input[name="${id}"][value="${value}"]`);
@@ -184,6 +186,7 @@ try {
   assert(await page.isVisible("#tiltNote"));
   assert(await page.isHidden("#boxShape"));
   assert(await page.isVisible("#boxMagnets"));
+  await unfold(page, "#boxColors");
   assert(await page.isVisible("#textSwatch"));
   await page.click("#reset");
   await page.waitForSelector("#next:enabled");

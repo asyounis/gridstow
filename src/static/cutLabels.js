@@ -31,7 +31,7 @@ export function labelEditor({
     index = clamp(index, 0, Math.max(0, labels().length - 1));
     $("addCutLabel").disabled = !config().items.length || labels().length >= 32;
     $("addLabelRow").disabled = !layout() || layout().rows >= 12;
-    $("labelCount").textContent = labels().length || "";
+    $("labelCount").textContent = labels().length || "None";
     $("cutLabelFields").hidden = !current();
     if (!current()) return;
     list.replaceChildren(

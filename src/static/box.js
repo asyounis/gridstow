@@ -248,7 +248,6 @@ export function boxInputs(box, update, units) {
     if (!box.halfCells)
       for (const key of ["width", "depth"]) box[key] = Math.ceil(box[key]);
     controls.forEach((sync) => sync());
-    $("halfNote").hidden = !box.halfCells;
     update();
   };
   const unit = $("heightUnit");
@@ -328,7 +327,7 @@ export function boxInputs(box, update, units) {
   }
   controls.push(syncDividers);
   controls.push(() => {
-    $("boxShape").hidden = !!box.tilt;
+    $("boxShape").hidden = $("boxDetails").hidden = !!box.tilt;
     $("tiltNote").hidden = !box.tilt;
   });
   function syncNotches() {
@@ -425,7 +424,7 @@ export function boxInputs(box, update, units) {
   );
   function syncBand() {
     const enabled = $("bandEnabled").checked;
-    $("bandHint").hidden = $("bandOptions").hidden = !enabled;
+    $("bandOptions").hidden = !enabled;
     const input = $("bandHeight");
     input.max = +(overall(box) - 0.2).toFixed(3);
     if (input.value && input.valueAsNumber > +input.max)
@@ -443,7 +442,6 @@ export function boxInputs(box, update, units) {
     controls.forEach((sync) => sync());
     unit.value = savedUnit;
     $("halfCells").checked = box.halfCells;
-    $("halfNote").hidden = !box.halfCells;
     $("bandEnabled").checked = !!box.bandMM;
     $("bandHeight").value = box.bandMM || 3;
     $("stackable").checked = box.stackable;

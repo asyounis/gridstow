@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
+import { unfold } from "./unfold.js";
 import { readFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { build, preview } from "vite";
-import { assumptions } from "../src/static/estimate.js";
 
 const config = {
   build: { outDir: "../../output/browser/arrange" },
@@ -93,6 +93,7 @@ try {
   assert.equal(await page.textContent("#stackHeight"), "42 mm");
   assert.equal(await page.getAttribute("#layer", "max"), "2");
   // Every part and the whole layout get a filament estimate.
+  await unfold(page, "#whatToPrint");
   await page.waitForSelector(
     '#layoutFilamentAmount:text-matches("^about [0-9]+ g · [0-9]+ m$")',
   );
@@ -116,7 +117,7 @@ try {
     (await page.textContent("#layoutFilamentAmount")).slice(6),
   );
   assert(Math.abs(sum - total) <= 3, `${sum} g is far from ${total} g`);
-  assert.equal(await page.textContent("#layoutFilamentNote"), assumptions);
+  assert.equal(await page.textContent("#layoutFilamentNote"), "");
   assert.equal(await page.textContent("#printTotal"), "4 total");
   await shot("stacked");
   await click("#layerDown");
@@ -342,14 +343,15 @@ try {
   await click(`.partButton:has-text("Plain")`);
   await box("Narrow", 2, 1, 3, false);
   assert.equal(await page.getAttribute("#box-width", "step"), "1");
+  await unfold(page, "#boxWalls");
   await page.check("#halfCells");
-  assert(await page.isVisible("#halfNote"));
   await click('[aria-label="Decrease Width (X)"]');
   assert.equal(await page.inputValue("#box-width"), "1.5");
   await page.waitForSelector('#footprint:has-text("62.5")');
   await shot("half-box");
   await page.uncheck("#halfCells");
   assert.equal(await page.inputValue("#box-width"), "2");
+  await unfold(page, "#boxWalls");
   await page.check("#halfCells");
   await page.fill("#box-width", "1.5");
   // A new part starts with whole cells again.
@@ -387,10 +389,12 @@ try {
   await page.waitForSelector("#plateHalvesNote:has-text('has room')");
   await page.check("#plateHalves");
   assert.match(await page.textContent("#fitSize"), /5\.5 × 4/);
+  await unfold(page, "#plateMagnets");
   await page.check("#plateMagnets-on");
   await shot("half-plate");
   await page.uncheck("#plateMagnets-on");
   await box("Slim", 1, 1, 3, false);
+  await unfold(page, "#boxWalls");
   await page.check("#halfCells");
   await click('[aria-label="Decrease Width (X)"]');
   await click('.layoutButton:has-text("Layout 1")');
