@@ -11,13 +11,19 @@ const directions = {
   front: [0, 1],
 };
 
-export const plateGrid = ({ design }) => plateLayout(design);
-export function boxSpec({ width, depth, bodyMM, stackable }) {
+export const plateGrid = ({ design }) => ({
+  ...plateLayout(design),
+  magnets: !!design.magnets,
+});
+export function boxSpec(box) {
+  const { width, depth, bodyMM, stackable, halfCells, magnets } = box;
   return {
     width,
     depth,
     height: bodyMM,
     lip: stackable,
+    foot: halfCells ? 0.5 : 1,
+    magnets: !!magnets,
     // An open box holds feet only along its rim. A solid block has a flat top.
     hollow: true,
   };
@@ -44,8 +50,25 @@ const mm = (n) => +n.toFixed(2) + " mm";
 export function footprint({ turn }, { width, depth }) {
   return turn % 2 ? [depth, width] : [width, depth];
 }
-function* cells({ x, y, w, d }) {
-  for (let j = y; j < y + d; j++) for (let i = x; i < x + w; i++) yield [i, j];
+// Parts are compared in quarters of a cell, the size of the smallest foot.
+const half = 0.5;
+function* quarters({ x, y, w, d }) {
+  for (let j = y; j < y + d; j += half)
+    for (let i = x; i < x + w; i += half) yield [i, j];
+}
+// How far apart the places worth trying are. Only half-size feet, or parts
+// that rest on them, can stand between grid lines.
+export function stride(items, part, specs) {
+  const fine = (id) => specs.get(id)?.foot === half;
+  return fine(part) || items.some((item) => fine(item.part)) ? half : 1;
+}
+// The back left corner of a part, where its magnet pattern starts, once turned.
+function anchored({ item, x, y, w, d }) {
+  const right = item.turn === 1 || item.turn === 2,
+    front = item.turn === 2 || item.turn === 3;
+  return (
+    Number.isInteger(right ? x + w : x) && Number.isInteger(front ? y + d : y)
+  );
 }
 const covers = (p, x, y) =>
   x >= p.x && y >= p.y && x < p.x + p.w && y < p.y + p.d;
@@ -83,40 +106,61 @@ function land(item, specs, grid, surface) {
   };
   let onPlate = false,
     outside = false;
+  // What each whole foot stands in. A foot can't straddle a wall or a lip.
+  const seats = new Map();
   const below = new Set(),
     points = [];
-  for (const [x, y] of cells(p)) {
+  for (const [x, y] of quarters(p)) {
     if (x < 0 || y < 0 || x >= grid.width || y >= grid.depth) outside = true;
     const under = surface.get(x + "," + y);
+    if (spec.foot !== half) {
+      const foot = Math.floor(x - p.x) + "," + Math.floor(y - p.y);
+      const seat = under ?? Math.floor(x) + "," + Math.floor(y);
+      if (!seats.has(foot)) seats.set(foot, seat);
+      else if (seats.get(foot) !== seat) p.misfit = true;
+    }
     if (!under) {
       onPlate = true;
+      // The walls of a socket run along the grid lines.
+      for (const [name, [dx, dy]] of Object.entries(directions))
+        if (Number.isInteger(dx ? x + (dx > 0) * half : y + (dy > 0) * half))
+          p.held.add(name);
       continue;
     }
     below.add(under);
     if (!under.spec.hollow)
-      points.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
+      points.push([x, y], [x + half, y], [x, y + half], [x + half, y + half]);
     for (const [name, [dx, dy]] of Object.entries(directions)) {
-      if (covers(under, x + dx, y + dy)) continue;
+      if (covers(under, x + dx * half, y + dy * half)) continue;
       p.held.add(name);
-      const a = x + (dx > 0),
-        b = y + (dy > 0);
-      points.push([a, b], [a + Math.abs(dy), b + Math.abs(dx)]);
+      const a = x + (dx > 0) * half,
+        b = y + (dy > 0) * half;
+      points.push([a, b], [a + Math.abs(dy) * half, b + Math.abs(dx) * half]);
     }
   }
   p.below = [...below];
   if (below.size) {
     p.layer = 1 + Math.max(...p.below.map((b) => b.layer));
     p.z = Math.max(...p.below.map((b) => b.top));
-  } else p.held = new Set(Object.keys(directions));
+  }
   p.top = p.z + spec.height;
   p.error = problem();
   return p;
 
   function problem() {
     const name = quote(spec.name);
+    const advice = spec.hollow ? " Turn on Half-cell sizes for it." : "";
     if (spec.error) return name + " " + spec.error + ".";
     if (outside) return name + " goes past the edge of the baseplate.";
-    if (!below.size) return;
+    if (!below.size) {
+      if (p.misfit)
+        return (
+          name + " has whole feet, so it can’t sit between grid lines." + advice
+        );
+      p.magnetsOff =
+        !!grid.magnets && !!spec.magnets && spec.foot === half && !anchored(p);
+      return;
+    }
     const bare = p.below.find((b) => !b.spec.lip);
     if (bare)
       return (
@@ -151,6 +195,12 @@ function land(item, specs, grid, surface) {
         " and " +
         mm(high.top) +
         ")."
+      );
+    if (p.misfit)
+      return (
+        name +
+        " has whole feet, and one would straddle the edge of a part below." +
+        advice
       );
     if (!balanced(p, points))
       return (
@@ -202,7 +252,7 @@ function stack(items, specs, grid) {
   const surface = new Map();
   const placed = items.map((item) => {
     const p = land(item, specs, grid, surface);
-    for (const [x, y] of cells(p)) surface.set(x + "," + y, p);
+    for (const [x, y] of quarters(p)) surface.set(x + "," + y, p);
     return p;
   });
   return { placed, surface };
@@ -241,8 +291,10 @@ export function moveTo(items, item, x, y, specs, grid) {
 // the arrow keys can also carry it onto a bin or past one.
 export function step(items, item, dx, dy, specs, grid) {
   let last = item,
-    reason;
-  for (let n = 1; ; n++) {
+    reason,
+    misfit;
+  const unit = stride(items, item.part, specs);
+  for (let n = unit; ; n += unit) {
     const move = moveTo(
       items,
       item,
@@ -252,13 +304,14 @@ export function step(items, item, dx, dy, specs, grid) {
       grid,
     );
     const [{ x, y }] = move.moved;
-    if (x === last.x && y === last.y) return { reason };
+    if (x === last.x && y === last.y) return { reason: reason ?? misfit };
     last = { x, y };
     const bad = settle(move.items, specs, grid).find(
       (p) => p.error && move.moved.includes(p.item),
     );
     if (!bad) return { move };
-    reason ??= bad.error;
+    if (bad.misfit) misfit ??= bad.error;
+    else reason ??= bad.error;
   }
 }
 // Turn a stack clockwise as seen from above.
@@ -310,15 +363,16 @@ export function findRoom(items, part, layer, specs, grid, turn) {
 // Find room on one layer. Prefer a spot that locks on every side.
 export function findSpot(items, part, layer, specs, grid, turn = 0) {
   const { surface } = stack(items, specs, grid);
+  const unit = stride(items, part, specs);
   let loose, reason;
   for (const t of [turn, (turn + 1) % 4])
-    for (let y = 0; y < grid.depth; y++)
-      for (let x = 0; x < grid.width; x++) {
+    for (let y = 0; y < grid.depth; y += unit)
+      for (let x = 0; x < grid.width; x += unit) {
         const item = { part, x, y, turn: t };
         const p = land(item, specs, grid, surface);
         if (p.layer !== layer) continue;
         if (p.error) {
-          if (x + p.w <= grid.width && y + p.d <= grid.depth)
+          if (!p.misfit && x + p.w <= grid.width && y + p.d <= grid.depth)
             reason ??= p.error;
           continue;
         }
