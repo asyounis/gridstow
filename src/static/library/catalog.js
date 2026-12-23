@@ -4,11 +4,18 @@ import cards from "./cards.js";
 import nozzles from "./nozzles.js";
 import screws from "./screws.js";
 
+// `items` holds every part for the standard grid. For another grid size, call
+// `item.build({ pitch })`, which returns a new type, holds, cells and design.
 // Two levels: each category has groups, and each group has parts.
 export const categories = [batteries, bits, screws, cards, nozzles];
 export const items = categories.flatMap((category) =>
   category.groups.flatMap((group) =>
-    group.items.map((item) => ({ ...item, category, group })),
+    group.items.map((item) => ({
+      ...item,
+      ...item.build(),
+      category,
+      group,
+    })),
   ),
 );
 
