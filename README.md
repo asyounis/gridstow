@@ -53,6 +53,8 @@ Run `./scripts/make_env.bash` after checkout or dependency changes. Start the se
 
 ## Make your first part
 
+New to Grid Stow? Choose **Show tutorial** in the app for a picture tour.
+
 1. Choose **New project**, give it a name and create it. Add a **Box** and set the footprint to 2 × 1 cells.
 2. Turn on **Label shelf**, choose **Raised** and enter `M3 BOLTS`. Pick a contrasting text color.
 3. Open **Print setup**, select your printer and download the **3MF**. Check the dimensions and filament assignments in your slicer.

@@ -42,7 +42,7 @@ function element(text = "") {
     },
   };
 }
-let $, dialog, opener;
+let $, dialog, opener, second;
 beforeEach(() => {
   const elements = {};
   $ = (name) => (elements[name] ??= element());
@@ -51,9 +51,10 @@ beforeEach(() => {
     querySelector: () => ({ textContent: title }),
   }));
   opener = element();
+  second = element();
   dialog = element();
   dialog.querySelector = (selector) => $(selector.slice(1));
-  pictureGuide(dialog, opener);
+  pictureGuide(dialog, opener, second);
 });
 const links = () => $("guideList").children.map((row) => row.children[0]);
 const shown = () => {
@@ -68,11 +69,30 @@ const shown = () => {
   return visible[0];
 };
 
-test("the button opens the guide and × closes it", () => {
-  opener.onclick();
-  assert(dialog.open);
-  $("closeGuide").onclick();
-  assert(!dialog.open);
+test("each button opens the guide and × closes it", () => {
+  for (const button of [opener, second]) {
+    button.onclick();
+    assert(dialog.open);
+    $("closeGuide").onclick();
+    assert(!dialog.open);
+  }
+});
+test("the tutorial covers every kind of part, the library, layouts and printing", () => {
+  assert.deepEqual(guides.helpGuide.titles, [
+    "See what you can make",
+    "Start a project",
+    "Add parts",
+    "Fit a baseplate",
+    "Make a box",
+    "Trace your tools",
+    "Add from the library",
+    "Add magnets",
+    "Try a layout",
+    "Look around in 3D",
+    "Print your parts",
+  ]);
+  for (const id of ["help", "firstTutorial"])
+    assert.match(html, new RegExp(`<button id="${id}">[^\\n]*Show tutorial<`));
 });
 for (const [id, { guide, figures }] of Object.entries(guides)) {
   test(`${id}: every step has its own picture, alt text and instructions`, () => {
@@ -80,7 +100,7 @@ for (const [id, { guide, figures }] of Object.entries(guides)) {
       const [, src] = figure.match(/<img src="([^"]+)"/);
       assert(existsSync(new URL(src, folder)), `${src} is missing`);
       assert.match(figure, /alt="[^"]+"/);
-      assert.match(figure, /<p>[^<]+/);
+      assert.match(figure, /<(p|li)>(<b>)?[^<]+/);
       return src;
     });
     assert.equal(new Set(pictures).size, figures.length);

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="grid-stow.svg?v=13" />
     <title>Grid Stow</title>
-    <link rel="stylesheet" href="style.css?v=13" />
+    <link rel="stylesheet" href="style.css?v=15" />
     <script type="module">
       import("./studio.js").catch((error) => {
         console.error(error);
@@ -29,7 +29,7 @@
         ><button>2 · Print setup</button>
       </nav>
       <span id="saveState" role="status"></span>
-      <button id="help"><i data-icon="help"></i>How to use</button>
+      <button id="help"><i data-icon="help"></i>Show tutorial</button>
     </header>
     <p id="announcer" class="srOnly" role="status"></p>
     <div id="home" role="main">
@@ -57,7 +57,10 @@
           </div>
           <h2>Start your first project</h2>
           <p>Keep baseplates, boxes and cutouts together in one place.</p>
-          <button class="primary" id="firstProject">+ New project</button>
+          <div class="bar">
+            <button id="firstTutorial">Show tutorial</button>
+            <button class="primary" id="firstProject">+ New project</button>
+          </div>
         </div>
         <p class="storageNote">Local projects live in this browser. Use Save to file to keep a backup before clearing site data.</p>
       </div>
@@ -914,72 +917,132 @@
     </div>
     <dialog id="helpGuide" class="guide" aria-labelledby="helpTitle">
       <div class="title">
-        <h1 id="helpTitle">How to use Grid Stow</h1>
-        <button class="closeGuide" aria-label="Close guide">×</button>
+        <h1 id="helpTitle">Tutorial</h1>
+        <button class="closeGuide" aria-label="Close tutorial">×</button>
       </div>
       <ol class="guideList"></ol>
       <div class="guideSteps" aria-live="polite">
         <figure>
-          <img src="help/1-projects.jpg" width="1200" height="900" loading="lazy" alt="Projects page with New project and Open file outlined" />
+          <img src="help/drawer.jpg" width="1200" height="900" loading="lazy" alt="A blue baseplate holding a turquoise tool tray and three orange boxes, one stacked on another" />
+          <figcaption>
+            <h2>See what you can make</h2>
+            <p>Grid Stow makes Gridfinity parts for your 3D printer. A baseplate (blue) lines the drawer, boxes (orange) hold loose items, and cutouts (turquoise) have a pocket for each tool. They all lock onto the same grid.</p>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/projects.jpg" width="1200" height="900" loading="lazy" alt="Projects page with New project marked 1 and Open file marked 2" />
           <figcaption>
             <h2>Start a project</h2>
-            <p>Choose <b>New project</b> and give it a name. Changes save by themselves, in this browser or in Google Drive if you connect it. For a backup, use <b>Save to file</b>. <b>Open file</b> loads it again.</p>
+            <p>A project keeps all the parts for a drawer together. Changes save by themselves, and the arrows at the top undo or redo them.</p>
+            <ol>
+              <li>Choose <b>New project</b> and give it a name.</li>
+              <li><b>Open file</b> loads a backup you made with <b>Save to file</b>.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/2-parts.jpg" width="1200" height="900" loading="lazy" alt="Project sidebar with a list of parts, next to the Baseplate, Box and Cutout cards" />
+          <img src="help/parts.jpg" width="1200" height="900" loading="lazy" alt="Project page with the Baseplate, Box and Cutout cards marked 1, Add from library marked 2 and the list of parts marked 3" />
           <figcaption>
             <h2>Add parts</h2>
-            <p>Choose <b>Baseplate</b>, <b>Box</b> or <b>Cutout</b> to add a part. Select a part in the sidebar to edit it. To add another, choose <b>Close part</b> and the three cards come back.</p>
+            <ol>
+              <li>Choose <b>Baseplate</b>, <b>Box</b> or <b>Cutout</b> to design a part.</li>
+              <li>Or choose <b>Add from library</b> to pick a ready-made one.</li>
+              <li>Select a part here to edit it. <b>Close part</b> brings the cards back.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/3-baseplate.jpg" width="1200" height="900" loading="lazy" alt="Baseplate size, alignment and plate style outlined" />
+          <img src="help/baseplate.jpg" width="1200" height="900" loading="lazy" alt="Baseplate panel with the size mode, size, alignment and plate style marked 1 to 4" />
           <figcaption>
             <h2>Fit a baseplate</h2>
-            <p>Count grid cells, or choose <b>Dimensions</b> and type the size of your drawer, up to 12 cells per side. Turn on <b>Half cells</b> to use a leftover strip for half-size boxes. Any other extra space goes around the grid where you want it. <b>Ultralight</b> uses the least filament but has a lower rim.</p>
+            <p>Line a drawer, or turn on walls and handles for a tray you can carry.</p>
+            <ol>
+              <li>Count grid cells, or choose <b>Dimensions</b> to use the size of your drawer.</li>
+              <li>Enter the width and length. <b>Half cells</b> can fill a leftover strip.</li>
+              <li>Choose where any extra space around the grid goes.</li>
+              <li>Pick a style. <b>Ultralight</b> uses the least filament.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/4-box.jpg" width="1200" height="900" loading="lazy" alt="Box compartments, scooped front, stacking lip and label shelf outlined, with a two-compartment box" />
+          <img src="help/box.jpg" width="1200" height="900" loading="lazy" alt="Box panel with compartments, finger cutouts, stacking lip and label shelf marked 1 to 4, next to a box with two compartments" />
           <figcaption>
             <h2>Make a box</h2>
-            <p>Set the width and length in cells, or turn on <b>Half-cell sizes</b> for sizes like 1.5 × 1. Each height unit (U) is 7 mm. Split the box into compartments, scoop the front to reach small parts, open the walls with <b>Finger cutouts</b>, or add a <b>Label shelf</b>. A <b>Stacking lip</b> lets other parts lock on top. Turn on <b>Lid</b> for a flat, stackable, snap-on or hinged cover.</p>
+            <p>Set the size first, or turn on <b>Half-cell sizes</b> for 1.5 × 1. A <b>Lid</b> is optional.</p>
+            <ol>
+              <li>Split the box into compartments.</li>
+              <li>Add <b>Finger cutouts</b> to a wall, to reach what’s inside.</li>
+              <li>Turn on the <b>Stacking lip</b> so other parts lock on top.</li>
+              <li>Add a <b>Label shelf</b> with a name or picture.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/5-cutout.jpg" width="1200" height="900" loading="lazy" alt="Tool outlines in a tray, with the How to make a cutout button outlined" />
+          <img src="help/cutout.jpg" width="1200" height="900" loading="lazy" alt="Tool outlines in a tray, with the How to make a cutout button marked 1 and the buttons that add pockets marked 2" />
           <figcaption>
             <h2>Trace your tools</h2>
-            <p>A cutout is a tray with pockets shaped like your tools. Make them from a photo or an STL file, or type a size. <b>How to make a cutout</b> at the top of the panel has pictures for every step.</p>
+            <p>A cutout is a tray with pockets shaped like your tools.</p>
+            <ol>
+              <li><b>How to make a cutout</b> has pictures for every step.</li>
+              <li>Add pockets from a photo, an STL file or a simple shape.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/6-magnets.jpg" width="1200" height="900" loading="lazy" alt="Magnet holes turned on for a baseplate, with four holes in every cell" />
+          <img src="help/library.jpg" width="1200" height="900" loading="lazy" alt="Library window with the search field, categories and a screw bin marked 1 to 3" />
+          <figcaption>
+            <h2>Add from the library</h2>
+            <p>The library has ready-made screw bins, battery holders, drawer baseplates and more.</p>
+            <ol>
+              <li>Search for what you want to store.</li>
+              <li>Or browse the categories and filters.</li>
+              <li>Click a part to add it. <b>Save to my library</b> keeps your own parts here too.</li>
+            </ol>
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="help/magnets.jpg" width="1200" height="900" loading="lazy" alt="Magnet settings of a baseplate marked 1, with four holes in every cell" />
           <figcaption>
             <h2>Add magnets</h2>
-            <p>Turn on magnet holes for a baseplate, box or solid cutout block. The standard size is 6 × 2 mm. Use the same setting on the baseplate and on the parts that sit on it.</p>
+            <p>Magnets are optional and keep parts from sliding or lifting.</p>
+            <ol>
+              <li>Turn on magnet holes and pick the size of your magnets. Do the same for the parts that sit on the baseplate.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/7-layout.jpg" width="1200" height="900" loading="lazy" alt="Boxes and a tool tray arranged and stacked on a baseplate, with the layer slider outlined" />
+          <img src="help/layout.jpg" width="1200" height="900" loading="lazy" alt="Layout with New layout, the printed parts, and the layer slider marked 1 to 3, and boxes stacked on a baseplate" />
           <figcaption>
             <h2>Try a layout</h2>
-            <p>Choose <b>+ New layout</b> and pick a baseplate. Click parts or drag them into place, or let <b>Auto-fill drawer</b> suggest a layout. Drop one on a part with a stacking lip to stack it. Press <b>R</b> to rotate, even while dragging, and open <b>Hotkeys</b> for more. The layer slider looks inside a stack, and parts that don’t fit turn red.</p>
+            <p>Plan the drawer before you print. Parts that don’t fit turn red.</p>
+            <ol>
+              <li>Choose <b>+ New layout</b> and pick a baseplate.</li>
+              <li>Click or drag parts into place, or let <b>Auto-fill drawer</b> do it. <b>R</b> rotates a part.</li>
+              <li>Drop a part on a box with a stacking lip to stack it. The slider changes layer.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/8-view.jpg" width="1200" height="900" loading="lazy" alt="Box in the 3D preview with the view, ruler and zoom buttons outlined" />
+          <img src="help/view.jpg" width="1200" height="900" loading="lazy" alt="Box in the 3D preview with the view, ruler and zoom buttons marked 1 to 3" />
           <figcaption>
             <h2>Look around in 3D</h2>
-            <p>Drag to rotate, scroll to zoom and right-drag to pan. On a touchscreen, use two fingers to zoom and pan. The ruler shows or hides the measurements. The button under + and − centers the part again.</p>
+            <p>Drag to rotate, scroll to zoom and right-drag to pan. On a touchscreen, use two fingers.</p>
+            <ol>
+              <li>Switch between 3D and top view.</li>
+              <li>Show or hide the measurements.</li>
+              <li>Zoom, or center the part again.</li>
+            </ol>
           </figcaption>
         </figure>
         <figure>
-          <img src="help/9-print.jpg" width="1200" height="900" loading="lazy" alt="Print setup with the printer and the download button outlined, and a baseplate split into two pieces" />
+          <img src="help/print.jpg" width="1200" height="900" loading="lazy" alt="Print setup with the printer marked 1 and the download button marked 2, and a baseplate split into two pieces" />
           <figcaption>
             <h2>Print your parts</h2>
-            <p>In <b>Print setup</b>, pick your printer and choose <b>Generate and download</b>. Large baseplates split into pieces that fit the bed. <b>Download models</b> in the sidebar gets several parts at once. Check each file in your slicer.</p>
+            <p>To download several parts at once, use <b>Download models</b> in the sidebar.</p>
+            <ol>
+              <li>In <b>Print setup</b>, pick your printer. Large baseplates split to fit its bed.</li>
+              <li>Choose <b>Generate and download</b>, then open the file in your slicer.</li>
+            </ol>
           </figcaption>
         </figure>
       </div>
