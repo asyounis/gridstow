@@ -420,14 +420,22 @@ setupPrint(
   },
 );
 
-function choosePart(enabled, cut = false) {
+function choosePart(type) {
+  // Switching projects inside the editor keeps Back one step from home.
+  const state = { gridStowPart: type };
+  if (home.hidden) history.replaceState(state, "");
+  else history.pushState(state, "");
+  showPart(type);
+}
+
+function showPart(type) {
   generation++;
   clearTimeout(pending);
-  isBox = enabled;
-  isCut = cut;
+  isBox = type === "Box";
+  isCut = type === "Cutout";
   cutHeight = 0;
   $("cutControls").hidden = !isCut;
-  $("partName").textContent = isCut ? "Cutout" : isBox ? "Box" : "Baseplate";
+  $("partName").textContent = type;
   document.title = "Grid Stow · " + $("partName").textContent;
   $("cellLabel").textContent = isCut
     ? "Overall height"
@@ -451,15 +459,22 @@ function choosePart(enabled, cut = false) {
   else update();
   fit(false);
 }
-$("choosePlate").onclick = () => choosePart(false);
-$("chooseBox").onclick = () => choosePart(true);
-$("change").onclick = () => {
+$("choosePlate").onclick = () => choosePart("Baseplate");
+$("chooseBox").onclick = () => choosePart("Box");
+$("chooseCutout").onclick = () => choosePart("Cutout");
+$("change").onclick = () => history.back();
+
+// A full reload starts on the picker, as before.
+if (history.state?.gridStowPart) history.replaceState(null, "");
+window.addEventListener("popstate", ({ state }) => {
+  for (const dialog of document.querySelectorAll("dialog[open]"))
+    dialog.close();
+  if (state?.gridStowPart) return showPart(state.gridStowPart);
   $("steps").firstElementChild.click();
   editor.hidden = $("steps").hidden = $("change").hidden = true;
   home.hidden = false;
   document.title = "Grid Stow";
-};
-$("chooseCutout").onclick = () => choosePart(false, true);
+});
 
 const activity = document.createElement("div");
 activity.className = "workerActivity";

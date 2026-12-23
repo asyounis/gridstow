@@ -71,8 +71,26 @@ try {
           [workerPath, refs],
         ),
       );
+      for (const [button, part] of [
+        ["#chooseBox", "Box"],
+        ["#chooseCutout", "Cutout"],
+      ]) {
+        await page.click(button);
+        await page.goBack();
+        await page.waitForSelector("#home");
+        await page.goForward();
+        await page.waitForSelector("main");
+        assert.equal(await page.textContent("#partName"), part);
+        await page.click("#change");
+        await page.waitForSelector("#home");
+      }
       await page.click("#choosePlate");
       await page.fill("#size1", "5");
+      await page.goBack();
+      await page.waitForSelector("#home");
+      await page.goForward();
+      await page.waitForSelector("#size1");
+      assert.equal(await page.inputValue("#size1"), "5");
       await page.click("#next");
       await page.click("#export");
       const [file] = await Promise.all([
