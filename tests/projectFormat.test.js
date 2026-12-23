@@ -42,6 +42,7 @@ const box = () => ({
     ...shared,
     width: 3,
     depth: 2,
+    halfCells: false,
     bodyMM: 42,
     stackable: true,
     label: null,

@@ -202,10 +202,15 @@ export function compartment(box) {
 export function boxPlan(data) {
   const c = data.box,
     pitch = pitchOf(c),
-    nx = num(c.width, 1, 12),
-    ny = num(c.depth, 1, 12);
-  if (!Number.isInteger(nx) || !Number.isInteger(ny))
-    throw Error("Width and depth must be whole grid units.");
+    foot = c.halfCells ? 0.5 : 1,
+    nx = num(c.width, foot, 12),
+    ny = num(c.depth, foot, 12);
+  if (!Number.isInteger(nx / foot) || !Number.isInteger(ny / foot))
+    throw Error(
+      c.halfCells
+        ? "Width and depth must be in steps of half a cell."
+        : "Width and depth must be whole grid units.",
+    );
   const height =
     c.bodyMM === undefined ? num(c.height, 2, 24) * 7 : num(c.bodyMM, 14, 168);
   const mode = c.labelMode ?? "engrave",
@@ -238,6 +243,14 @@ export function boxPlan(data) {
     throw Error(
       "The label shelf would cover the back row. Use fewer rows, a deeper box or no shelf.",
     );
+  if (label != null && ny < 1 && along + num(c.wall, 0.8, 3) - 15 < 8)
+    throw Error(
+      "The label shelf would nearly close this box. Use a deeper box or no shelf.",
+    );
+  const magnets = magnetHole(c.magnets);
+  // The hole starts 8 mm from the cell edge and must stay inside the foot.
+  if (magnets && foot < 1 && magnets.diameter > pitch - 23.4)
+    throw Error("Half-size feet on this grid are too small for these magnets.");
   const lid = lidOf(c);
   if (lid?.type === "snap" && stack && c.wall > 2)
     throw Error("A snap-on lid needs walls up to 2 mm on a box with a lip.");
@@ -247,6 +260,7 @@ export function boxPlan(data) {
     kind: "box",
     ...(lid && changesBox(lid) ? { lid } : {}),
     pitch,
+    foot,
     nx,
     ny,
     w: nx * pitch - 0.5,
@@ -261,7 +275,7 @@ export function boxPlan(data) {
     columns,
     rows,
     scoop: !!c.scoop,
-    magnets: magnetHole(c.magnets),
+    magnets,
     colors: c.bodyColor ? colors(c, height + (stack ? 3.8 : 0)) : null,
   });
   return lid ? withLid(plan, lid) : plan;

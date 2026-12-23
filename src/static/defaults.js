@@ -4,6 +4,8 @@ import { pla } from "./colors.js";
 export const defaultBox = {
   width: 3,
   depth: 2,
+  // Half-size feet, for sizes and places in steps of half a cell.
+  halfCells: false,
   bodyMM: 42,
   stackable: false,
   bodyColor: pla.Orange,

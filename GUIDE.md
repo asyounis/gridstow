@@ -41,6 +41,7 @@ Drag to orbit above and below the plate. Underside jumps to a straight-on bottom
 
 Choose 1–12 cells per axis. A box has rounded corners and one foot per cell. It starts as one open compartment.
 
+- **Half-cell sizes** lets the width and depth go in steps of half a cell, from 0.5 cells. The box gets four small feet per cell instead of one, so in a layout it can also sit halfway between two cells of an ordinary baseplate. Turn it on for a whole-size box to place it between half-size ones. A side that is only half a cell wide can slide in its socket until another part fills the other half. A label shelf needs more depth than half a cell on the standard grid.
 - **Height** accepts U, mm, cm, m, inches or feet. The body ranges from 14 to 168 mm (2–24 U). Changing units preserves the model, so fractional U values are possible.
 - **Stacking lip** adds a 3.8 mm rim for another box of the same footprint. In U mode, 6 U gives a 42 mm body and a 45.8 mm overall height with the lip. Physical units specify the overall height including the lip. Toggling the lip in physical units adjusts the body within its limits. The seating profile follows the [Gridfinity community reference](https://gridfinity-docs.securedev.codes/reference/specification.html).
 - **Compartments** splits the box into up to 12 columns and 12 rows of equal size. Dividers are as thick as the walls. The size next to the heading is the inside of each compartment, which must be at least 10 mm each way. Dividers reach the rim, or stop just below it to leave room for a stacked box or a label shelf.
@@ -113,7 +114,7 @@ Baseplates, boxes and solid cutout blocks each have a **Magnets** section. Turn 
 
 In boxes and blocks the holes open at the bottom of the feet, so the outside size and inside depth stay the same. In baseplates they open upward under each corner of a bin. The plate gets thicker underneath to leave 0.8 mm below the magnets. With 6 × 2 mm magnets, unsplit Lightweight and Ultralight plates grow by 2.85 mm and Solid by 1.2 mm. Plates with dovetails already have that room. Open frames keep their opening, with a pad in each corner.
 
-Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
+Boxes with half-cell sizes hold one magnet in each small foot. The holes line up with the baseplate when the back left corner of the box, as designed, sits on a grid line. **Fit check** tells you when a box needs turning. Removable inserts have no feet, so add the magnets to the box that holds them. Glue the magnets in unless they fit tightly. Before gluing, check that every magnet in the bins attracts the one below it in the plate. **Download fit test** under dovetail connectors includes the magnet holes, so you can try the fit on two cells first.
 
 ## Project settings
 
@@ -163,6 +164,8 @@ The letter keys work while the drawer has focus. Click the drawer or add a part 
 **What to print** counts how many copies of each part the layout needs, plus its baseplate. Select a name to open that part and its print setup. It also shows about how much [filament](#filament-estimate) each part and the whole layout need.
 
 A part can’t be dropped where it won’t seat. Every cell needs support from parts that have a stacking lip and end at the same height. For example, two stacked 3 U bins and one 6 U bin can carry a bin across both. A small bin in the corner of a larger open box would tip in, so it is refused. Extruded labels block stacking.
+
+**Half-cell sizes:** Boxes that use them move in steps of half a cell. Whole feet can’t sit between grid lines or straddle the edge of a part below.
 
 **Fit check** also lists parts that rest safely but can slide because the lip holds only some sides. Fill the open space beside them to lock them in. If you change a part later, its layouts update and conflicts turn red. Removable inserts have no feet and can’t be placed. The checks use nominal dimensions. **Tallest stack** counts from the bottom of the feet to the highest lip and excludes the baseplate.
 

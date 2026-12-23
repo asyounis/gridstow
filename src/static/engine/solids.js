@@ -276,7 +276,9 @@ function compartments(
 function box(spec, solid = false, colored = false) {
   const { nx, ny, w, h, height, stack, wall, floor, label, mode, magnets } =
     spec;
-  const { pitch = standard } = spec;
+  // Half-size feet fit anywhere in a socket that starts or ends at their edge.
+  const { pitch = standard, foot: step = 1 } = spec;
+  const across = pitch * step;
   const top = height + (stack ? 3.8 : 0);
   const level = (inset, z) =>
     ring(w - 2 * inset, h - 2 * inset, 3.75 - inset, z, w / 2, h / 2);
@@ -331,22 +333,38 @@ function box(spec, solid = false, colored = false) {
   }
   let foot = loft(
     [
-      [pitch - 6.4, 0.8, 0],
-      [pitch - 4.8, 1.6, 0.8],
-      [pitch - 4.8, 1.6, 2.6],
-      [pitch - 0.5, 3.75, 4.75],
+      [across - 6.4, 0.8, 0],
+      [across - 4.8, 1.6, 0.8],
+      [across - 4.8, 1.6, 2.6],
+      [across - 0.5, 3.75, 4.75],
     ].map(([s, r, z]) => ring(s, s, r, z)),
   );
-  if (magnets)
-    foot = subtract(foot, [magnetHoles(magnets, -1, magnets.depth, pitch)]);
-  let body = union([
-    shell,
-    ...range(nx).flatMap((i) =>
-      range(ny).map((j) =>
-        move(foot, pitch * (i + 0.5) - 0.25, pitch * (j + 0.5) - 0.25, 0),
-      ),
+  const holes = magnets && magnetHoles(magnets, -1, magnets.depth, pitch);
+  if (holes && step === 1) foot = subtract(foot, [holes]);
+  let feet = range(nx / step).flatMap((i) =>
+    range(ny / step).map((j) =>
+      move(foot, across * (i + 0.5) - 0.25, across * (j + 0.5) - 0.25, 0),
     ),
-  ]);
+  );
+  // Half-size feet hold one magnet each. The holes repeat by whole cells from
+  // the back left corner, so they face the plate's when that corner is on a line.
+  if (holes && step < 1)
+    feet = [
+      subtract(
+        union(feet),
+        range(Math.ceil(nx)).flatMap((i) =>
+          range(Math.ceil(ny)).map((j) =>
+            move(
+              holes,
+              pitch * (i + 0.5) - 0.25,
+              pitch * (ny - j - 0.5) - 0.25,
+              0,
+            ),
+          ),
+        ),
+      ),
+    ];
+  let body = union([shell, ...feet]);
   if (spec.lid) body = fitLid(body, spec, outer);
   if (!insert) return [body];
   const [text, rest] = body.split(insert).map(keep);
@@ -566,10 +584,11 @@ function snapRidges(spec, gap, rim, play) {
 // Where the box holds the hinge, as [from, to] along the back.
 function knuckles(w) {
   const edge = Math.min(w / 4, 14),
+    half = Math.min(3, w / 8),
     count = Math.max(2, Math.round(w / 60));
   return range(count).map((i) => {
     const x = edge + ((w - 2 * edge) * i) / (count - 1);
-    return [x - 3, x + 3];
+    return [x - half, x + half];
   });
 }
 const latch = {

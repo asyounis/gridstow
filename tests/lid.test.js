@@ -103,6 +103,35 @@ const boxes = {
     labelMode: "raised",
   },
   "a wide hinged lid": { lid: typed("hinged"), width: 6, bodyMM: 21 },
+  "half cells": { halfCells: true, width: 1.5, depth: 0.5 },
+  "half cells and a stackable lid": {
+    halfCells: true,
+    width: 0.5,
+    depth: 0.5,
+    pitch: 30,
+    stackable: true,
+    lid: stack,
+  },
+  "half cells and a snap-on lid": {
+    halfCells: true,
+    width: 0.5,
+    depth: 0.5,
+    lid: typed("snap"),
+  },
+  "half cells and a snap-on lid in the lip": {
+    halfCells: true,
+    width: 0.5,
+    depth: 0.5,
+    stackable: true,
+    lid: typed("snap"),
+  },
+  "half cells and a latch": {
+    halfCells: true,
+    width: 0.5,
+    depth: 0.5,
+    pitch: 30,
+    lid: typed("latch"),
+  },
   "a latch": { lid: typed("latch"), columns: 2, scoop: true },
   "a small latch": { lid: typed("latch"), width: 1, depth: 1, bodyMM: 21 },
 };
@@ -131,8 +160,10 @@ for (const [name, design] of Object.entries(boxes))
           }
           // A flat top or a flat foot goes on the print bed.
           assert.ok(Math.abs(printed.boundingBox().min[2]) < 1e-4);
-          const cell = b.max[0] * b.max[1];
-          assert.ok(area(printed, 0.01) > cell * (lid.flip ? 0.85 : 0.6));
+          const [w, h] = b.max;
+          // Only the hinge along the back or the slope of a foot is missing.
+          const flatPart = lid.flip ? w * (h - 5.5) : (w - 6.6) * (h - 6.6);
+          assert.ok(area(printed, 0.01) > flatPart * 0.9);
         },
       ));
 
@@ -184,7 +215,11 @@ test("a hinged lid opens without touching the box or leaving its cells", () => {
     });
 });
 test("a latch swings clear of the box once it lets go", () => {
-  for (const design of [{}, { width: 1, depth: 1 }, { depth: 5 }])
+  for (const design of [
+    {},
+    { width: 0.5, depth: 0.5, halfCells: true },
+    { depth: 5 },
+  ])
     assemble({ ...design, lid: typed("latch") }, ({ box, cover, data }) => {
       const y = cover.boundingBox().max[1] - hinge.radius,
         z = data.box.bodyMM + hinge.radius + hinge.lift;
