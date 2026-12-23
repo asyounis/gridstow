@@ -1,5 +1,6 @@
 import { cellsIn, fitPlate, standard } from "./engine/grid.js";
 import { lowest, pitchOf } from "./engine/plan.js";
+import { tiltPlan } from "./engine/tilt.js";
 
 // Settings shared by every part of a project. Parts store the values they end
 // up with, plus whether each value is their own or follows the project.
@@ -43,7 +44,7 @@ export function overrides({ type, design }) {
   return {
     magnets: !(type === "Cutout" && design.insert) && ownsMagnets(design),
     height: hasOwnHeight(type)
-      ? ownsHeight(design)
+      ? !design.tilt && ownsHeight(design)
       : type === "Cutout" && !design.insert && design.bodyMM != null,
   };
 }
@@ -54,7 +55,9 @@ export function plateSize({ dimensions, custom, ...design }, pitch) {
   const old = pitchOf(design),
     { halfCells } = design;
   return dimensions.map((mm) =>
-    custom ? fitPlate(mm, pitch) : +(cellsIn(mm, old, halfCells) * pitch).toFixed(3),
+    custom
+      ? fitPlate(mm, pitch)
+      : +(cellsIn(mm, old, halfCells) * pitch).toFixed(3),
   );
 }
 // Move a design to another grid. Boxes and trays keep their number of cells,
@@ -70,6 +73,11 @@ function regrid(type, design, pitch) {
     design.wasPitch ??= old;
     if (design.wasPitch === pitch) delete design.wasPitch;
   }
+  // Sloped holders are as large as their holes need.
+  if (design.tilt) {
+    const { width, depth, bodyMM } = tiltPlan(design.tilt, pitch);
+    Object.assign(design, { width, depth, bodyMM });
+  }
   if (pitch === standard) delete design.pitch;
   else design.pitch = pitch;
 }
@@ -79,13 +87,16 @@ function regrid(type, design, pitch) {
 export function follow(type, design, settings = current) {
   const next = structuredClone(design);
   regrid(type, next, settings.pitch ?? standard);
+  // Their height comes from their holes, so they never take the project's.
+  if (next.tilt) next.ownHeight = true;
   if (!ownsMagnets(next)) next.magnets = structuredClone(settings.magnets);
   else if (!differs(next.magnets, settings)) next.ownMagnets = false;
   if (type === "Baseplate") return next;
   const height = sharedHeight(type, next, settings.height);
   const before = [next.bodyMM, next.baseMM];
   if (hasOwnHeight(type)) {
-    if (height != null && next.bodyMM === height) next.ownHeight = false;
+    if (height != null && next.bodyMM === height && !next.tilt)
+      next.ownHeight = false;
     if (ownsHeight(next)) delete next.freeMM;
     else if (height != null) {
       // Remember the height to go back to when the project stops setting one.

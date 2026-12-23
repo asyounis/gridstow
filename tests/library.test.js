@@ -225,7 +225,9 @@ test("boxes come with and without a stacking lip, memory cards only without", ()
   for (const item of items.filter((i) => i.type === "Box"))
     assert.deepEqual(
       kinds(item),
-      lids[item.design.lid?.type] ?? [false, true],
+      item.design.tilt
+        ? [false]
+        : (lids[item.design.lid?.type] ?? [false, true]),
       item.name,
     );
   for (const item of of("cards")) assert.deepEqual(kinds(item), [false]);
@@ -450,9 +452,10 @@ for (const pitch of [30, 36, 50, 60])
     for (const item of items.flatMap(versionsOf)) {
       const part = item.build({ ...item.choice, pitch });
       const [w, h] = part.cells.map((n) => n * pitch - 0.5);
-      // Drawer baseplates have their own test.
+      // Drawer baseplates and angled holders have their own tests.
       if (part.type === "Baseplate") continue;
       assert(Math.max(...part.cells) <= 12, item.name);
+      if (part.design.tilt) continue;
       if (part.type === "Box") {
         // The contents and the label still need their room.
         item.cells.forEach((n, i) =>

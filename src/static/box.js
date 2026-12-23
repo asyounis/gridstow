@@ -327,6 +327,10 @@ export function boxInputs(box, update, units) {
       button.setAttribute("aria-pressed", button.dataset.lean === box.lean);
   }
   controls.push(syncDividers);
+  controls.push(() => {
+    $("boxShape").hidden = !!box.tilt;
+    $("tiltNote").hidden = !box.tilt;
+  });
   function syncNotches() {
     $("notchOptions").hidden = !box.notchSides.length;
     for (const button of $("notchSides").children)
@@ -366,7 +370,9 @@ export function boxInputs(box, update, units) {
     const enabled = $("labelToggle").checked;
     $("labelOptions").hidden = !enabled;
     $("lettering").hidden = box.labelMode === "blank";
-    $("textSwatch").hidden = !enabled || $("lettering").hidden;
+    $("textSwatch").hidden = box.tilt
+      ? !box.tilt.rows.flat().some((hole) => hole.text)
+      : !enabled || $("lettering").hidden;
     for (const button of $("labelMode").children)
       button.setAttribute(
         "aria-pressed",

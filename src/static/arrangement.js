@@ -65,7 +65,8 @@ export function boxSpec(box) {
     height: +(bodyMM + (lid?.rise ?? 0)).toFixed(3),
     lip: lid ? lid.type === "stack" : stackable,
     // A flat lid has nothing to hold the feet of a box.
-    ...(lid && lid.type !== "stack" ? { covered: true } : {}),
+    // Nothing stands on a sloped top either.
+    ...((lid && lid.type !== "stack") || box.tilt ? { covered: true } : {}),
     ...(stackable && !lid && box.notchSides?.length
       ? { gaps: lipGaps(box) }
       : {}),

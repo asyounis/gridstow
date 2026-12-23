@@ -173,6 +173,22 @@ try {
   await parts.last().click();
   await page.waitForSelector("#next:enabled");
   assert.equal(await page.textContent("#cutError"), "");
+
+  // Angled holders are special boxes with only a few settings.
+  await page.click("#closePart");
+  await page.click("#addFromLibrary");
+  await page.fill("#librarySearch", "angled torx");
+  await page.locator(".libraryCards li:visible .add").first().click();
+  await page.click("#libraryDone");
+  await page.waitForSelector("#next:enabled");
+  assert(await page.isVisible("#tiltNote"));
+  assert(await page.isHidden("#boxShape"));
+  assert(await page.isVisible("#boxMagnets"));
+  assert(await page.isVisible("#textSwatch"));
+  await page.click("#reset");
+  await page.waitForSelector("#next:enabled");
+  assert(await page.isVisible("#tiltNote"));
+  assert.equal(await page.textContent("#boxError"), "");
   assert.deepEqual(errors, []);
   console.log("Parts library passed");
 } finally {

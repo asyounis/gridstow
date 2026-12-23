@@ -314,7 +314,8 @@ function updateSolid(design, build, error) {
   }, 90);
 }
 function updateBox() {
-  $("cells").textContent = +(box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
+  $("cells").textContent =
+    +(box.tilt?.depth ?? box.bodyMM - 4.75 - box.floor).toFixed(2) + " mm";
 
   $("cellSize").textContent = project.pitch + " mm per cell";
   $("compartmentSize").textContent = compartmentSize(box);
@@ -520,7 +521,10 @@ $("reset").onclick = () => {
     return;
   }
   if (isBox) {
-    Object.assign(box, fresh("Box", defaultBox));
+    // A sloped holder stays one. Only its colors and magnets reset.
+    const { tilt, width, depth, bodyMM } = box;
+    const shape = tilt ? { tilt, width, depth, bodyMM } : {};
+    Object.assign(box, fresh("Box", { ...defaultBox, ...shape }));
     syncBox();
     model.material.color.set(0xffffff);
     updateBox();
