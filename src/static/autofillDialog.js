@@ -2,6 +2,7 @@
 import { drawerText } from "./access.js";
 import { plateGrid, settle } from "./arrangement.js";
 import { autofill, headroom } from "./autofill.js";
+import { longest } from "./engine/grid.js";
 import { current } from "./projectSettings.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,13 +27,14 @@ const scale = () => scales[$("fillUnit").value];
 const plate = () => parts.find((part) => part.id === $("fillPlate").value);
 const newDrawer = () => ({ dimensions: [...size], custom: true });
 
-// A baseplate holds 1 to 12 cells per side.
-// Round inward so that the rounded limits are still allowed.
-const limits = () =>
-  [Math.ceil, Math.floor].map((inward, i) => {
-    const mm = [1, 12][i] * current.pitch;
-    return inward(+((mm / scale()) * 100).toFixed(6)) / 100;
-  });
+// What one side of a baseplate can measure. Round inward so that the rounded
+// limits are still allowed.
+function limits() {
+  const [min, max] = [current.pitch, longest(current.pitch)].map(
+    (mm) => +((mm / scale()) * 100).toFixed(6),
+  );
+  return [Math.ceil(min) / 100, Math.floor(max) / 100];
+}
 function showSizes() {
   const [min, max] = limits();
   const measured = !plate();

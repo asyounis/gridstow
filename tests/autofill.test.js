@@ -188,6 +188,20 @@ test("half-size boxes fill the plate next to parts with whole feet", () => {
   );
   assert.deepEqual(left, []);
 });
+test("half squares at the edge take only half-size boxes", () => {
+  const parts = { slim: box(0.5, 1, 3, true, true), whole: box(1, 1, 3, true) };
+  for (const stacking of [false, true]) {
+    const { placed } = run(parts, { slim: 2, whole: 9 }, grid(2.5, 2), {
+      stacking,
+      limit: 30,
+    });
+    assert.deepEqual(
+      placed.filter((p) => p.x + p.w > 2).map((p) => p.spec.name),
+      ["slim", "slim"],
+    );
+    assert.equal(placed.length, 6);
+  }
+});
 test("half-size boxes stack like the others", () => {
   const { left, placed } = run(
     { half: box(1.5, 1, 3, true, true) },

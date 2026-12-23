@@ -21,6 +21,16 @@ export function headroom(height, { style, magnets }, tabs) {
   return height - plateBase(style, magnetHole(magnets), tabs) - ledge;
 }
 
+// Whole cells are quicker to search. Half-size boxes and half squares on the
+// plate need half cells.
+function unitFor(parts, specs, { width, depth }) {
+  const whole =
+    Number.isInteger(width) &&
+    Number.isInteger(depth) &&
+    parts.every((part) => specs.get(part).foot !== half);
+  return whole ? 1 : half;
+}
+
 // Free cells as one bit mask per row, so testing a spot is quick.
 function board({ width, depth }) {
   const rows = Array(depth).fill(0);
@@ -212,8 +222,7 @@ function pack(shapes, grid, socket) {
 
 // Pack copies side by side and give each spot back to a part of that size.
 function flat(copies, specs, grid) {
-  const fine = copies.some((part) => specs.get(part).foot === half);
-  const unit = fine ? half : 1;
+  const unit = unitFor(copies, specs, grid);
   const shapes = new Map();
   for (const part of copies) {
     const { foot = 1, ...spec } = specs.get(part);
@@ -271,10 +280,8 @@ function level(surface, columns, x, y, w, d) {
 function grow(items, queue, specs, grid, limit) {
   items = [...items];
   const { surface, placed } = stack(items, specs, grid);
-  const fine = [...items.map((item) => item.part), ...queue].some(
-    (part) => specs.get(part).foot === half,
-  );
-  const unit = fine ? half : 1;
+  const ids = [...items.map((item) => item.part), ...queue];
+  const unit = unitFor(ids, specs, grid);
   const columns = grid.width / unit,
     rows = grid.depth / unit;
   const tops = Array(columns * rows);

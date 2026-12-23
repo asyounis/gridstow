@@ -153,9 +153,9 @@ try {
   await click("#fillDrawer");
   await page.selectOption("#fillPlate", "");
   await page.selectOption("#fillUnit", "cm");
-  await page.fill("#fillWidth", "61");
+  await page.fill("#fillWidth", "66");
   await page.fill("#fillDepth", "5");
-  await page.waitForSelector('#fillResult:has-text("from 5 to 60 cm")');
+  await page.waitForSelector('#fillResult:has-text("from 5 to 64.99 cm")');
   await page.fill("#fillWidth", "60");
   await page.waitForSelector('#fillCells:text-is("12 × 1 cells")');
   await click("#useFill");
