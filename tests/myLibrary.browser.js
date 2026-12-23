@@ -235,7 +235,6 @@ try {
   assert.equal(await page.locator(".projectRow").count(), 2);
 
   // Parts saved on one grid size fit into a project with another.
-  // The settings also have to save when magnets were never turned on.
   const add = async (name) => {
     await one.library();
     await page.click(`#libraryResults .add:visible:has-text("${name}")`);
@@ -243,9 +242,8 @@ try {
     assert.equal(await page.textContent("#partName"), name);
   };
   await one.project("Wide grid");
-  await page.click("#openSettings");
   await page.fill("#gridSize", "50");
-  await page.click('#projectSettings [value="save"]');
+  await page.click("#applyGrid");
   await add("Baseplate 1");
   await page.click("#closePart");
   await page.click("#addFromLibrary");

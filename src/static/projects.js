@@ -20,7 +20,7 @@ import {
   follow,
   fresh,
 } from "./projectSettings.js";
-import { editSettings } from "./settingsDialog.js";
+import { settingsPanel } from "./settingsPanel.js";
 import { openFitTest } from "./fitTest.js";
 import { partCards, partIcon } from "./partCards.js";
 import { freeName } from "./library/catalog.js";
@@ -399,6 +399,7 @@ export function projects(snapshot, restore) {
       if (layout.plate === id || layout.items.some((item) => item.part === id))
         refreshLayout(index);
     });
+    settings.sync();
     save();
   }
   // Update names without rebuilding the list, so a click on another part
@@ -488,14 +489,17 @@ export function projects(snapshot, restore) {
       }),
     );
     showNames();
-    if (selected >= 0 || arranging >= 0)
+    settings.sync();
+    if (!steady && (selected >= 0 || arranging >= 0))
       (selected >= 0 ? tools : layoutTools).parentElement.scrollIntoView({
         block: "nearest",
         inline: "nearest",
       });
   }
   // Opening or closing something rebuilds the sidebar and swaps the page.
+  let steady = false;
   function focusCurrent() {
+    if (steady) return;
     focusOn(
       arranging >= 0
         ? $("arrangements").children[arranging].querySelector(".layoutButton")
@@ -541,6 +545,35 @@ export function projects(snapshot, restore) {
     render();
     focusCurrent();
   }
+  const settings = settingsPanel(
+    () => active?.project.parts ?? [],
+    (changes, all) => {
+      finishRename();
+      changed();
+      const { project } = active;
+      Object.assign(current, structuredClone(changes));
+      project.settings = structuredClone({ ...current });
+      // Cached sizes and pictures belong to the old part objects.
+      project.parts = applySettings(project.parts, current, all);
+      const index = selected,
+        layout = arranging,
+        printing =
+          $("steps").children[1].getAttribute("aria-pressed") === "true";
+      // Reopen what was open, without saving the editor's old values first or
+      // taking the focus from the settings.
+      selected = -1;
+      steady = true;
+      try {
+        if (layout >= 0) arrange(layout);
+        else select(index);
+        // The button is disabled until the preview is built again.
+        if (index >= 0 && printing) $("steps").children[1].onclick();
+      } finally {
+        steady = false;
+      }
+      save();
+    },
+  );
   const drawer = arranger(
     () => {
       refreshLayout(arranging);
@@ -612,6 +645,7 @@ export function projects(snapshot, restore) {
   function open(record, push = true) {
     active = record;
     Object.assign(current, defaults, record.project.settings);
+    settings.reset();
     if (push)
       history.pushState({ project: record.id, drive: !!record.link }, "");
     dialog.close();
@@ -698,26 +732,6 @@ export function projects(snapshot, restore) {
         true,
       ),
     );
-  $("openSettings").onclick = async () => {
-    finishRename();
-    changed();
-    const { project } = active;
-    const result = await editSettings(project.parts);
-    if (!result || active?.project !== project) return;
-    const { settings, all } = result;
-    Object.assign(current, settings);
-    project.settings = settings;
-    // Cached sizes and pictures belong to the old part objects.
-    project.parts = applySettings(project.parts, settings, all);
-    const index = selected,
-      layout = arranging;
-    // Reopen what was open, without saving the editor's old values first.
-    selected = -1;
-    if (layout >= 0) arrange(layout);
-    else select(index);
-    save();
-    $("openSettings").focus();
-  };
   $("openFitTest").onclick = openFitTest;
   $("closePart").onclick = () => select(-1);
   $("projectTitle").onclick = $("renameProject").onclick = () => {

@@ -67,8 +67,6 @@ export function magnetInputs(
       $("follows").hidden = own() || !current.magnets;
     }
     options.hidden = !magnets;
-    // Hidden required fields must not stop the project settings from saving.
-    for (const [key] of fields) $(key).disabled = magnets?.size !== "other";
     if (!magnets) return;
     last = magnets;
     $("size").value = magnets.size;
