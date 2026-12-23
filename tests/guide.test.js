@@ -5,10 +5,19 @@ import { pictureGuide } from "../src/static/guide.js";
 
 const folder = new URL("../src/static/", import.meta.url);
 const html = readFileSync(new URL("index.html", folder), "utf8");
-const from = html.indexOf('<dialog id="cutGuide"');
-const guide = html.slice(from, html.indexOf("</dialog>", from));
-const figures = guide.match(/<figure>[\s\S]*?<\/figure>/g);
-const titles = figures.map((f) => f.match(/<h2>([^<]+)<\/h2>/)[1]);
+function read(id) {
+  const from = html.indexOf(`<dialog id="${id}" class="guide"`);
+  assert(from > 0, `${id} is missing`);
+  const guide = html.slice(from, html.indexOf("</dialog>", from));
+  const figures = guide.match(/<figure>[\s\S]*?<\/figure>/g);
+  return {
+    guide,
+    figures,
+    titles: figures.map((f) => f.match(/<h2>([^<]+)<\/h2>/)[1]),
+  };
+}
+const guides = { helpGuide: read("helpGuide"), cutGuide: read("cutGuide") };
+const { titles } = guides.cutGuide;
 
 // Just enough of an element for the guide to run without a browser.
 function element(text = "") {
@@ -33,18 +42,18 @@ function element(text = "") {
     },
   };
 }
-let $;
+let $, dialog, opener;
 beforeEach(() => {
   const elements = {};
-  $ = (id) => (elements[id] ??= element());
-  globalThis.document = {
-    getElementById: $,
-    createElement: () => element(),
-  };
+  $ = (name) => (elements[name] ??= element());
+  globalThis.document = { createElement: () => element() };
   $("guideSteps").children = titles.map((title) => ({
     querySelector: () => ({ textContent: title }),
   }));
-  pictureGuide();
+  opener = element();
+  dialog = element();
+  dialog.querySelector = (selector) => $(selector.slice(1));
+  pictureGuide(dialog, opener);
 });
 const links = () => $("guideList").children.map((row) => row.children[0]);
 const shown = () => {
@@ -59,39 +68,41 @@ const shown = () => {
   return visible[0];
 };
 
-test("the cutout panel opens the guide", () => {
-  const panel = html.indexOf('id="cutControls"');
-  const button = html.indexOf('id="openGuide"');
-  assert(
-    panel > 0 && button > panel && button < html.indexOf('id="cutObjects"'),
-  );
-  $("openGuide").onclick();
-  assert($("cutGuide").open);
+test("the button opens the guide and × closes it", () => {
+  opener.onclick();
+  assert(dialog.open);
   $("closeGuide").onclick();
-  assert(!$("cutGuide").open);
+  assert(!dialog.open);
 });
-test("every step has its own picture, alt text and instructions", () => {
-  const pictures = figures.map((figure) => {
-    const [, src] = figure.match(/<img src="([^"]+)"/);
-    assert(existsSync(new URL(src, folder)), `${src} is missing`);
-    assert.match(figure, /alt="[^"]+"/);
-    assert.match(figure, /<p>[^<]+/);
-    return src;
+for (const [id, { guide, figures }] of Object.entries(guides)) {
+  test(`${id}: every step has its own picture, alt text and instructions`, () => {
+    const pictures = figures.map((figure) => {
+      const [, src] = figure.match(/<img src="([^"]+)"/);
+      assert(existsSync(new URL(src, folder)), `${src} is missing`);
+      assert.match(figure, /alt="[^"]+"/);
+      assert.match(figure, /<p>[^<]+/);
+      return src;
+    });
+    assert.equal(new Set(pictures).size, figures.length);
   });
-  assert.equal(new Set(pictures).size, figures.length);
-});
-test("buttons named in the guide exist in the app", () => {
-  const app = html.replace(guide, "").replace(/\s+/g, " ");
-  for (const [, name] of guide.matchAll(/<b>([^<]+)<\/b>/g))
-    assert(
-      new RegExp(`> ?${name}(?: \\(mm\\))?(?: →)? ?<`).test(app) ||
-        // The number fields of a pocket are made by the editor.
-        readFileSync(new URL("cutout.js", folder), "utf8").includes(
-          `"${name} (mm)"`,
-        ),
-      `${name} is not in the app`,
-    );
-});
+  test(`${id}: buttons named in the guide exist in the app`, () => {
+    let app = html;
+    for (const other of Object.values(guides))
+      app = app.replace(other.guide, "");
+    app = app.replace(/\s+/g, " ");
+    for (const [, name] of guide.matchAll(/<b>([^<]+)<\/b>/g)) {
+      const text = name.replace("+", "\\+");
+      assert(
+        new RegExp(`> ?(?:\\+ )?${text}(?: \\(mm\\))?(?: →)? ?<`).test(app) ||
+          // The number fields of a pocket are made by the editor.
+          readFileSync(new URL("cutout.js", folder), "utf8").includes(
+            `"${name} (mm)"`,
+          ),
+        `${name} is not in the app`,
+      );
+    }
+  });
+}
 test("Next and Back walk through the steps", () => {
   assert.deepEqual(
     links().map((link) => link.textContent),
@@ -111,15 +122,15 @@ test("Next and Back walk through the steps", () => {
 test("a step can be opened from the list and is kept after closing", () => {
   links()[4].onclick();
   $("closeGuide").onclick();
-  $("openGuide").onclick();
+  opener.onclick();
   assert.equal(shown(), 4);
 });
 test("Done closes the guide and starts over next time", () => {
-  $("openGuide").onclick();
+  opener.onclick();
   links().at(-1).onclick();
   assert.equal($("guideNext").textContent, "Done");
   $("guideNext").onclick();
-  assert(!$("cutGuide").open);
+  assert(!dialog.open);
   assert.equal(shown(), 0);
   assert.equal($("guideNext").textContent, "Next");
 });
