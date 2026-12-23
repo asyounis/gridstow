@@ -675,10 +675,17 @@ canvas {
   min-height: calc(100dvh - var(--header-height));
   display: grid;
   place-items: center;
-  padding: 40px 22px 10vh;
+  grid-template-rows: 1fr auto;
+  row-gap: 32px;
+  padding: 40px 22px 22px;
   background:
     radial-gradient(var(--border) 0.85px, transparent 1px) center / 20px 20px,
     var(--concrete);
+}
+.compatibility {
+  color: var(--muted);
+  font: 400 14px/1.5 "Inter", sans-serif;
+  text-align: center;
 }
 #home:not([hidden]) ~ main {
   display: none;

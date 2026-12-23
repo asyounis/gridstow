@@ -84,3 +84,5 @@ Grid Stow © 2026 Ali Younis. Unless otherwise noted, the original code, documen
 You may share and adapt this material for noncommercial purposes. When sharing, credit Ali Younis, link to [Grid Stow](https://github.com/asyounis/gridstow) and the [license](https://creativecommons.org/licenses/by-nc/4.0/), and indicate any changes.
 
 Third-party libraries, fonts and assets retain their own licenses. The production build includes `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`.
+
+<p align="center">Compatible with Gridfinity by Zack Freedman</p>
