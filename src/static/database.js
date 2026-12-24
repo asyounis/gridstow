@@ -21,3 +21,14 @@ export function database(name, store) {
       throw Error("Local storage unavailable. Check browser permissions.");
     }));
 }
+
+// Browsers may clear a site's data when space runs low, or after a week without
+// a visit in Safari. Ask for this site to be left out. Most browsers decide by
+// themselves, and Firefox asks the user. Projects save either way.
+export async function keepStorage(manager = globalThis.navigator?.storage) {
+  try {
+    return (await manager.persisted()) || (await manager.persist());
+  } catch {
+    return false;
+  }
+}

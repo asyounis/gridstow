@@ -1,6 +1,6 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { database } from "../src/static/database.js";
+import { database, keepStorage } from "../src/static/database.js";
 
 after(() => delete globalThis.indexedDB);
 
@@ -25,4 +25,25 @@ test("a failed or closed connection is opened again", async () => {
   first.onclose();
   assert.notEqual(await open(), first);
   assert.equal(opened, 3);
+});
+test("the browser is asked once to keep saved projects", async () => {
+  let kept = false,
+    asked = 0;
+  const manager = {
+    persisted: async () => kept,
+    persist: async () => {
+      asked++;
+      return (kept = true);
+    },
+  };
+  assert.equal(await keepStorage(manager), true);
+  assert.equal(await keepStorage(manager), true);
+  assert.equal(asked, 1);
+});
+test("a browser that can't keep projects doesn't stop a save", async () => {
+  assert.equal(await keepStorage(undefined), false);
+  const refuse = async () => {
+    throw Error("Not allowed");
+  };
+  assert.equal(await keepStorage({ persisted: refuse }), false);
 });

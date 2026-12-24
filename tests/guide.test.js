@@ -92,7 +92,10 @@ test("the tutorial covers every kind of part, the library, layouts and printing"
     "Print your parts",
   ]);
   for (const id of ["help", "firstTutorial"])
-    assert.match(html, new RegExp(`<button id="${id}">[^\\n]*Show tutorial<`));
+    assert.match(
+      html,
+      new RegExp(`<button id="${id}"[^>]*>[^\\n]*Show tutorial<`),
+    );
 });
 for (const [id, { guide, figures }] of Object.entries(guides)) {
   test(`${id}: every step has its own picture, alt text and instructions`, () => {

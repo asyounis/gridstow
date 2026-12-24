@@ -15,7 +15,7 @@ import {
   viewAfter,
   watchActions,
 } from "./history.js";
-import { database } from "./database.js";
+import { database, keepStorage } from "./database.js";
 import * as drive from "./drive.js";
 import { readCollection, readFile } from "./projectFormat.js";
 import { downloadBlob } from "./print.js";
@@ -55,6 +55,8 @@ const openDatabase = database("gridstow", "projects");
 // caller last saw.
 async function storage(method, value, expected) {
   const db = await openDatabase();
+  // Ask when a project is new, not on every save.
+  if (method === "put" && !expected) keepStorage();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(
       "projects",

@@ -12,7 +12,12 @@
         const warning = document.getElementById("startupError");
         warning.querySelector("span").textContent = error.message;
         warning.hidden = false;
-        document.getElementById("newProject").disabled = true;
+        document.getElementById("projectStatus").textContent = "";
+        const dashboard = document.getElementById("dashboard");
+        for (const button of dashboard.querySelectorAll("button"))
+          button.disabled = true;
+        // Keep the message and its link within reach.
+        dashboard.inert = false;
       });
     </script>
   </head>
@@ -29,11 +34,12 @@
         ><button><span>2 ·&nbsp;</span>Print setup</button>
       </nav>
       <span id="saveState" role="status"></span>
-      <button id="help"><i data-icon="help"></i>Show tutorial</button>
+      <button id="help" inert><i data-icon="help"></i>Show tutorial</button>
     </header>
     <p id="announcer" class="srOnly" role="status"></p>
     <div id="home" role="main">
-      <div id="dashboard">
+      <!-- Buttons do nothing until the app has loaded, so they wait for it. -->
+      <div id="dashboard" inert>
         <p id="startupError" role="alert" hidden>Grid Stow couldn't start. <span></span> <a href="./">Reload Grid Stow</a></p>
         <div class="bar">
           <h1>Projects</h1>
@@ -47,7 +53,7 @@
           <button id="refreshDrive" hidden>Refresh</button>
           <button id="disconnectDrive" hidden>Disconnect</button>
         </div>
-        <p role="status" id="projectStatus"></p>
+        <p role="status" id="projectStatus">Loading…</p>
         <div id="projectList"></div>
         <div id="emptyProjects" hidden>
           <div class="samples">
@@ -62,7 +68,7 @@
             <button class="primary" id="firstProject">+ New project</button>
           </div>
         </div>
-        <p class="storageNote">Local projects live in this browser. Use Save to file to keep a backup before clearing site data.</p>
+        <p class="storageNote">Local projects live in this browser. Use Save to file to keep a backup. Clearing site data removes them, and Safari may do so if you don’t visit for a week.</p>
       </div>
       <div class="home-credits">
         <span>Designed by <a href="https://asyounis.github.io/" target="_blank" rel="noopener">Ali Younis</a></span>

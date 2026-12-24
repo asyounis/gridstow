@@ -76,6 +76,7 @@ document
       (i.innerHTML = `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i.dataset.icon]}"/></svg>`),
   );
 pictureGuide($("helpGuide"), $("help"), $("firstTutorial"));
+$("help").inert = false;
 pictureGuide($("cutGuide"), $("openGuide"));
 
 const viewer = $("viewer"),

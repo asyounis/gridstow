@@ -64,6 +64,12 @@ test("copies of groups are new groups", () => {
   // A copy of one object from a group stands alone.
   assert.deepEqual(ids(duplicate(items, [1])), [0]);
 });
+test("copies of copies keep a name that fits", () => {
+  let [item] = make(0);
+  for (let i = 0; i < 300; i++) [item] = duplicate([item], [0]);
+  assert.equal(item.name.length, 60);
+  assert(item.name.endsWith(" copy"));
+});
 test("turning a selection leaves its middle in place", () => {
   const items = make(0, 0, 0);
   items[2].points = rectangle(40, 20);

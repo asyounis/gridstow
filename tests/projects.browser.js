@@ -85,7 +85,30 @@ try {
     folder = { id: "folder" };
     return r.fulfill({ json: folder });
   });
+  // On a slow connection, a click waits for the app instead of being lost.
+  const script = "**/assets/studio-*.js";
+  await page.route(script, async (r) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await r.continue();
+  });
+  // A finished page load doesn't mean that the app has started.
   await page.goto(url);
+  assert(await page.locator("#dashboard").evaluate((el) => el.inert));
+  assert.equal(await page.textContent("#projectStatus"), "Loading…");
+  await page.click("#newProject");
+  assert(await page.isVisible("#projectName"));
+  await page.click("#cancelCreate");
+  assert.equal(await page.textContent("#projectStatus"), "");
+  await page.unroute(script);
+  // If the app can't load, the page says so and offers a way out.
+  const broken = await browser.newPage();
+  await broken.route(script, (r) => r.abort());
+  await broken.goto(url);
+  await broken.waitForSelector("#startupError a:visible");
+  assert(await broken.locator("#newProject").isDisabled());
+  assert(await broken.locator("#importProject").isDisabled());
+  assert(!(await broken.locator("#dashboard").evaluate((el) => el.inert)));
+  await broken.close();
   // Most of this runs at phone size, where the sidebar folds.
   const click = async (selector) => {
     if (await page.isVisible("#railBar")) await unfoldRail(page, selector);

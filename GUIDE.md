@@ -15,7 +15,7 @@ The **Projects** page lists designs stored in this browser and, when connected, 
 
 **Download models** in the sidebar exports several parts for your slicer at once. Tick the parts you want, choose **3MF** or **STL**, then download. Each part uses its own print setup, including the bed size and any baseplate split. Files are named after their parts and arrive in one ZIP, or as a single file when there is only one. A part that cannot be generated is marked with the reason, and the rest still download.
 
-**Save to file**, in the sidebar and beside each project in the list, saves the entire editable project as a `.gridstow` file. **Open file** on the Projects page opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session.
+**Save to file**, in the sidebar and beside each project in the list, saves the entire editable project as a `.gridstow` file. **Open file** on the Projects page opens a separate local copy. Older one-part saves open as projects containing that part. Files include traced outlines, labels and settings. Original photos, camera angles and generated meshes are excluded. Back up local projects before clearing site data or leaving a private browsing session. Grid Stow asks the browser to keep local projects, but Safari may still clear them after a week of use without a visit to the site.
 
 ### Settings and help
 

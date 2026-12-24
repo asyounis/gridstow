@@ -78,7 +78,7 @@ Print a [two-layer fit sheet](GUIDE.md#fit-test) to check the outlines before pr
 A Web Worker handles geometry, photo processing and file generation on your device. Original photos stay in memory. A [project](GUIDE.md#projects) holds any combination of baseplates, boxes, risers and cutouts. Select a part in the sidebar to edit it, or [arrange and stack the parts](GUIDE.md#layouts) on a baseplate. [Auto-fill](GUIDE.md#auto-fill-a-drawer) suggests a layout from your drawer’s size. Changes autosave to the project’s location, either this browser or [Google Drive](DEPLOYMENT.md#optional-google-drive).
 
 > [!IMPORTANT]
-> Clearing site data removes local projects. Use **Save to file** in the project sidebar or the project list for a separate editable backup.
+> Clearing site data removes local projects, and Safari may clear them if you don’t visit for a week. Use **Save to file** in the project sidebar or the project list for a separate editable backup.
 
 ## Development
 

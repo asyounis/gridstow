@@ -47,7 +47,8 @@ export function duplicate(items, chosen) {
   const all = [...items];
   return chosen.map((i) => {
     const { group: old, ...copy } = items[i];
-    copy.name += " copy";
+    // Names have the same limit as in the editor.
+    copy.name = copy.name.slice(0, 55) + " copy";
     if (old != null && groupOf(items, i).every((j) => chosen.includes(j))) {
       if (!ids.has(old)) ids.set(old, unused(all));
       copy.group = ids.get(old);
