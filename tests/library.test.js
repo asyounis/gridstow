@@ -311,6 +311,9 @@ test("everyday things turn up in a search", () => {
     "flush cutter": "Flush cutter bin",
     "snap lid": "Box with snap-on lid",
     riser: "Riser, 3 U",
+    "m3 standoff": "M3x10 standoffs",
+    "m2.5 spacer male": "M2.5x10+6 standoffs",
+    "m3x15 standoff": "M3x15+6 standoffs",
     "impact socket": "Metric impact socket holder, 3/8 inch drive",
     unclogging: "Bambu unclogging tool bin",
   };

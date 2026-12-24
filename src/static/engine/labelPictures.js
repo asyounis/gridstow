@@ -126,6 +126,15 @@ const countersunk = screw(
   [sunkHalf],
 );
 
+// The three sides of an upright hexagonal post, down to `bottom`.
+const post = (bottom) =>
+  [
+    [0.65, 1.2],
+    [1.85, 2.95],
+    [3.6, 4.15],
+  ].map(([left, right]) => rectangle(left, bottom + line, right, high - line));
+const postTop = [hexagon(6.4, 5.7 + nutTop), circle(3, 5.7 + nutTop)];
+
 export const pictures = {
   socket: {
     name: "Socket head screw",
@@ -280,6 +289,24 @@ export const pictures = {
   washer: {
     name: "Washer",
     paths: [rectangle(0, -3, 0.8, 3), circle(6, 4.8), circle(3.2, 4.8)],
+  },
+  standoff: {
+    name: "Standoff, two threaded holes",
+    paths: [rectangle(0, -high, 4.8, high), ...post(-high), ...postTop],
+  },
+  standoffStud: {
+    name: "Standoff with a threaded stud",
+    paths: [
+      mirrored(2.4, [
+        [2.4, high],
+        [2.4, 0],
+        [shank, 0],
+        [shank, -high],
+      ]),
+      ...post(0),
+      ...thread(2.4, -0.25, 2),
+      ...postTop,
+    ],
   },
   insert: {
     name: "Heat-set insert",

@@ -1,5 +1,5 @@
-// Library parts: bins for screws, nuts, washers and inserts, with a label and
-// picture for every size.
+// Library parts: bins for screws, nuts, washers, standoffs and
+// inserts, with a label and picture for every size.
 import { INCH, box } from "./holders.js";
 
 // Lengths are the common ones out of what is listed at:
@@ -308,6 +308,43 @@ const inserts = [
   [8, 12.7],
 ];
 
+// Hex standoffs. The length is that of the body, as they are sold, and a stud
+// adds to it. Common lengths out of what is listed at:
+// - openelab.io, "Hex Brass Standoff Spacer Set": M2.5 and M3
+// - ebay.de/itm/385191691825 and ebay.com/itm/156287097031: M2 to M6, studs
+const standoffs = {
+  2: { stud: 3, lengths: [3, 5, 8, 10, 12, 15, 18, 20, 25] },
+  2.5: { stud: 6, lengths: [5, 6, 8, 10, 12, 15, 18, 20, 25, 30] },
+  3: { stud: 6, lengths: [5, 6, 8, 10, 12, 15, 18, 20, 25, 30, 40] },
+  4: { stud: 6, lengths: [5, 10, 15, 20, 25, 30, 40, 50, 60] },
+  5: { stud: 7, lengths: [10, 15, 20, 25, 30, 35, 40, 50, 60] },
+  6: { stud: 8, lengths: [10, 15, 20, 25, 30, 35, 40, 50, 60] },
+};
+const standoffSizes = Object.entries(standoffs).sort(([a], [b]) => a - b);
+const standoffWords = ["spacer", "pillar", "hex", "PCB", "post", "brass"];
+const standoffGroup = (id, name, picture, hasStud, words) => ({
+  id,
+  name,
+  items: standoffSizes.flatMap(([size, { stud, lengths }]) =>
+    lengths.map((length) => {
+      const label = `M${size}x${length}` + (hasStud ? `+${stud}` : "");
+      const overall = length + (hasStud ? stud : 0);
+      return {
+        name: `${label} standoffs`,
+        detail:
+          `M${size} × ${length} mm` +
+          (hasStud ? `, ${stud} mm stud` : ", hole at both ends"),
+        keywords: [`M${size}`, `M${size}x${length}`, `${length}mm`].concat(
+          standoffWords,
+          words,
+        ),
+        // The body is about twice as wide as its thread.
+        ...bin(cellsFor(1.5 * size, overall), label, picture, overall),
+      };
+    }),
+  ),
+});
+
 // One box for the usual lengths of a size, each with its own label.
 const mixes = {
   2: [6, 8, 10, 12],
@@ -317,30 +354,55 @@ const mixes = {
   5: [10, 16, 20, 25],
   6: [12, 16, 20, 30],
 };
+const divided = (name, size, list, picture, keywords) => ({
+  name,
+  detail: list.join(", ") + " mm",
+  keywords: ["mixed", "assorted", "divided", "sorting", ...keywords],
+  ...box({
+    cells: [4, 1],
+    sizes: [
+      [4, 1],
+      [2, 1],
+      [4, 2],
+    ],
+    units: 4,
+    heights: [3, 4, 6],
+    label: list.map((n) => `M${size}x${n}`).join("|"),
+    picture,
+    scoop: [true],
+    compartments: { "4,1": [4, 1], "2,1": [4, 1], "4,2": [4, 1] },
+  }),
+});
 const mixed = ["socket-head", "button-head", "phillips-pan"].flatMap((id) => {
   const { name, picture, lengths, keywords } = screws.find((s) => s.id === id);
   return Object.entries(mixes)
     .filter(([size, list]) => list.every((n) => lengths[size]?.includes(n)))
     .sort(([a], [b]) => a - b)
-    .map(([size, list]) => ({
-      name: `M${size} ${lower(name)}, ${list.length} lengths`,
-      detail: list.join(", ") + " mm",
-      keywords: ["mixed", "assorted", "divided", "sorting", ...keywords],
-      ...box({
-        cells: [4, 1],
-        sizes: [
-          [4, 1],
-          [2, 1],
-          [4, 2],
-        ],
-        units: 4,
-        heights: [3, 4, 6],
-        label: list.map((n) => `M${size}x${n}`).join("|"),
+    .map(([size, list]) =>
+      divided(
+        `M${size} ${lower(name)}, ${list.length} lengths`,
+        size,
+        list,
         picture,
-        scoop: [true],
-        compartments: { "4,1": [4, 1], "2,1": [4, 1], "4,2": [4, 1] },
-      }),
-    }));
+        keywords,
+      ),
+    );
+});
+
+const standoffMixes = {
+  2: [5, 8, 10, 15],
+  2.5: [6, 10, 15, 20],
+  3: [6, 10, 15, 20],
+};
+const mixedStandoffs = standoffSizes.map(([size]) => {
+  const list = standoffMixes[size] ?? [10, 15, 20, 25];
+  return divided(
+    `M${size} standoffs, 4 lengths`,
+    size,
+    list,
+    "standoff",
+    standoffWords,
+  );
 });
 
 export default {
@@ -349,7 +411,11 @@ export default {
   groups: [
     ...screws.map(screwGroup),
     ...woodScrews,
-    { id: "mixed", name: "Mixed lengths", items: mixed },
+    {
+      id: "mixed",
+      name: "Mixed lengths",
+      items: [...mixed, ...mixedStandoffs],
+    },
     {
       id: "nuts",
       name: "Nuts",
@@ -380,6 +446,20 @@ export default {
         ...bin([1, 1], `M${size}`, "washer"),
       })),
     },
+    standoffGroup(
+      "standoffs",
+      "Standoffs, female to female",
+      "standoff",
+      false,
+      ["F-F", "female-female", "internal"],
+    ),
+    standoffGroup(
+      "standoffs-stud",
+      "Standoffs, male to female",
+      "standoffStud",
+      true,
+      ["M-F", "male-female", "stud", "external"],
+    ),
     {
       id: "heat-set-inserts",
       name: "Heat-set inserts",
