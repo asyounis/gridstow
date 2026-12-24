@@ -269,6 +269,10 @@ export function readProject(data, colors) {
       data: r.data,
     };
   }
+  const groupNumber = (n) => {
+    check(Number.isInteger(n));
+    return number(n, 1, 64);
+  };
   design.items = d.items.map((o) => {
     check(Array.isArray(o.points) && o.points.length >= 3);
     return {
@@ -287,6 +291,7 @@ export function readProject(data, colors) {
               wall: number(o.grid.wall, 0.8, 50),
             },
           }),
+      ...(o.group == null ? {} : { group: groupNumber(o.group) }),
       finger: choice(o.finger, ["off", "manual", "auto"]),
       ...Object.fromEntries(
         [

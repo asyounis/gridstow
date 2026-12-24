@@ -233,19 +233,21 @@ const overlaps = (p, q) => g.GEOSIntersects(p, q) && !g.GEOSTouches(p, q);
 // Number the pockets so that ones joined directly or through others share a
 // number. Items after the first `count` have no place yet and stay alone.
 function connect(placed, count = placed.length) {
-  const group = placed.map((_, i) => i);
+  const group = range(placed.length);
   for (let i = 0; i < count; i++)
     for (let j = 0; j < i; j++)
       if (
         group[i] !== group[j] &&
         placed[i].some(({ p }) => placed[j].some((q) => overlaps(p, q.p)))
-      ) {
-        const old = group[i];
-        group.forEach((n, k) => {
-          if (n === old) group[k] = group[j];
-        });
-      }
+      )
+        unite(group, [i, j]);
   return group;
+}
+function unite(group, list) {
+  const old = list.map((i) => group[i]);
+  group.forEach((n, k) => {
+    if (old.includes(n)) group[k] = old[0];
+  });
 }
 const members = (group) =>
   [...new Set(group)].map((n) =>
@@ -265,9 +267,10 @@ function outlines(parts) {
   return (g.GEOSGeomTypeId(union) === 3 ? [shape] : shape).flat();
 }
 // Lay out a whole tray. `pack` is true to arrange every item from scratch,
-// { joined } to do so but keep overlapping ones among the first `joined`
-// together, { keep } to find room only for the items after the first `keep`,
-// and false to leave everything in place. `sheet` skips the labels for the paper-thin fit
+// { joined } to do so but keep overlapping and grouped ones among the first
+// `joined` together, { keep } to find room only for the items after the first
+// `keep`, and false to leave everything in place. `sets` lists items without a
+// place that stay together, such as the copies of a group. `sheet` skips the labels for the paper-thin fit
 // test.
 function calculate(config, pack, sheet) {
   const items = config.items.map((o) => ({ ...o }));
@@ -342,6 +345,39 @@ function calculate(config, pack, sheet) {
         };
       }),
     );
+  // Items that move and turn as one, around their first item.
+  function unit(list) {
+    const [first] = list;
+    let offsets = list.map((i) => [
+      items[i].x - items[first].x,
+      items[i].y - items[first].y,
+    ]);
+    const outline = () =>
+      list.flatMap((i, n) =>
+        shapes[i].map((part) => ({
+          points: translate(part.points, ...offsets[n]),
+        })),
+      );
+    return {
+      outline,
+      extent: () => bounds(outline().flatMap((p) => p.points)),
+      turn(t) {
+        offsets = rotate(offsets, t);
+        for (const i of list) {
+          items[i].angle = (((items[i].angle + t) % 360) + 360) % 360;
+          shapes[i] = object(items[i]);
+        }
+      },
+      // Put the top left corner of the unit here.
+      move(x, y) {
+        const [a, b] = this.extent();
+        list.forEach((i, n) => {
+          items[i].x = x - a + offsets[n][0];
+          items[i].y = y - b + offsets[n][1];
+        });
+      },
+    };
+  }
   let frame = pack ? null : config.frame,
     // How many items have a place of their own.
     settled = items.length;
@@ -366,10 +402,15 @@ function calculate(config, pack, sheet) {
         .filter((label) => label.x != null && label.text.trim())
         .map(labelBounds),
     ];
-    const added = shapes
-      .slice(keep)
-      .map((parts) => bounds(parts.flatMap((p) => p.points)));
-    const sizes = added.map(([a, b, c, d]) => [c - a, d - b]);
+    const alone = range(items.length);
+    for (const set of pack.sets ?? []) unite(alone, set);
+    const added = members(alone)
+      .filter(([first]) => first >= keep)
+      .map(unit);
+    const sizes = added.map((u) => {
+      const [a, b, c, d] = u.extent();
+      return [c - a, d - b];
+    });
     const found = place(obstacles, sizes, gap, tray, (cols, rows) => [
       marginMM,
       marginMM,
@@ -377,53 +418,37 @@ function calculate(config, pack, sheet) {
       pitch * rows - 0.5 - 2 * inset - marginMM,
     ]);
     if (!found) settled = keep;
-    added.forEach(([a, b], i) => {
+    added.forEach((u, i) => {
       // Without room, show the new item over the middle as a conflict.
       const [x, y] =
         found?.positions[i] ??
         [tray.w, tray.h].map((n, axis) =>
           Math.max(marginMM, (n - sizes[i][axis]) / 2),
         );
-      items[keep + i].x = x - a;
-      items[keep + i].y = y - b;
+      u.move(x, y);
     });
     const { cols, rows } = found ?? tray;
     frame = { cols: Math.min(12, cols), rows: Math.min(12, rows) };
   } else if (pack) {
-    // Joined pockets move and turn as one, around their first item.
-    const units = members(
-      pack.joined ? connect(put(), pack.joined) : range(settled),
-    );
-    const offsets = units.map(([first, ...rest]) =>
-      [first, ...rest].map((i) => [
-        items[i].x - items[first].x,
-        items[i].y - items[first].y,
-      ]),
-    );
-    const outline = (u) =>
-      units[u].flatMap((i, n) =>
-        shapes[i].map((part) => ({
-          points: translate(part.points, ...offsets[u][n]),
-        })),
-      );
+    const { joined = 0, sets = [] } = pack;
+    const together = connect(put(), joined);
+    for (let i = 0; i < joined; i++) {
+      const id = items[i].group;
+      if (id != null)
+        unite(together, [i, items.findIndex(({ group }) => group === id)]);
+    }
+    for (const set of sets) unite(together, set);
+    const units = members(together).map(unit);
     const positions = arrange(
-      units.map((_, u) => outline(u)),
+      units.map((u) => u.outline()),
       gap,
       edge,
       pack === true || pack.joined != null ? alignment : null,
       pitch,
     );
-    positions.forEach(({ x, y, t }, u) => {
-      offsets[u] = rotate(offsets[u], t);
-      for (const i of units[u]) {
-        items[i].angle = (((items[i].angle + t) % 360) + 360) % 360;
-        shapes[i] = object(items[i]);
-      }
-      const [a, b] = bounds(outline(u).flatMap((p) => p.points));
-      units[u].forEach((i, n) => {
-        items[i].x = x - a + offsets[u][n][0];
-        items[i].y = y - b + offsets[u][n][1];
-      });
+    positions.forEach(({ x, y, t }, i) => {
+      units[i].turn(t);
+      units[i].move(x, y);
     });
   }
   const placed = put();

@@ -71,6 +71,7 @@ export function layoutText(layout, { items, labels }) {
     ...items.map(
       (item, i) =>
         `${item.name}, ${at(item)}, rotated ${round(item.angle)}°` +
+        (item.group == null ? "" : `, in group ${item.group}`) +
         (partners(i).length
           ? `, joined with ${partners(i).join(" and ")}`
           : "") +

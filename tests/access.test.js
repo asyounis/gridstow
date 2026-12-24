@@ -95,7 +95,7 @@ test("the cutout layout lists objects, labels and conflicts", () => {
       items: [
         { name: "Pliers", x: 20.04, y: 20, angle: 0 },
         { name: "Knife", x: 25, y: 20, angle: 90 },
-        { name: "Slot", x: 20, y: 30, angle: 0 },
+        { name: "Slot", x: 20, y: 30, angle: 0, group: 1 },
       ],
       labels: [{ text: "Tools", x: 40, y: 35, angle: 0 }, { text: "Unplaced" }],
     },
@@ -105,7 +105,7 @@ test("the cutout layout lists objects, labels and conflicts", () => {
     "Cutout layout, 2 × 1 cells, 83.5 × 41.5 mm. " +
       "Pliers, centered 20 mm from the left and 20 mm from the top, rotated 0°, joined with Slot. " +
       "Knife, centered 25 mm from the left and 20 mm from the top, rotated 90°, too close to another cutout. " +
-      "Slot, centered 20 mm from the left and 30 mm from the top, rotated 0°, joined with Pliers. " +
+      "Slot, centered 20 mm from the left and 30 mm from the top, rotated 0°, in group 1, joined with Pliers. " +
       "Label “Tools”, centered 40 mm from the left and 35 mm from the top, rotated 0°, in conflict",
   );
   assert.equal(layoutText(null, { items: [], labels: [] }), "Cutout layout");

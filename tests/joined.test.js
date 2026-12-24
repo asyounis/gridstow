@@ -183,3 +183,41 @@ test("shapes that move together keep their arrangement", () => {
   close(u, h);
   close(v, w);
 });
+test("auto arrange keeps a group together, even without overlap", () => {
+  const items = [
+    item(circle(20), 20, 30, { group: 1 }),
+    item(circle(60), 90, 60),
+    item(rectangle(10, 20), 60, 40, { group: 1, angle: 20 }),
+  ];
+  const { positions, error } = layout(design(items), { joined: 3 });
+  assert.equal(error, "");
+  const turn = positions[0].angle;
+  const expected = carry(items[0], { ...positions[0], angle: turn }, items[2]);
+  for (const key of ["x", "y", "angle"])
+    close(positions[2][key], expected[key], 1e-6);
+});
+test("copies that stay together find room as one", () => {
+  const kept = tee();
+  const config = design([...kept, ...tee(), item(circle(8), 0, 0)]);
+  const { positions, joined, error } = layout(config, {
+    keep: 2,
+    sets: [[2, 3]],
+  });
+  assert.equal(error, "");
+  kept.forEach(({ x, y }, i) =>
+    assert.deepEqual([positions[i].x, positions[i].y], [x, y]),
+  );
+  assert.deepEqual(
+    joined.map(({ items }) => items),
+    [
+      [0, 1],
+      [2, 3],
+    ],
+  );
+  close(positions[3].x - positions[2].x, 0, 1e-9);
+  close(positions[3].y - positions[2].y, 18, 1e-9);
+  // They also stay together when everything is arranged before they have room.
+  const all = layout(config, { joined: 2, sets: [[2, 3]] });
+  assert.equal(all.error, "");
+  assert.equal(all.joined.length, 2);
+});

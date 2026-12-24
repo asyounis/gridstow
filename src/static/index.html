@@ -316,10 +316,19 @@
                 <button id="copyCut">Duplicate</button
                 ><button id="deleteCut">Delete</button>
               </div>
-              <label class="line" id="cutJoined" hidden
-                ><span>Move joined shapes together</span
-                ><input type="checkbox" id="cutTogether"
-              /></label>
+              <div class="pair" id="cutGroup">
+                <button
+                  id="selectCuts"
+                  aria-pressed="false"
+                  title="Or hold Shift and click objects on the tray"
+                >
+                  Select several</button
+                ><button id="groupCuts">Group</button
+                ><button id="ungroupCuts" hidden>Ungroup</button>
+              </div>
+              <p id="groupHint" hidden>
+                Choose objects on the tray or from the list, then choose Group.
+              </p>
               <button id="reorientCut" hidden>Change orientation</button>
               <label>Name<input id="cutName" maxlength="60" /></label>
               <div class="pair" id="holeFields" hidden>

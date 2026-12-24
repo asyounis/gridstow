@@ -175,6 +175,16 @@ test("every library part fits in a short link and keeps its layout", async () =>
   assert.deepEqual(after.bad, before.bad);
 });
 
+test("groups survive a link", async () => {
+  const items = [0, 1, 2].map((i) => ({ ...pocket(traced(20, i)), x: 30 * i }));
+  items[0].group = items[2].group = 1;
+  const [copy] = (await open(sharedPart(cutout(items)))).parts;
+  assert.deepEqual(
+    copy.design.items.map((item) => item.group),
+    [1, undefined, 1],
+  );
+});
+
 test("traced and resized outlines survive, also packed tightly", async () => {
   const items = [traced(200), traced(150, 1), traced(120, 2)].map((p) =>
     pocket(p),

@@ -435,11 +435,15 @@ export function projects(snapshot, restore) {
       if (part) last = JSON.stringify(snapshot(part.name));
       render();
     } else {
-      const object = same ? $("objects").selectedIndex : 0;
+      const object = same ? $("objects").value : "0";
       reopen(index, view.layout, same);
-      if (object > 0 && object < part.design.items?.length) {
-        $("objects").selectedIndex = object;
-        $("objects").onchange({ target: $("objects") });
+      if (object && object !== "0" && part.type === "Cutout") {
+        const list = $("objects"),
+          { value } = list;
+        list.value = object;
+        // The object or group may be gone now.
+        if (list.selectedIndex < 0) list.value = value;
+        else list.onchange({ target: list });
       }
     }
     if (same) $("design").scrollTop = scroll;

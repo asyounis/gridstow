@@ -258,3 +258,14 @@ test("saved projects keep hole grids and reject unsafe ones", () => {
   for (const opts of [{ columns: 1000 }, { rows: "3" }, { wall: 0 }])
     assert.throws(() => load(opts), /Invalid/);
 });
+test("saved projects keep groups and reject bad ones", () => {
+  const load = (group) => {
+    const pocket = item("circle", circle(10), { group });
+    const saved = JSON.stringify(project("circle", pocket));
+    return readProject(JSON.parse(saved), ["#40AF93"]).design.items[0];
+  };
+  assert.equal(load(2).group, 2);
+  assert(!("group" in load(undefined)));
+  for (const group of [0, 65, 1.5, "1"])
+    assert.throws(() => load(group), /Invalid/);
+});

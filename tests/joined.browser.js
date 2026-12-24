@@ -1,4 +1,4 @@
-// Building a pocket from overlapping shapes on the tray.
+// Building a pocket from overlapping shapes on the tray, and grouping shapes.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { preview } from "vite";
@@ -46,7 +46,7 @@ try {
   await page.fill("#cutWidth", "24");
   await ready();
   assert.equal(await page.locator("#layout .joined").count(), 0);
-  assert(await page.isHidden("#cutJoined"));
+  assert(await page.isDisabled("#groupCuts"));
 
   // Drag the circle onto the end of the rectangle.
   const a = await shape(0).boundingBox(),
@@ -65,54 +65,104 @@ try {
   );
   const apart = await between();
 
-  // Together, both move and turn. On its own, only the selected one does.
-  await page.check("#cutTogether");
+  // Select both with Shift and group them. Then they move and turn as one.
+  const chosen = () => page.inputValue("#objects");
+  const middle = async (i) => {
+    const { x, y, width, height } = await shape(i).boundingBox();
+    return [x + width / 2, y + height / 2];
+  };
+  const click = async (i, shift = false) => {
+    if (shift) await page.keyboard.down("Shift");
+    await page.mouse.click(...(await middle(i)));
+    if (shift) await page.keyboard.up("Shift");
+  };
+  // The rectangle's middle is clear of the circle on its end.
+  await click(0);
+  assert.equal(await chosen(), "0");
+  await click(1, true);
+  assert.equal(await chosen(), "several");
+  assert(await page.isHidden("#cutName"));
+  await page.keyboard.press("Control+g");
+  await ready();
+  assert.equal(await chosen(), "group1");
+  assert(await page.isVisible("#ungroupCuts"));
   await page.click("#cutPlace summary");
   await page.click('#cutAlign [data-align="bottom"]');
   await ready();
   assert(Math.abs((await between()) - apart) < 0.05);
   const [, , angle] = await placeOf(0);
-  await placeOf(1);
+  await page.selectOption("#objects", "group1");
   await page.fill("#cut-angle", "90");
   await page.press("#cut-angle", "Enter");
   await ready();
+  assert(Math.abs((await between()) - apart) < 0.05);
   assert.equal((await placeOf(0))[2], (angle + 90) % 360);
-  assert(Math.abs((await between()) - apart) < 0.05);
-  const before = await placeOf(0);
-  await placeOf(1);
-  await move(shape(1), 25, 0);
+  const before = [await placeOf(0), await placeOf(1)];
+  await page.selectOption("#objects", "group1");
+  await move(shape(0), 25, 0);
   await ready();
-  assert.notEqual((await placeOf(0))[0], before[0]);
-  assert(Math.abs((await between()) - apart) < 0.05);
+  assert.equal(await chosen(), "group1");
+  const after = [await placeOf(0), await placeOf(1)];
+  const steps = [0, 1].map((i) => after[i][0] - before[i][0]);
+  assert(steps[0] > 1 && Math.abs(steps[0] - steps[1]) < 0.05);
 
-  // Auto arrange keeps the pocket in one piece.
-  await page.click('#addPocket [data-shape="hexagon"]');
+  // The first click selects the group and the second one a shape inside it.
+  await page.selectOption("#objects", "group1");
+  await click(0);
+  assert.equal(await chosen(), "0");
+  await page.fill("#cut-depth", "14");
   await ready();
+  assert.equal(await page.inputValue("#cut-depth"), "14");
+
+  // Duplicate makes a second group, and Auto arrange keeps both in one piece.
+  await page.selectOption("#objects", "group1");
+  await page.click("#copyCut");
+  await page.waitForFunction(
+    () => document.querySelectorAll("#layout .joined").length === 2,
+  );
+  await ready();
+  assert.equal(await chosen(), "group2");
   await page.click("#pack");
   await page.waitForSelector("#next:disabled");
   await ready();
-  assert.equal(await page.locator("#layout .joined").count(), 1);
+  assert.equal(await page.locator("#layout .joined").count(), 2);
   assert(Math.abs((await between()) - apart) < 0.05);
 
-  // The joined pocket is still there after a reload.
+  // Delete takes the whole group, and undo brings it back.
+  await page.selectOption("#objects", "group2");
+  await page.click("#deleteCut");
+  await ready();
+  assert.equal(await page.locator("#layout g[data-index]").count(), 2);
+  await page.click("#undo");
+  await page.waitForFunction(
+    () => document.querySelectorAll("#layout g[data-index]").length === 4,
+  );
+  await ready();
+
+  // Groups are still there after a reload. Then ungroup one.
   await page.waitForSelector('#saveState:text("Saved")');
   await page.reload();
   await page.click(".openProject");
   await page.click(".partButton");
   await page.waitForSelector("#layout .joined");
-  await page.selectOption("#objects", "0");
-  await page.uncheck("#cutTogether");
-  await move(shape(0), 0, 4);
+  await page.selectOption("#objects", "group1");
+  await page.click("#ungroupCuts");
   await ready();
-  assert(Math.abs((await between()) - apart) > 0.5);
+  assert.equal(await page.locator('#objects [value="group1"]').count(), 0);
+  assert.equal(await page.locator('#objects [value="group2"]').count(), 1);
+  // Several objects can also be picked from the list.
+  await page.selectOption("#objects", "0");
+  await page.click("#selectCuts");
+  await page.selectOption("#objects", "2");
+  assert.match(await page.textContent("#objects option:checked"), /3 selected/);
+  await page.click("#groupCuts");
+  await ready();
+  assert.equal(await page.getAttribute("#selectCuts", "aria-pressed"), "false");
+  assert.match(await page.textContent("#objects option:checked"), /3 objects/);
   assert.deepEqual(errors, []);
-  if (process.env.SHOTS) {
-    await page.screenshot({ path: process.env.SHOTS + "/joined.png" });
-    await page.click("#cutView");
-    await page.waitForTimeout(2500);
-    await page.screenshot({ path: process.env.SHOTS + "/joined3d.png" });
-  }
-  console.log("Overlapping shapes join, move together and stay joined.");
+  console.log(
+    "Overlapping shapes join, and groups move, copy and delete as one.",
+  );
 } finally {
   await browser.close();
   server.httpServer.close();

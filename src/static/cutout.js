@@ -40,6 +40,17 @@ import {
   ownsMagnets,
 } from "./projectSettings.js";
 import { stlImporter } from "./stl.js";
+import {
+  duplicate,
+  group,
+  groupOf,
+  isGroup,
+  middle,
+  tidy,
+  toggle,
+  ungroup,
+  without,
+} from "./groups.js";
 import { carry, hasLength, hole, resize, shapes, size } from "./shapes.js";
 
 const $ = (id) => document.getElementById(id);
@@ -297,8 +308,11 @@ export function cutEditor(units, change) {
   let config = defaultCutout(),
     selected = 0,
     showRing = false,
-    // Whether joined objects move as one.
-    together = false,
+    // Every selected object, in order. The panel edits `selected` when it is
+    // the only one.
+    chosen = [0],
+    // Whether a click adds to the selection, like holding Shift.
+    selecting = false,
     layout,
     revision = 0,
     serial = 0,
@@ -409,20 +423,20 @@ export function cutEditor(units, change) {
   }
   field("cutNumbers", "depth", "Depth (mm)", 0.2, 160);
   field("cutNumbers", "gap", "Clearance (mm)", 0, 10);
-  // The objects that overlap the selected one, including itself.
-  const joined = () =>
-    layout?.joined?.find(({ items }) => items.includes(selected))?.items ?? [
-      selected,
-    ];
-  // Where a move of the selected object takes it and any objects that go along.
+  // Where the selection is. Several objects turn around their middle.
+  function spot() {
+    if (!current()) return;
+    const { x, y, angle } = current();
+    return chosen.length > 1
+      ? { ...middle(config.items, chosen), angle }
+      : { x, y, angle };
+  }
+  // Where a move of the selection takes each of its objects.
   function moved(next) {
-    const { x, y, angle } = current(),
-      from = { x, y, angle },
+    const from = spot(),
       to = { ...from, ...next };
-    return (together ? joined() : [selected]).map((i) => [
-      i,
-      i === selected ? to : carry(from, to, config.items[i]),
-    ]);
+    if (chosen.length < 2) return [[selected, to]];
+    return chosen.map((i) => [i, carry(from, to, config.items[i])]);
   }
   function moveTo(next) {
     for (const [i, place] of moved(next)) Object.assign(config.items[i], place);
@@ -431,7 +445,7 @@ export function cutEditor(units, change) {
   // Apply just the difference locally until the new layout arrives.
   function previewMove(next) {
     if (!layout) return;
-    // The outline around joined objects no longer fits.
+    // The outline around overlapping objects no longer fits.
     for (const path of board.querySelectorAll(".joined")) path.remove();
     for (const [i, { x, y, angle }] of moved(next)) {
       const delta = angle - layout.positions[i].angle;
@@ -544,13 +558,13 @@ export function cutEditor(units, change) {
       min: 0,
       max: 504,
       step: "any",
-      title: "Position of the object’s center",
+      title: "Position of the center of the object or group",
     });
     label.append(text, input);
     $("cutPosition").append(label);
     positionField(
       input,
-      () => current()?.[key],
+      () => spot()?.[key],
       (value) => moveTo({ [key]: value }),
     );
   }
@@ -618,6 +632,30 @@ export function cutEditor(units, change) {
       config.bandMM = value;
     },
   );
+  // List every object, with the ones in a group below it.
+  function listObjects() {
+    const { items } = config,
+      options = [],
+      whole = isGroup(items, chosen);
+    if (selecting || (chosen.length > 1 && !whole))
+      options.push(new Option(`${chosen.length} selected`, "several"));
+    items.forEach(({ name, group: id }, i) => {
+      if (id == null) options.push(new Option(name, i));
+      const list = groupOf(items, i);
+      if (id == null || list[0] !== i) return;
+      options.push(
+        new Option(`Group ${id} (${list.length} objects)`, "group" + id),
+        ...list.map((j) => new Option("\u2003" + items[j].name, j)),
+      );
+    });
+    $("objects").replaceChildren(...options);
+    $("objects").value =
+      options[0]?.value === "several"
+        ? "several"
+        : whole
+          ? "group" + current().group
+          : selected;
+  }
   // Bring the panel in line with the design.
   function controls() {
     const item = current();
@@ -626,28 +664,34 @@ export function cutEditor(units, change) {
     $("cutBandOptions").hidden = !config.bandMM;
     $("objectFields").hidden = !item;
     $("cutCount").textContent = config.items.length || "";
-    $("objects").replaceChildren(
-      ...config.items.map((o, i) => new Option(o.name, i)),
-    );
-    $("objects").selectedIndex = selected;
+    listObjects();
+    const many = chosen.length > 1,
+      whole = isGroup(config.items, chosen);
+    $("cutGroup").hidden = config.items.length < 2;
+    $("selectCuts").setAttribute("aria-pressed", selecting);
+    $("groupHint").hidden = !selecting;
+    $("groupCuts").hidden = whole;
+    $("groupCuts").disabled = !many;
+    $("ungroupCuts").hidden = !whole;
+    // These describe a single object.
+    $("cutName").parentElement.hidden = $("cutNumbers").hidden = many;
     if (item) {
       if (document.activeElement !== $("cutName"))
         $("cutName").value = item.name;
       const { shape, grid } = item;
       width.labels[0].firstChild.data = shapes[shape]?.size ?? "Width (mm)";
-      $("holeFields").hidden = !grid;
+      $("holeFields").hidden = many || !grid;
       if (grid) $("holeShape").value = shape;
-      $("finger").parentElement.hidden = !!grid;
+      $("finger").parentElement.hidden = many || !!grid;
       width.title = shape
         ? "Size before clearance"
         : "Rescale both axes before rotation and clearance";
       length.title = "Size before clearance";
       length.parentElement.hidden = !hasLength(shape);
-      $("cutJoined").hidden = joined().length < 2;
-      $("reorientCut").hidden = !sources.has(item);
+      $("reorientCut").hidden = many || !sources.has(item);
       $("finger").value = item.finger;
-      $("fingerNumbers").hidden = !!grid || item.finger === "off";
-      $("fingerPosition").hidden = !!grid || item.finger !== "manual";
+      $("fingerNumbers").hidden = many || !!grid || item.finger === "off";
+      $("fingerPosition").hidden = many || !!grid || item.finger !== "manual";
     }
     $("cutOutput").selectedIndex = +config.insert;
     $("lipLine").hidden = config.insert;
@@ -720,17 +764,16 @@ export function cutEditor(units, change) {
   }
   // Find space for the items from this index on and leave earlier ones alone,
   // unless those are still waiting for a place themselves.
-  function placeFrom(keep) {
-    if (!pending || "keep" in pending)
-      pending = { keep: Math.min(keep, pending ? pending.keep : keep) };
+  function placeFrom(keep, sets = []) {
+    pending = {
+      ...(pending || { keep }),
+      sets: [...((pending && pending.sets) || []), ...sets],
+    };
+    if ("keep" in pending) pending.keep = Math.min(keep, pending.keep);
   }
   function drawRing() {
     board.querySelector("#rotationRing")?.remove();
-    const target = labels.active
-      ? labels.current()
-      : showRing
-        ? current()
-        : null;
+    const target = labels.active ? labels.current() : showRing ? spot() : null;
     if (!target || !layout || !board.clientWidth) return;
     const { x, y, angle } = target;
     const matrix = board.getScreenCTM();
@@ -804,7 +847,7 @@ export function cutEditor(units, change) {
           const { x, y, grid } = config.items[i];
           const color = bad.includes(i)
             ? "var(--red)"
-            : i === selected
+            : chosen.includes(i)
               ? "var(--ink)"
               : "var(--muted)";
           return [
@@ -909,12 +952,13 @@ export function cutEditor(units, change) {
     }
     view();
   }
-  function selectObject(index) {
+  function choose(list, first = list[0], ring = true) {
     labels.deselect();
     fresh = null;
-    selected = index;
-    showRing = true;
-    if ($("design").scrollHeight > $("design").clientHeight)
+    chosen = list;
+    selected = first;
+    showRing = ring;
+    if (ring && $("design").scrollHeight > $("design").clientHeight)
       $("design").scrollTop = 0;
     controls();
     draw();
@@ -927,9 +971,9 @@ export function cutEditor(units, change) {
         "Unable to apply these changes. Please refresh and try again.";
       return;
     }
-    const item = current();
+    const at = spot();
     const points = moved({}).flatMap(([i, { x, y }]) =>
-      layout.paths[i].flat().map(([u, v]) => [u + x - item.x, v + y - item.y]),
+      layout.paths[i].flat().map(([u, v]) => [u + x - at.x, v + y - at.y]),
     );
     // Include finger recesses and clearance in the aligned extents.
     function position(axis, size, side) {
@@ -987,16 +1031,35 @@ export function cutEditor(units, change) {
     const rotating = !!e.target.closest("#turnHandle");
     const g = e.target.closest("g[data-index]");
     if (!rotating && !g) {
-      showRing = false;
-      labels.deselect();
-      labels.draw();
-      drawRing();
+      if (selecting) return;
+      choose(groupOf(config.items, selected), selected, false);
       return;
     }
-    if (g) selectObject(+g.dataset.index);
+    let click;
+    if (g) {
+      const i = +g.dataset.index,
+        { items } = config;
+      if (selecting || e.shiftKey || e.ctrlKey || e.metaKey) {
+        pick(i);
+        return;
+      }
+      if (chosen.length > 1 && chosen.includes(i)) {
+        // Drag all of them, or click one to pick it out.
+        choose(chosen, selected);
+        click = () => choose([i]);
+      } else if (
+        chosen.length === 1 &&
+        groupOf(items, selected).length > 1 &&
+        groupOf(items, selected).includes(i)
+      )
+        choose([i]);
+      else choose(groupOf(items, i), i);
+    }
     const label = rotating && labels.active;
-    const item = label ? labels.current() : current();
+    const item = label ? labels.current() : spot();
     drag = {
+      click,
+      down: [e.clientX, e.clientY],
       label,
       id: e.pointerId,
       rotating,
@@ -1027,6 +1090,12 @@ export function cutEditor(units, change) {
         previewMove({ angle });
       }
     } else {
+      // A shaky click is not a move.
+      if (
+        !drag.next &&
+        Math.hypot(e.clientX - drag.down[0], e.clientY - drag.down[1]) < 3
+      )
+        return;
       const x = drag.x + p.x - drag.start.x,
         y = drag.y + p.y - drag.start.y;
       drag.next = { x, y };
@@ -1036,14 +1105,14 @@ export function cutEditor(units, change) {
   };
   board.onpointerup = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { next, moveLabel, label } = drag;
+    const { next, moveLabel, label, click } = drag;
     drag = null;
     if (next) {
       if (moveLabel || label) Object.assign(labels.current(), next);
       else moveTo(next);
       pinLayout();
       refresh();
-    }
+    } else click?.();
   };
   board.onlostpointercapture = () => {
     if (!drag) return;
@@ -1051,7 +1120,50 @@ export function cutEditor(units, change) {
     controls();
     draw();
   };
-  $("objects").onchange = (e) => selectObject(+e.target.value);
+  // Add an object to the selection or take it out.
+  function pick(index) {
+    const list = toggle(config.items, chosen, index);
+    choose(list, list.includes(selected) ? selected : list[0]);
+  }
+  $("objects").onchange = ({ target: { value } }) => {
+    const { items } = config;
+    const index = value.startsWith("group")
+      ? items.findIndex(({ group }) => "group" + group === value)
+      : +value;
+    // "2 selected" is only a heading.
+    if (!items[index]) return;
+    if (selecting) pick(index);
+    else choose(value.startsWith("group") ? groupOf(items, index) : [index]);
+  };
+  $("selectCuts").onclick = () => {
+    selecting = !selecting;
+    controls();
+  };
+  function regroup(change) {
+    change(config.items, chosen);
+    selecting = false;
+    fresh = null;
+    refresh();
+    recoverFocus($("groupCuts"), $("ungroupCuts"));
+  }
+  $("groupCuts").onclick = () => regroup(group);
+  $("ungroupCuts").onclick = () => regroup(ungroup);
+  addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== "g")
+      return;
+    const button = $(e.shiftKey ? "ungroupCuts" : "groupCuts");
+    // Leave the browser's own shortcut alone when there is nothing to group.
+    if (
+      !active ||
+      e.repeat ||
+      button.disabled ||
+      !button.offsetParent ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    e.preventDefault();
+    button.click();
+  });
   $("cutName").onchange = (e) => {
     current().name = e.target.value.trim() || current().name;
     controls();
@@ -1072,34 +1184,37 @@ export function cutEditor(units, change) {
   };
   $("pack").onclick = () => {
     fresh = null;
-    // New objects without a place yet don't belong to a joined pocket.
-    refresh({
-      joined: pending ? (pending.keep ?? pending.joined) : config.items.length,
-    });
+    // New objects without a place yet don't overlap anything on purpose.
+    const { keep, joined = keep ?? config.items.length, sets } = pending || {};
+    refresh({ joined, sets });
   };
-  $("cutTogether").onchange = (e) => (together = e.target.checked);
   $("deleteCut").onclick = () => {
-    config.items.splice(selected, 1);
+    config.items = config.items.filter((_, i) => !chosen.includes(i));
+    tidy(config.items);
     fresh = null;
-    for (const key of ["keep", "joined"])
-      if (pending?.[key] > selected) pending[key]--;
+    selecting = false;
+    pending = without(pending, chosen);
     if (!config.items.length) {
       config.labels = [];
       labels.reset();
     }
     selected = 0;
+    chosen = groupOf(config.items, 0);
     layout = null;
     refresh();
     recoverFocus($("upload"), $("startCut"));
   };
-  function add(items) {
+  // `together` keeps the new objects the way they are to each other.
+  function add(items, together = false) {
     if (config.items.length + items.length > 64)
       throw Error("Use up to 64 objects.");
     showRing = false;
     fresh = null;
     if (current()) keepFrame();
     selected = config.items.length;
-    placeFrom(selected);
+    chosen = together ? items.map((_, i) => selected + i) : [selected];
+    selecting = false;
+    placeFrom(selected, together ? [chosen] : []);
     config.items.push(...items);
     preview = false;
     layout = null;
@@ -1155,11 +1270,17 @@ export function cutEditor(units, change) {
   for (const button of document.querySelectorAll("[data-hole-grid]"))
     button.onclick = () => addShape("circle", { columns: 5, rows: 3, wall: 2 });
   $("copyCut").onclick = () => {
-    if (config.items.length >= 64) return;
-    const source = sources.get(current());
-    add([{ ...current(), name: current().name + " copy" }]);
-    if (source) sources.set(current(), source);
-    controls();
+    if (config.items.length + chosen.length > 64) {
+      $("cutError").textContent = "Use up to 64 objects.";
+      return;
+    }
+    const originals = chosen.map((i) => config.items[i]);
+    const copies = duplicate(config.items, chosen);
+    copies.forEach((copy, i) => {
+      const source = sources.get(originals[i]);
+      if (source) sources.set(copy, source);
+    });
+    add(copies, copies.length > 1);
   };
   return {
     get config() {
@@ -1184,6 +1305,8 @@ export function cutEditor(units, change) {
       unit.value = savedUnit;
       $("cutAuto").checked = config.bodyMM == null;
       selected = 0;
+      chosen = groupOf(config.items, 0);
+      selecting = false;
       serial = config.items.length;
       if (active) refresh();
     },
